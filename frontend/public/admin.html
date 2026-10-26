@@ -1,0 +1,3925 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3 — Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <style>
+    .apf-steps { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+    .apf-steps small { color: var(--fos-text-secondary); }
+    .apf-warn { color: var(--fos-danger, #b42318); }
+    .apf-step-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+    .apf-step-row .fos-field { margin-bottom: 0; }
+    .apf-step-no { font-weight: 700; padding-bottom: 10px; }
+    .apf-step-row select { width: 100%; }
+    .apf-step-hint { margin: 0; padding-bottom: 10px; font-size: 13px; color: var(--fos-text-secondary); }
+    @media (max-width: 640px) {
+      .apf-step-row { grid-template-columns: 2rem minmax(0, 1fr); }
+      .apf-step-row > :nth-child(3), .apf-step-row > :nth-child(4) { grid-column: 2; }
+    }
+  </style>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+  <div class="fos-app">
+    <aside class="fos-sidebar">
+      <div class="fos-brand">
+        <div class="fos-brand-mark">
+          <div class="fos-brand-icon">FO</div>
+          <div class="fos-brand-text">
+            <strong data-i18n="app.name">FactoryOS V3</strong>
+            <span data-i18n="footer.gate">Gate 1 · Çekirdek iskelet</span>
+          </div>
+        </div>
+      </div>
+      <nav class="fos-nav" id="fosNav"></nav>
+      <div class="fos-sidebar-foot">FactoryOS V3</div>
+    </aside>
+    <div class="fos-main">
+      <header class="fos-topbar">
+        <div class="fos-topbar-start">
+          <button type="button" class="fos-sidebar-toggle" id="fosSidebarToggle" aria-label="Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="fos-breadcrumb"><strong data-i18n="admin.title">Yönetim paneli</strong></div>
+          <span class="fos-badge-super" id="fosSuperBadge" hidden data-i18n="badge.super_admin">Süper Yönetim</span>
+        </div>
+        <div class="fos-topbar-actions" id="fosTopbarActions">
+          <div class="fos-lang" id="fosLangSwitcher"></div>
+          <div class="fos-shell-control fos-notify-wrap">
+            <button type="button" class="fos-notify-btn" id="fosNotifyBtn" aria-expanded="false" aria-haspopup="true" data-i18n-title="shell.notifications.title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="fos-notify-badge" id="fosNotifyBadge">0</span>
+            </button>
+            <div class="fos-dropdown fos-notify-panel" id="fosNotifyPanel" hidden role="menu">
+              <div class="fos-dropdown-header" data-i18n="shell.notifications.title">Bildirimler</div>
+              <p class="fos-dropdown-empty" data-i18n="shell.notifications.empty">Şu anda yeni bildirim yok</p>
+            </div>
+          </div>
+          <div class="fos-shell-control fos-user-menu-wrap">
+            <button type="button" class="fos-user-menu-trigger" id="fosUserMenuTrigger" aria-expanded="false" aria-haspopup="true">
+              <span class="fos-avatar" id="fosAvatar">--</span>
+              <span class="fos-user-menu-name" id="fosUserMenuName"></span>
+              <svg class="fos-user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="fos-dropdown fos-user-menu" id="fosUserMenu" hidden role="menu">
+              <button type="button" class="fos-dropdown-item" data-shell-action="profile" data-i18n="shell.user_menu.profile">Profilim</button>
+              <a href="/change-password.html" class="fos-dropdown-item" data-i18n="shell.user_menu.change_password">Şifre değiştir</a>
+              <button type="button" class="fos-dropdown-item" data-shell-action="notifications" data-i18n="shell.user_menu.notifications">Bildirimler</button>
+              <div class="fos-dropdown-divider"></div>
+              <button type="button" class="fos-dropdown-item fos-dropdown-item-danger" data-shell-action="logout" data-i18n="shell.user_menu.logout">Çıkış</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="fos-content">
+        <div class="fos-page-header">
+          <div>
+            <h1 data-i18n="admin.title">Yönetim paneli</h1>
+            <p data-i18n="admin.subtitle">Modül registry, kullanıcılar, ayarlar ve sistem operasyonları</p>
+          </div>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-perm="admin.hub.view" data-i18n="common.refresh">Yenile</button>
+        </div>
+
+        <div class="fos-tabs fos-tabs-scroll" role="tablist">
+          <button type="button" class="fos-tab active" data-tab="hub" data-i18n="page.admin.hub">Genel Bakış</button>
+          <button type="button" class="fos-tab" data-tab="settings" data-perm="admin.settings.view|system.money.view" data-perm-mode="any" data-i18n="page.admin.settings">Sistem Ayarları</button>
+          <button type="button" class="fos-tab" data-tab="registry" data-perm="admin.registry.view" data-i18n="page.admin.registry">Modül Yönetimi</button>
+          <button type="button" class="fos-tab" data-tab="migrations" data-perm="admin.migrations.view" data-i18n="page.admin.migrations">Veritabanı Güncelleme Durumu</button>
+          <button type="button" class="fos-tab" data-tab="permissions" data-perm="admin.permissions.view" data-i18n="page.admin.permissions">İzinler</button>
+          <button type="button" class="fos-tab" data-tab="roles" data-perm="admin.permissions.view" data-i18n="page.admin.roles">Roller</button>
+          <button type="button" class="fos-tab" data-tab="positions" data-perm="admin.permissions.view" data-i18n="page.admin.positions">Pozisyonlar</button>
+          <button type="button" class="fos-tab" data-tab="users" data-perm="admin.users.view" data-i18n="page.admin.users">Kullanıcılar</button>
+          <button type="button" class="fos-tab" data-tab="logs" data-perm="admin.logs.view" data-i18n="page.admin.logs">Denetim</button>
+          <button type="button" class="fos-tab" data-tab="telegram" data-perm="module.admin|admin.telegram.view" data-perm-mode="all" data-i18n="page.admin.telegram">Telegram Yönetimi</button>
+          <button type="button" class="fos-tab" data-tab="approvals" data-perm="module.admin|admin.approvals.view" data-perm-mode="all" data-i18n="page.admin.approvals">Onay akışları</button>
+        </div>
+
+        <section class="fos-panel active" id="panel-hub">
+          <div class="fos-hub-grid" id="adminHubCards"></div>
+          <div class="fos-kpi-grid">
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="admin.registry.modules">Modüller</div><div class="fos-kpi-value" id="hubModCount">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="admin.registry.pages">Sayfalar</div><div class="fos-kpi-value" id="hubPageCount">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="admin.migrations.applied">Uygulanan</div><div class="fos-kpi-value" id="hubMigApplied">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="admin.migrations.pending">Bekleyen</div><div class="fos-kpi-value" id="hubMigPending">—</div></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-settings" data-perm="admin.settings.view|system.money.view" data-perm-mode="any">
+          <div class="fos-card fos-form-section fos-settings-root">
+            <h2 class="fos-settings-title" data-i18n="admin.settings.title">Sistem Ayarları</h2>
+            <p class="fos-text-muted fos-section-subtitle" data-i18n="admin.settings.summary_note">Fabrika genel ayarları — özet görünüm; düzenleme popup ile yapılır.</p>
+
+            <div class="fos-settings-card" id="settingsCompanyInfo">
+              <div class="fos-settings-header-row">
+                <div>
+                  <h3 data-i18n="admin.settings.company_info">Firma Bilgileri</h3>
+                </div>
+                <div class="fos-settings-header-actions" data-perm="admin.settings.manage">
+                  <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnCompanyEdit" data-i18n="admin.company.edit">Düzenle</button>
+                </div>
+              </div>
+              <p class="fos-alert fos-alert-success" id="companySettingsSuccess" hidden data-i18n="admin.company.update_success"></p>
+              <div id="companySettingsView" class="fos-company-summary">
+                <div class="fos-company-logo-wrap">
+                  <img id="settingsCompanyLogo" alt="" hidden />
+                  <span id="settingsCompanyLogoFallback" class="fos-company-logo-fallback">FO</span>
+                </div>
+                <div class="fos-settings-kv-grid">
+                  <div class="fos-money-kv">
+                    <span class="fos-money-kv-label" data-i18n="admin.settings.company_name">Firma adı</span>
+                    <span class="fos-money-kv-value" id="settingsCompanyName">—</span>
+                  </div>
+                  <div class="fos-money-kv">
+                    <span class="fos-money-kv-label" data-i18n="admin.settings.address">Adres</span>
+                    <span class="fos-money-kv-value" id="settingsCompanyAddress">—</span>
+                  </div>
+                  <div class="fos-money-kv">
+                    <span class="fos-money-kv-label" data-i18n="admin.settings.phone">Telefon</span>
+                    <span class="fos-money-kv-value" id="settingsCompanyPhone">—</span>
+                  </div>
+                  <div class="fos-money-kv">
+                    <span class="fos-money-kv-label" data-i18n="admin.settings.website">Web sitesi</span>
+                    <span class="fos-money-kv-value" id="settingsCompanyWebsite">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="fos-settings-card" id="settingsCountryCurrency">
+              <div class="fos-settings-header-row">
+                <div>
+                  <h3 data-i18n="admin.settings.country_currency">Ülke ve Para Ayarları</h3>
+                </div>
+                <div class="fos-settings-header-actions" data-perm="system.money.manage">
+                  <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnMoneyEdit" data-i18n="admin.money.edit_settings">Düzenle</button>
+                </div>
+              </div>
+              <div class="fos-money-settings fos-settings-money-block" id="moneySettingsPanel" hidden data-perm="system.money.view|admin.settings.view" data-perm-mode="any">
+                <p class="fos-alert fos-alert-success" id="moneySettingsSuccess" hidden data-i18n="admin.money.update_success"></p>
+                <div class="fos-money-settings-grid" id="moneySettingsContent">
+                  <p class="fos-text-muted">—</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="fos-settings-card" id="settingsFxPolicy">
+              <h3 data-i18n="admin.settings.fx_policy">Kur Politikası</h3>
+              <p class="fos-text-muted" data-i18n="admin.settings.fx_policy_note">Dashboard kuru yalnızca bilgi amaçlıdır. İşlem kuru geçmiş kayıtları ezmez.</p>
+            </div>
+
+            <div class="fos-settings-card" id="settingsPrefixes">
+              <div class="fos-settings-header-row">
+                <div>
+                  <h3 data-i18n="admin.settings.prefixes">Belge Ön Ekleri</h3>
+                </div>
+                <div class="fos-settings-header-actions" data-perm="admin.settings.manage">
+                  <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnPrefixesEdit" data-i18n="admin.company.edit">Düzenle</button>
+                </div>
+              </div>
+              <div id="prefixesSettingsView" class="fos-settings-kv-grid">
+                <p class="fos-text-muted">—</p>
+              </div>
+            </div>
+
+            <div class="fos-settings-card" id="settingsRemoteAccess">
+              <div class="fos-settings-header-row">
+                <div>
+                  <h3 data-i18n="admin.remote_access.title">Geçici Online Erişim</h3>
+                  <p class="fos-text-muted fos-section-subtitle" data-i18n="admin.remote_access.desc">Cloudflare quick tunnel ile geçici dış erişim</p>
+                </div>
+                <div class="fos-settings-header-actions fos-remote-access-header-actions" id="remoteAccessHeaderActions" data-perm="admin.settings.manage"></div>
+              </div>
+              <p class="fos-text-muted fos-remote-access-hint" data-i18n="admin.remote_access.quick_tunnel_note">Geçici bağlantıdır; yalnızca yetkili kişilerle paylaşın. Kalıcı dış erişim değildir.</p>
+              <div id="remoteAccessView" class="fos-settings-kv-grid">
+                <p class="fos-text-muted">—</p>
+              </div>
+              <p id="remoteAccessRuntimeError" class="fos-alert fos-alert-error" hidden></p>
+              <div class="fos-remote-access-note-row" data-perm="admin.settings.manage">
+                <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="btnRemoteAccessNote" data-i18n="admin.remote_access.edit_note">Manuel not düzenle</button>
+              </div>
+            </div>
+
+            <div class="fos-settings-card" id="settingsSessionUi">
+              <h3 data-i18n="admin.settings.session_ui">Oturum / UI Politikası</h3>
+              <p class="fos-text-muted fos-section-subtitle" data-i18n="admin.settings.session_next_phase">Oturum zaman aşımı ve dil politikası düzenlemesi sonraki fazda.</p>
+              <div class="fos-settings-kv-grid">
+                <div class="fos-money-kv">
+                  <span class="fos-money-kv-label" data-i18n="admin.settings.supported_languages">Desteklenen diller</span>
+                  <span class="fos-money-kv-value">TR / EN / RU / UZ</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-registry">
+          <p class="fos-panel-intro" data-i18n="admin.registry.intro">Sistemde hangi modül ve sayfaların aktif/görünür olacağını yönetir.</p>
+          <div id="registryStatusMsg" class="fos-registry-status" hidden role="status"></div>
+          <div id="registryDryRunPanel" class="fos-dryrun-panel fos-registry-dryrun-panel" hidden aria-live="polite"></div>
+          <div class="fos-card fos-form-section fos-registry-section">
+            <h3 data-i18n="admin.registry.modules">Modüller</h3>
+            <div class="fos-table-wrap fos-registry-table-wrap">
+              <table class="fos-table fos-registry-table" id="registryModulesTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="admin.table.key">Key</th>
+                    <th data-i18n="admin.table.name">Ad</th>
+                    <th data-i18n="admin.table.active">Aktif</th>
+                    <th data-i18n="admin.table.visible">Görünür</th>
+                    <th data-i18n="admin.table.sort_order">Sıra</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="fos-card fos-form-section fos-registry-section fos-card-follow">
+            <h3 data-i18n="admin.registry.pages">Sayfalar</h3>
+            <div class="fos-table-wrap fos-registry-table-wrap">
+              <table class="fos-table fos-registry-table" id="registryPagesTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="admin.table.key">Key</th>
+                    <th data-i18n="admin.table.module">Modül</th>
+                    <th data-i18n="admin.table.path">Path</th>
+                    <th data-i18n="admin.table.name">Ad</th>
+                    <th data-i18n="admin.table.nav">Nav</th>
+                    <th data-i18n="admin.table.active">Aktif</th>
+                    <th data-i18n="admin.table.visible">Görünür</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-migrations">
+          <p class="fos-panel-intro" data-i18n="admin.migrations.intro">Sistemin veritabanı güncellemelerinin uygulanıp uygulanmadığını gösterir. Bu ekrandan güncelleme çalıştırılmaz.</p>
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="page.admin.migrations">Veritabanı Güncelleme Durumu</h3>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="migrationsTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="admin.table.version">Version</th>
+                    <th data-i18n="admin.table.module">Modül</th>
+                    <th data-i18n="admin.table.status">Durum</th>
+                    <th data-i18n="admin.table.date">Tarih</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-permissions">
+          <div class="fos-card fos-form-section fos-permission-assignment" id="permissionAssignmentPanel" data-perm="admin.permissions.view">
+            <h3 data-i18n="admin.permissions.assignment_title">Yetki Atama</h3>
+            <p class="fos-text-muted fos-section-subtitle" data-i18n="admin.permissions.daily_assignment_view">Günlük yetki yönetimi — hedef seçin ve dikey listeden düzenleyin</p>
+
+            <div class="fos-assignment-toolbar">
+              <div class="fos-field fos-assignment-field">
+                <label for="assignmentTargetType" data-i18n="admin.permissions.target_type">Hedef türü</label>
+                <select id="assignmentTargetType" class="fos-select">
+                  <option value="role" data-i18n="admin.permissions.target_role">Rol</option>
+                  <option value="position" data-i18n="admin.permissions.target_position">Pozisyon</option>
+                  <option value="user" data-i18n="admin.permissions.user_exceptions">Kullanıcı İstisna Yetkileri</option>
+                </select>
+              </div>
+              <div class="fos-field fos-assignment-field fos-assignment-target-field">
+                <label for="assignmentTargetSelect" id="assignmentTargetLabel" data-i18n="admin.permissions.select_role">Rol seçiniz</label>
+                <input type="search" id="assignmentTargetSearch" class="fos-input fos-input-sm" autocomplete="off" data-i18n-placeholder="admin.permissions.search_target" placeholder="Rol adı veya slug ile ara" />
+                <select id="assignmentTargetSelect" class="fos-select"></select>
+              </div>
+              <label class="fos-checkbox fos-assignment-test-toggle" id="assignmentShowTestRolesWrap">
+                <input type="checkbox" id="assignmentShowTestRoles" />
+                <span data-i18n="admin.permissions.show_test_roles">Test rollerini göster</span>
+              </label>
+            </div>
+
+            <p class="fos-alert fos-alert-warning" id="assignmentUserExceptionWarning" hidden data-i18n="admin.permissions.user_exception_warning">Tercih edilen yöntem rol/pozisyondur. Kullanıcı yetkisi sadece istisna içindir.</p>
+
+            <p class="fos-text-muted fos-assignment-hint" id="assignmentEmptyHint" data-i18n="admin.permissions.select_target_hint">Yetkileri görmek için bir rol veya pozisyon seçin.</p>
+
+            <div id="assignmentDetail" class="fos-assignment-detail" hidden>
+              <div class="fos-assignment-header">
+                <h4 id="assignmentTargetTitle" class="fos-assignment-target-title"></h4>
+                <div class="fos-assignment-actions" data-perm="admin.permissions.manage">
+                  <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnAssignmentPreview" disabled data-i18n="admin.permissions.preview_changes">Değişiklikleri Ön İzle</button>
+                  <button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="btnAssignmentSave" disabled data-i18n="admin.permissions.save_changes">Değişiklikleri Kaydet</button>
+                  <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="btnAssignmentCancel" hidden data-i18n="admin.permissions.cancel_changes">Değişiklikleri İptal Et</button>
+                </div>
+              </div>
+              <div id="assignmentDryRunPanel" class="fos-dryrun-panel" hidden aria-live="polite"></div>
+              <div id="assignmentSuperBypass" class="fos-assignment-super-bypass" hidden>
+                <span class="fos-badge fos-badge-neutral" data-i18n="admin.permissions.super_admin_bypass">Tüm yetkiler — super_admin bypass</span>
+              </div>
+              <div id="assignmentChecklist" class="fos-perm-checklist"></div>
+            </div>
+          </div>
+
+          <div class="fos-card fos-form-section fos-card-follow">
+            <h3 data-i18n="admin.permissions.catalog">İzin Kataloğu</h3>
+            <p class="fos-text-muted fos-section-subtitle" data-i18n="admin.permissions.catalog_intro">Sistemde tanımlı izinlerin listesidir. Günlük kullanımda buradan izin verilmez; izin ataması yukarıdaki hedef seçiminden yapılır.</p>
+            <div id="permissionsGrouped" class="fos-perm-catalog-readonly"></div>
+          </div>
+          <div class="fos-card fos-form-section fos-matrix-accordion fos-card-follow" data-perm="admin.permissions.view" id="advancedMatrixAccordion">
+            <button type="button" class="fos-accordion-trigger" id="advancedMatrixToggle" aria-expanded="false" aria-controls="advancedMatrixBody">
+              <span data-i18n="admin.permissions.show_technical_matrix">Gelişmiş / teknik görünüm</span>
+              <span class="fos-accordion-icon" aria-hidden="true">▸</span>
+            </button>
+            <div class="fos-accordion-body" id="advancedMatrixBody" hidden>
+              <p class="fos-matrix-readonly-note" data-i18n="admin.permissions.matrix_readonly_note">Salt okunur teknik karşılaştırma. Günlük yetki ataması yukarıdaki checklist üzerinden yapılır.</p>
+              <p class="fos-matrix-mobile-note" data-i18n="admin.permissions.matrix_large_screen_note">Yetki matrisi geniş ekran için uygundur. Yatay kaydırma kullanın.</p>
+              <div class="fos-matrix-filters" id="matrixFilters">
+                <label class="fos-checkbox fos-matrix-filter-item">
+                  <input type="checkbox" id="matrixShowTestRoles" />
+                  <span data-i18n="admin.permissions.show_test_roles">Test rollerini göster</span>
+                </label>
+                <label class="fos-matrix-filter-item">
+                  <span class="fos-matrix-filter-label" data-i18n="admin.permissions.module_filter">Modül filtresi</span>
+                  <select id="matrixModuleFilter" class="fos-select fos-select-sm">
+                    <option value="" data-i18n="admin.permissions.module_filter_all">Tümünü göster</option>
+                  </select>
+                </label>
+                <label class="fos-checkbox fos-matrix-filter-item">
+                  <input type="checkbox" id="matrixOnlyAssigned" />
+                  <span data-i18n="admin.permissions.only_assigned">Sadece atanmış yetkiler</span>
+                </label>
+              </div>
+              <div class="fos-matrix-section-inner">
+            <div class="fos-section-header">
+              <h3 data-i18n="admin.permissions.matrix">Yetki Matrisi</h3>
+              <span class="fos-badge fos-badge-neutral" data-i18n="admin.permissions.readonly">Salt okunur</span>
+            </div>
+            <div class="fos-matrix-block" id="roleMatrixBlock">
+              <div class="fos-matrix-toolbar">
+                <h4 class="fos-matrix-heading" data-i18n="admin.permissions.role_matrix">Rol Yetki Matrisi</h4>
+              </div>
+              <div id="roleMatrix" class="fos-matrix-root"></div>
+            </div>
+            <div class="fos-matrix-block" id="positionMatrixBlock">
+              <div class="fos-matrix-toolbar">
+                <h4 class="fos-matrix-heading" data-i18n="admin.permissions.position_matrix">Pozisyon Yetki Matrisi</h4>
+              </div>
+              <div id="positionMatrix" class="fos-matrix-root"></div>
+            </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-roles">
+          <div class="fos-card fos-form-section">
+            <div class="fos-section-header">
+              <h3 data-i18n="admin.roles.list">Roller</h3>
+              <button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="btnNewRole" data-perm="admin.permissions.manage" data-i18n="admin.roles.new">Yeni Rol</button>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label for="roleFilterStatus" data-i18n="admin.users.filter_status">Durum</label>
+                <select id="roleFilterStatus" class="fos-select fos-select-sm">
+                  <option value="active" data-i18n="admin.users.filter_active_default">Aktif (varsayılan)</option>
+                  <option value="archived" data-i18n="admin.users.archived">Arşiv</option>
+                  <option value="all" data-i18n="admin.users.filter_all">Tümü</option>
+                </select>
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="rolesTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="admin.users.display_name">Ad</th>
+                    <th data-i18n="admin.users.status">Durum</th>
+                    <th data-i18n="admin.roles.permission_count">Yetki</th>
+                    <th data-i18n="admin.users.list">Kullanıcı</th>
+                    <th data-i18n="admin.table.actions" class="fos-table-actions-col"></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-positions">
+          <div class="fos-card fos-form-section">
+            <div class="fos-section-header">
+              <h3 data-i18n="admin.positions.title">Pozisyonlar</h3>
+              <button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="btnNewPosition" data-perm="admin.permissions.manage" data-i18n="admin.positions.new">Yeni Pozisyon</button>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label for="positionFilterStatus" data-i18n="admin.users.filter_status">Durum</label>
+                <select id="positionFilterStatus" class="fos-select fos-select-sm">
+                  <option value="active" data-i18n="admin.users.filter_active_default">Aktif (varsayılan)</option>
+                  <option value="archived" data-i18n="admin.users.archived">Arşiv</option>
+                  <option value="all" data-i18n="admin.users.filter_all">Tümü</option>
+                </select>
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="positionsTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="admin.users.display_name">Ad</th>
+                    <th data-i18n="admin.users.status">Durum</th>
+                    <th data-i18n="admin.positions.employee_count">Personel</th>
+                    <th data-i18n="admin.roles.permission_count">Yetki</th>
+                    <th data-i18n="admin.table.actions" class="fos-table-actions-col"></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-users">
+          <div class="fos-card fos-form-section">
+            <div class="fos-section-header">
+              <h3 data-i18n="admin.users.list">Kullanıcılar</h3>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnNewUser" data-perm="admin.users.manage" data-i18n="admin.users.new">Yeni Kullanıcı</button>
+            </div>
+            <div class="fos-users-filter-bar" id="usersFilterBar">
+              <div class="fos-field">
+                <label for="userFilterStatus" data-i18n="admin.users.filter_status">Durum</label>
+                <select id="userFilterStatus" class="fos-select fos-select-sm">
+                  <option value="active_only" data-i18n="admin.users.filter_active_default">Aktif (varsayılan)</option>
+                  <option value="active" data-i18n="admin.users.active">Aktif</option>
+                  <option value="inactive" data-i18n="admin.users.inactive">Pasif</option>
+                  <option value="archived" data-i18n="admin.users.archived">Arşiv</option>
+                  <option value="all" data-i18n="admin.users.filter_all">Tümü</option>
+                </select>
+              </div>
+              <div class="fos-field">
+                <label for="userFilterRole" data-i18n="admin.users.role">Rol</label>
+                <select id="userFilterRole" class="fos-select fos-select-sm"><option value="">—</option></select>
+              </div>
+              <div class="fos-field">
+                <label for="userFilterEmployee" data-i18n="admin.users.filter_employee">Personel bağlantısı</label>
+                <select id="userFilterEmployee" class="fos-select fos-select-sm">
+                  <option value="" data-i18n="admin.users.filter_any">Fark etmez</option>
+                  <option value="yes" data-i18n="admin.users.filter_employee_yes">Bağlı</option>
+                  <option value="no" data-i18n="admin.users.filter_employee_no">Bağlı değil</option>
+                </select>
+              </div>
+              <div class="fos-field">
+                <label for="userFilterSearch" data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="userFilterSearch" class="fos-input fos-input-sm" />
+              </div>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnUserFilterReset" data-i18n="admin.audit.reset_filters">Filtreleri sıfırla</button>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="usersTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="admin.users.username">Kullanıcı</th>
+                    <th data-i18n="admin.users.display_name">Ad</th>
+                    <th data-i18n="admin.users.role">Rol</th>
+                    <th data-i18n="admin.users.status">Durum</th>
+                    <th data-i18n="admin.users.last_login">Son giriş</th>
+                    <th data-i18n="admin.table.actions" class="fos-table-actions-col"></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-logs">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="admin.logs.recent">Son işlemler</h3>
+            <div class="fos-audit-filters" id="auditFilters">
+              <div class="fos-field fos-field-inline">
+                <label for="auditDateFrom" data-i18n="admin.audit.date_from">Başlangıç</label>
+                <input type="date" id="auditDateFrom" class="fos-input fos-input-sm" />
+              </div>
+              <div class="fos-field fos-field-inline">
+                <label for="auditDateTo" data-i18n="admin.audit.date_to">Bitiş</label>
+                <input type="date" id="auditDateTo" class="fos-input fos-input-sm" />
+              </div>
+              <div class="fos-field fos-field-inline">
+                <label for="auditActor" data-i18n="admin.audit.actor">Kullanıcı ID</label>
+                <input type="number" id="auditActor" class="fos-input fos-input-sm" min="1" />
+              </div>
+              <div class="fos-field fos-field-inline">
+                <label for="auditAction" data-i18n="admin.audit.action">İşlem</label>
+                <input type="text" id="auditAction" class="fos-input fos-input-sm" />
+              </div>
+              <div class="fos-field fos-field-inline">
+                <label for="auditModule" data-i18n="admin.audit.module">Modül</label>
+                <input type="text" id="auditModule" class="fos-input fos-input-sm" />
+              </div>
+              <div class="fos-field fos-field-inline">
+                <label for="auditSearch" data-i18n="admin.audit.filters">Ara</label>
+                <input type="search" id="auditSearch" class="fos-input fos-input-sm" />
+              </div>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnAuditFilter" data-i18n="admin.audit.filters">Filtrele</button>
+              <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="btnAuditReset" data-i18n="admin.audit.reset_filters">Sıfırla</button>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="logsTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="admin.table.time">Zaman</th>
+                    <th data-i18n="admin.table.user">Kullanıcı</th>
+                    <th data-i18n="admin.table.action">İşlem</th>
+                    <th data-i18n="admin.table.summary">Özet</th>
+                    <th data-i18n="admin.table.actions" class="fos-table-actions-col"></th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="fos-pagination">
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnAuditPrev" data-i18n="admin.audit.prev">Önceki</button>
+              <span class="fos-pagination-meta" id="auditPageMeta"></span>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnAuditNext" data-i18n="admin.audit.next">Sonraki</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-telegram">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="admin.telegram.title">Telegram Yönetimi</h3>
+            <p class="fos-text-muted" data-i18n="admin.telegram.planned">Bu bölümün içeriği henüz tanımlanmadı. Planlama tamamlandığında burada yer alacak.</p>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-approvals">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="admin.approvals.title">Onay akışları</h3>
+            <p class="fos-field-hint" data-i18n="admin.approvals.hint">Onaya gönderilen her kayıt bu adımlardan sırayla geçer. Her adımın onaylayıcısına bildirim gider ve ana sayfasında bekleyen onay olarak görünür. Onaylayıcının ayrıca akışın onay yetkisine sahip olması gerekir.</p>
+            <p class="fos-alert" id="approvalFlowsNote" hidden></p>
+            <div class="fos-table-wrap"><table class="fos-table" id="approvalFlowsTable"><thead><tr>
+              <th data-i18n="admin.approvals.flow">Akış</th>
+              <th data-i18n="admin.approvals.perm">Onay yetkisi</th>
+              <th data-i18n="admin.approvals.steps">Adımlar ve şu anki onaylayıcılar</th>
+              <th data-i18n="admin.approvals.self">Kendi talebini onaylayabilir</th>
+              <th></th>
+            </tr></thead><tbody></tbody></table></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="fos-drawer-backdrop" id="userDrawerBackdrop" hidden></div>
+  <aside class="fos-drawer" id="userDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="userDrawerTitle">
+    <div class="fos-drawer-header">
+      <h2 id="userDrawerTitle" data-i18n="admin.users.detail">Kullanıcı Detayı</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="userDrawerClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body" id="userDrawerBody">
+      <p class="fos-text-muted" data-i18n="common.loading">Yükleniyor…</p>
+    </div>
+  </aside>
+
+  <div class="fos-drawer-backdrop" id="createUserBackdrop" hidden></div>
+  <aside class="fos-drawer" id="createUserDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="createUserDrawerTitle">
+    <div class="fos-drawer-header">
+      <h2 id="createUserDrawerTitle" data-i18n="admin.users.create">Kullanıcı Oluştur</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="createUserClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body">
+      <form id="createUserForm" class="fos-form-stack">
+        <div class="fos-field">
+          <label for="createUsername" data-i18n="admin.users.username">Kullanıcı adı</label>
+          <input type="text" id="createUsername" name="username" required autocomplete="off" />
+        </div>
+        <div class="fos-field">
+          <label for="createDisplayName" data-i18n="admin.users.display_name">Görünen ad</label>
+          <input type="text" id="createDisplayName" name="displayName" required autocomplete="off" />
+        </div>
+        <div class="fos-field">
+          <label for="createEmail" data-i18n="admin.users.email">E-posta</label>
+          <input type="email" id="createEmail" name="email" autocomplete="off" />
+        </div>
+        <div class="fos-field">
+          <label for="createUserRole" data-i18n="admin.users.role">Rol</label>
+          <select name="roleId" id="createUserRole" required></select>
+        </div>
+        <div class="fos-field">
+          <label for="createPassword" data-i18n="admin.users.password">Şifre</label>
+          <input type="password" id="createPassword" name="password" required autocomplete="new-password" />
+        </div>
+        <label class="fos-checkbox">
+          <input type="checkbox" name="mustChangePassword" />
+          <span data-i18n="admin.users.must_change_password">Şifre değiştirmeli</span>
+        </label>
+        <div class="fos-field">
+          <label for="createLinkedEmployee" data-i18n="admin.users.link_employee">Personel bağlantısı (opsiyonel)</label>
+          <select name="linkedEmployeeId" id="createLinkedEmployee">
+            <option value="" data-i18n="admin.users.no_employee">Personel yok</option>
+          </select>
+        </div>
+        <p class="fos-alert fos-alert-error" id="createUserError" hidden></p>
+        <div class="fos-form-actions">
+          <button type="submit" class="fos-btn fos-btn-primary" data-i18n="admin.users.create">Kullanıcı Oluştur</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <div class="fos-drawer-backdrop" id="resetPasswordBackdrop" hidden></div>
+  <aside class="fos-drawer" id="resetPasswordDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="resetPasswordDrawerTitle">
+    <div class="fos-drawer-header">
+      <h2 id="resetPasswordDrawerTitle" data-i18n="admin.users.reset_password">Şifre Sıfırla</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="resetPasswordClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body">
+      <form id="resetPasswordForm" class="fos-form-stack">
+        <div class="fos-field">
+          <label for="resetNewPassword" data-i18n="admin.users.new_password">Yeni şifre</label>
+          <input type="password" id="resetNewPassword" name="newPassword" required autocomplete="new-password" />
+        </div>
+        <label class="fos-checkbox">
+          <input type="checkbox" name="mustChangePassword" checked />
+          <span data-i18n="admin.users.force_password_change">İlk girişte şifre değiştirsin</span>
+        </label>
+        <p class="fos-alert fos-alert-error" id="resetPasswordError" hidden></p>
+        <p class="fos-alert fos-alert-success" id="resetPasswordSuccess" hidden data-i18n="admin.users.password_reset_success">Şifre sıfırlandı</p>
+        <div class="fos-form-actions">
+          <button type="submit" class="fos-btn fos-btn-primary" data-i18n="admin.users.reset_password">Şifre Sıfırla</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <div class="fos-drawer-backdrop" id="editUserBackdrop" hidden></div>
+  <aside class="fos-drawer" id="editUserDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="editUserDrawerTitle">
+    <div class="fos-drawer-header">
+      <h2 id="editUserDrawerTitle" data-i18n="admin.users.edit">Kullanıcı Düzenle</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="editUserClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body">
+      <form id="editUserForm" class="fos-form-stack">
+        <div class="fos-field">
+          <label for="editUsername" data-i18n="admin.users.username">Kullanıcı adı</label>
+          <input type="text" id="editUsername" name="username" readonly class="fos-input-readonly" />
+          <p class="fos-field-hint" data-i18n="admin.users.username_readonly">Kullanıcı adı değiştirilemez</p>
+        </div>
+        <div class="fos-field">
+          <label for="editDisplayName" data-i18n="admin.users.display_name">Görünen ad</label>
+          <input type="text" id="editDisplayName" name="displayName" required autocomplete="off" />
+        </div>
+        <div class="fos-field">
+          <label for="editEmail" data-i18n="admin.users.email">E-posta</label>
+          <input type="email" id="editEmail" name="email" autocomplete="off" />
+        </div>
+        <div class="fos-field">
+          <label for="editUserRole" data-i18n="admin.users.role">Rol</label>
+          <select name="roleId" id="editUserRole" required></select>
+        </div>
+        <div class="fos-field">
+          <label for="editLinkedEmployee" data-i18n="admin.users.linked_employee">Bağlı personel</label>
+          <select name="linkedEmployeeId" id="editLinkedEmployee">
+            <option value="" data-i18n="admin.users.no_employee">Personel yok</option>
+          </select>
+        </div>
+        <p class="fos-alert fos-alert-error" id="editUserError" hidden></p>
+        <p class="fos-alert fos-alert-success" id="editUserSuccess" hidden data-i18n="admin.users.update_success">Kullanıcı güncellendi</p>
+        <div class="fos-form-actions">
+          <button type="submit" class="fos-btn fos-btn-primary" data-i18n="admin.users.update">Güncelle</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <div class="fos-drawer-backdrop" id="statusUserBackdrop" hidden></div>
+  <aside class="fos-drawer" id="statusUserDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="statusUserDrawerTitle">
+    <div class="fos-drawer-header">
+      <h2 id="statusUserDrawerTitle" data-i18n="admin.users.deactivate">Pasifleştir</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="statusUserClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body">
+      <form id="statusUserForm" class="fos-form-stack">
+        <p id="statusUserSummary" class="fos-text-muted"></p>
+        <div class="fos-field">
+          <label for="statusArchiveReason" data-i18n="admin.users.archive_reason">Gerekçe</label>
+          <textarea id="statusArchiveReason" name="reason" rows="3" required minlength="10"></textarea>
+        </div>
+        <p class="fos-alert fos-alert-error" id="statusUserError" hidden></p>
+        <div class="fos-form-actions">
+          <button type="submit" class="fos-btn fos-btn-primary" id="statusUserSubmit" data-i18n="admin.users.deactivate">Pasifleştir</button>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <div class="fos-drawer-backdrop" id="logDetailBackdrop" hidden></div>
+  <aside class="fos-drawer" id="logDetailDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="logDetailTitle">
+    <div class="fos-drawer-header">
+      <h2 id="logDetailTitle" data-i18n="admin.logs.detail">Kayıt Detayı</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="logDetailClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body" id="logDetailBody"></div>
+  </aside>
+
+  <div class="fos-drawer-backdrop" id="catalogDrawerBackdrop" hidden></div>
+  <aside class="fos-drawer" id="catalogDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="catalogDrawerTitle">
+    <div class="fos-drawer-header">
+      <h2 id="catalogDrawerTitle" data-i18n="admin.roles.detail">Rol Detayı</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="catalogDrawerClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body" id="catalogDrawerBody">
+      <p class="fos-text-muted" data-i18n="common.loading">Yükleniyor…</p>
+    </div>
+  </aside>
+
+  <div class="fos-modal-backdrop" id="registryConfirmBackdrop" hidden></div>
+  <div class="fos-modal" id="registryConfirmModal" hidden role="dialog" aria-labelledby="registryConfirmTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="registryConfirmTitle" data-i18n="admin.registry.confirm_title">Registry Değişikliğini Onayla</h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="registryConfirmClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <div id="registryConfirmDryRunSummary" class="fos-dryrun-summary"></div>
+      <label class="fos-field">
+        <span data-i18n="admin.registry.reason">Açıklama</span>
+        <textarea id="registryConfirmReason" rows="3" class="fos-input" data-i18n-placeholder="admin.registry.reason_placeholder" placeholder="Bu değişikliğin sebebini yazın"></textarea>
+      </label>
+      <label class="fos-field">
+        <span data-i18n="admin.registry.confirm_help">Devam etmek için ONAYLIYORUM yazın.</span>
+        <input type="text" id="registryConfirmText" class="fos-input" autocomplete="off" />
+      </label>
+      <p id="registryConfirmError" class="fos-field-error" hidden></p>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-ghost" id="registryConfirmCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="registryConfirmSubmit" data-action="registry-commit" data-i18n="admin.registry.toggle">Değiştir</button>
+    </div>
+  </div>
+
+  <div class="fos-modal-backdrop" id="settingsEditModalBackdrop" hidden></div>
+  <div class="fos-modal fos-modal-lg" id="settingsEditModal" hidden role="dialog" aria-labelledby="settingsEditModalTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="settingsEditModalTitle"></h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="settingsEditModalClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="settingsEditModalError" class="fos-alert fos-alert-error" hidden></p>
+      <div id="settingsEditModalBody"></div>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="settingsEditModalCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="settingsEditModalSave" data-i18n="admin.company.save">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="fos-modal-backdrop" id="entityEditModalBackdrop" hidden></div>
+  <div class="fos-modal" id="entityEditModal" hidden role="dialog" aria-labelledby="entityEditModalTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="entityEditModalTitle"></h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="entityEditModalClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="entityEditModalError" class="fos-alert fos-alert-error" hidden></p>
+      <div id="entityEditModalBody"></div>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="entityEditModalCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="entityEditModalSave" data-i18n="admin.company.save">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="fos-modal-backdrop" id="matrixConfirmBackdrop" hidden></div>
+  <div class="fos-modal" id="matrixConfirmModal" hidden role="dialog" aria-labelledby="matrixConfirmTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="matrixConfirmTitle" data-i18n="admin.permissions.confirm_title">Yetki Değişikliğini Onayla</h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="matrixConfirmClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <div id="matrixConfirmDryRunSummary" class="fos-dryrun-summary"></div>
+      <label class="fos-field">
+        <span data-i18n="admin.permissions.reason">Açıklama</span>
+        <textarea id="matrixConfirmReason" rows="3" class="fos-input" data-i18n-placeholder="admin.permissions.reason_placeholder" placeholder="Bu değişikliğin sebebini yazın"></textarea>
+      </label>
+      <p id="matrixConfirmError" class="fos-field-error" hidden></p>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-ghost" id="matrixConfirmCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="matrixConfirmSubmit" data-i18n="admin.permissions.save_changes">Değişiklikleri Kaydet</button>
+    </div>
+  </div>
+
+  <div class="fos-locale-toast" id="fosLocaleToast" hidden role="status"></div>
+  <div class="fos-modal-overlay" id="fosProfileOverlay" hidden>
+    <div class="fos-modal fos-profile-placeholder" role="dialog" aria-labelledby="fosProfileTitle">
+      <h2 id="fosProfileTitle" data-i18n="shell.profile.placeholder_title">Profil</h2>
+      <p data-i18n="shell.profile.placeholder_body">Profil düzenleme yakında eklenecek.</p>
+      <button type="button" class="fos-btn fos-btn-secondary" id="fosProfileClose" data-i18n="common.close">Kapat</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initI18n, t, getLocale } from '/packages/ui/js/i18n.js';
+    import { initAppShell, refreshNav, syncNavActiveFromLocation } from '/packages/ui/js/app-shell.js';
+    import { formatMoney } from '/packages/ui/js/money.js';
+    import { applyPermissionGate, hasPermission } from '/packages/ui/js/permission-gate.js';
+    import { registerDataRefresh } from '/packages/ui/js/data-refresh.js';
+    import {
+      getPermissionLabel,
+      getPermissionTechnicalKey,
+      getCriticalBadgeType,
+      getCriticalBadgeLabel,
+      getUIGroupLabel,
+      buildChecklistGroups,
+      PERMISSION_LABEL_KEYS
+    } from '/packages/ui/js/permission-labels.js';
+
+    import {
+      createSettingsModalController,
+      companyLogoFallback,
+      readFileAsDataUrl,
+      friendlyModuleLabel,
+      handleAdminHash,
+      bindHubCardNavigation
+    } from '/packages/ui/js/admin-cleanup.js';
+
+    await initI18n('/locales');
+    try {
+      await initAppShell();
+    } catch (err) {
+      console.error('AppShell başlatılamadı', err);
+      window.location.href = '/login.html';
+    }
+    applyPermissionGate();
+
+    const settingsModal = createSettingsModalController({ t, hasPermission });
+    bindHubCardNavigation();
+
+    document.querySelectorAll('.fos-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.fos-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.fos-panel').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+        const tabKey = tab.dataset.tab;
+        location.hash = tabKey === 'hub' ? '' : tabKey;
+        syncNavActiveFromLocation();
+      });
+    });
+
+    function renderHubCards(cards) {
+      const grid = document.getElementById('adminHubCards');
+      grid.innerHTML = cards.map((c) => {
+        const href = c.nextPhase ? '#' : (c.targetPath || '#');
+        return `
+        <a class="fos-card fos-hub-card${c.nextPhase ? ' fos-hub-card-next' : ''}" href="${href}">
+          <div class="fos-hub-icon">◆</div>
+          <h3 data-i18n="${c.titleI18nKey}">${t(c.titleI18nKey)}</h3>
+          <p data-i18n="${c.descriptionI18nKey}">${t(c.descriptionI18nKey)}</p>
+          ${c.nextPhase ? `<span class="fos-badge fos-badge-neutral fos-hub-next-badge" data-i18n="admin.hub.next_phase">${t('admin.hub.next_phase')}</span>` : ''}
+        </a>`;
+      }).join('');
+    }
+
+    const PROTECTED_MODULES = new Set(['core', 'admin']);
+    const PROTECTED_PAGES = new Set(['admin.hub', 'core.home', 'home.hub']);
+    let registryCache = { modules: [], pages: [] };
+    const registryEditState = { pending: null };
+
+    function canManageRegistry() {
+      return hasPermission('admin.registry.manage');
+    }
+
+    function isProtectedModuleKey(key) {
+      return PROTECTED_MODULES.has(key);
+    }
+
+    function isProtectedPageKey(key) {
+      return PROTECTED_PAGES.has(key);
+    }
+
+    function fmtRegistryImpactItem(item) {
+      if (item == null) return '';
+      if (typeof item === 'string') return item;
+      return item.code ? `${item.code}${item.message ? `: ${item.message}` : ''}` : String(item.message || '');
+    }
+
+    function boolVal(row, field) {
+      const v = row[field];
+      return v === true || v === 1 || v === '1';
+    }
+
+    function renderRegistryStatusCell(targetType, targetKey, field, row, protectedItem) {
+      const checked = boolVal(row, field);
+      if (!canManageRegistry()) {
+        return `<span class="fos-badge ${checked ? 'fos-badge-success' : 'fos-badge-danger'}">${checked ? t('common.yes') : t('common.no')}</span>`;
+      }
+      const disabled = protectedItem ? ' disabled' : '';
+      const labelKey = field === 'is_active' ? 'admin.registry.toggle_active' : 'admin.registry.toggle_visible';
+      return `
+        <div class="fos-registry-toggle-cell">
+          <label class="fos-registry-toggle${disabled ? ' fos-registry-toggle-disabled' : ''}" title="${t(labelKey)}">
+            <input type="checkbox" class="fos-registry-toggle-input"
+              data-registry-target="${targetType}"
+              data-registry-key="${targetKey}"
+              data-registry-field="${field}"
+              ${checked ? 'checked' : ''}${disabled}
+              aria-label="${targetKey} — ${t(labelKey)}" />
+            <span class="fos-registry-toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>`;
+    }
+
+    function renderProtectedBadge(protectedItem) {
+      if (!protectedItem) return '';
+      return `<span class="fos-registry-protected-badge" data-i18n="admin.registry.protected_item">${t('admin.registry.protected_item')}</span>`;
+    }
+
+    function showRegistryStatus(message, type = 'success') {
+      const el = document.getElementById('registryStatusMsg');
+      if (!el) return;
+      el.textContent = message;
+      el.className = `fos-registry-status fos-registry-status-${type}`;
+      el.hidden = false;
+      window.clearTimeout(showRegistryStatus._timer);
+      showRegistryStatus._timer = window.setTimeout(() => {
+        el.hidden = true;
+      }, 5000);
+    }
+
+    function clearRegistryDryRunPanel() {
+      const panel = document.getElementById('registryDryRunPanel');
+      if (panel) {
+        panel.hidden = true;
+        panel.innerHTML = '';
+      }
+    }
+
+    function renderRegistryDryRunPanel(result) {
+      const panel = document.getElementById('registryDryRunPanel');
+      if (!panel || !result) return;
+
+      const blocks = (result.blocks || []).map((b) => `<li class="fos-dryrun-badge fos-dryrun-block">${fmtRegistryImpactItem(b)}</li>`).join('');
+      const risks = (result.risks || []).map((r) => `<li class="fos-dryrun-badge fos-dryrun-risk">${fmtRegistryImpactItem(r)}</li>`).join('');
+      const warnings = (result.warnings || []).map((w) => `<li class="fos-dryrun-badge fos-dryrun-warning">${fmtRegistryImpactItem(w)}</li>`).join('');
+      const nav = result.navImpact || {};
+      const api = result.apiImpact || {};
+
+      panel.innerHTML = `
+        <h5 class="fos-dryrun-title">${t('admin.registry.preview_result')}</h5>
+        <p class="fos-dryrun-entity mono">${result.targetType}: ${result.targetKey}</p>
+        <div class="fos-dryrun-grid">
+          <div><span class="fos-dryrun-label">${t('admin.registry.allowed')}</span> <span class="fos-badge ${result.allowed ? 'fos-badge-success' : 'fos-badge-danger'}">${result.allowed ? '✓' : '✗'}</span></div>
+          <div><span class="fos-dryrun-label">${t('admin.registry.dry_run')}</span> <span class="mono fos-registry-dryrun-id">${result.dryRunResultId || '—'}</span></div>
+          <div><span class="fos-dryrun-label">${t('admin.registry.pages')}</span> ${result.affectedPagesCount ?? 0}</div>
+          <div><span class="fos-dryrun-label">Cards</span> ${result.affectedCardsCount ?? 0}</div>
+          <div><span class="fos-dryrun-label">Actions</span> ${result.affectedActionsCount ?? 0}</div>
+        </div>
+        ${nav.beforeCount != null ? `<div class="fos-dryrun-section"><strong>${t('admin.registry.nav_impact')}</strong><p class="fos-text-muted">${nav.beforeCount} → ${nav.afterCount}${nav.emptyAfter ? ` (${t('admin.registry.nav_empty')})` : ''}</p></div>` : ''}
+        ${api.moduleKey || api.pageKey ? `<div class="fos-dryrun-section"><strong>${t('admin.registry.api_impact')}</strong><p class="fos-text-muted mono">${JSON.stringify(api)}</p></div>` : ''}
+        ${blocks ? `<div class="fos-dryrun-section"><strong>${t('admin.registry.blocked')}</strong><ul class="fos-dryrun-list">${blocks}</ul></div>` : ''}
+        ${risks ? `<div class="fos-dryrun-section"><strong>${t('admin.registry.risks')}</strong><ul class="fos-dryrun-list">${risks}</ul></div>` : ''}
+        ${warnings ? `<div class="fos-dryrun-section"><strong>${t('admin.registry.warnings')}</strong><ul class="fos-dryrun-list">${warnings}</ul></div>` : ''}
+      `;
+      panel.hidden = false;
+    }
+
+    function renderRegistryConfirmSummary(dryRun) {
+      const el = document.getElementById('registryConfirmDryRunSummary');
+      if (!el || !dryRun) return;
+      el.innerHTML = `
+        <div class="fos-dryrun-grid fos-dryrun-grid-compact">
+          <div><span class="fos-dryrun-label">${t('admin.registry.allowed')}</span> <span class="fos-badge ${dryRun.allowed ? 'fos-badge-success' : 'fos-badge-danger'}">${dryRun.allowed ? '✓' : '✗'}</span></div>
+          <div><span class="fos-dryrun-label">${t('admin.registry.preview_change')}</span> <span class="mono">${dryRun.targetKey}</span></div>
+        </div>
+        ${(dryRun.blocks || []).length ? `<p class="fos-dryrun-block-msg"><strong>${t('admin.registry.blocked')}:</strong> ${(dryRun.blocks || []).map(fmtRegistryImpactItem).join(', ')}</p>` : ''}
+      `;
+    }
+
+    function openRegistryConfirmModal() {
+      const pending = registryEditState.pending;
+      if (!pending?.dryRun?.allowed) return;
+
+      document.getElementById('registryConfirmReason').value = '';
+      document.getElementById('registryConfirmText').value = '';
+      document.getElementById('registryConfirmError').hidden = true;
+      renderRegistryConfirmSummary(pending.dryRun);
+      document.getElementById('registryConfirmBackdrop').hidden = false;
+      document.getElementById('registryConfirmModal').hidden = false;
+      document.getElementById('registryConfirmSubmit').disabled = !pending.dryRun.allowed;
+    }
+
+    function closeRegistryConfirmModal() {
+      document.getElementById('registryConfirmBackdrop').hidden = true;
+      document.getElementById('registryConfirmModal').hidden = true;
+      registryEditState.pending = null;
+      renderModules(registryCache.modules);
+      renderPages(registryCache.pages);
+      clearRegistryDryRunPanel();
+    }
+
+    function buildRegistryToggleBody(field, nextValue) {
+      const body = {};
+      if (field === 'is_active') body.isActive = nextValue;
+      else body.isVisible = nextValue;
+      return body;
+    }
+
+    async function runRegistryDryRun(targetType, targetKey, field, nextValue) {
+      const body = buildRegistryToggleBody(field, nextValue);
+      const url = targetType === 'module'
+        ? `/api/admin/registry/modules/${encodeURIComponent(targetKey)}/toggle/dry-run`
+        : `/api/admin/registry/pages/${encodeURIComponent(targetKey)}/toggle/dry-run`;
+
+      const res = await fetch(url, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || t('admin.registry.update_error'));
+      }
+      return data;
+    }
+
+    async function commitRegistryToggle(reason, confirmText) {
+      const pending = registryEditState.pending;
+      if (!pending?.dryRun?.allowed || !pending.dryRun.dryRunResultId) {
+        throw new Error(t('admin.registry.update_blocked'));
+      }
+
+      const url = pending.targetType === 'module'
+        ? `/api/admin/registry/modules/${encodeURIComponent(pending.targetKey)}/toggle`
+        : `/api/admin/registry/pages/${encodeURIComponent(pending.targetKey)}/toggle`;
+
+      const res = await fetch(url, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          ...pending.body,
+          reason,
+          confirmText,
+          dryRunResultId: pending.dryRun.dryRunResultId
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || t('admin.registry.update_error'));
+      }
+      return data;
+    }
+
+    async function reloadRegistryData() {
+      const [mods, pages] = await Promise.all([
+        fetchJson('/api/admin/registry/modules'),
+        fetchJson('/api/admin/registry/pages')
+      ]);
+      registryCache.modules = mods?.modules || [];
+      registryCache.pages = pages?.pages || [];
+      renderModules(registryCache.modules);
+      renderPages(registryCache.pages);
+      document.getElementById('hubModCount').textContent = registryCache.modules.length;
+      document.getElementById('hubPageCount').textContent = registryCache.pages.length;
+    }
+
+    async function handleRegistryToggleChange(inputEl) {
+      if (!canManageRegistry()) return;
+
+      const targetType = inputEl.dataset.registryTarget;
+      const targetKey = inputEl.dataset.registryKey;
+      const field = inputEl.dataset.registryField;
+      const nextValue = inputEl.checked;
+
+      const row = targetType === 'module'
+        ? registryCache.modules.find((m) => m.module_key === targetKey)
+        : registryCache.pages.find((p) => p.page_key === targetKey);
+      if (!row) return;
+
+      const currentValue = boolVal(row, field);
+      if (currentValue === nextValue) return;
+
+      inputEl.disabled = true;
+      try {
+        const dryRun = await runRegistryDryRun(targetType, targetKey, field, nextValue);
+        registryEditState.pending = {
+          targetType,
+          targetKey,
+          field,
+          nextValue,
+          body: buildRegistryToggleBody(field, nextValue),
+          dryRun
+        };
+        renderRegistryDryRunPanel(dryRun);
+
+        if (!dryRun.allowed) {
+          showRegistryStatus(t('admin.registry.update_blocked'), 'error');
+          renderModules(registryCache.modules);
+          renderPages(registryCache.pages);
+          registryEditState.pending = null;
+          return;
+        }
+
+        openRegistryConfirmModal();
+      } catch (err) {
+        showRegistryStatus(err.message || t('admin.registry.update_error'), 'error');
+        renderModules(registryCache.modules);
+        renderPages(registryCache.pages);
+      } finally {
+        inputEl.disabled = false;
+      }
+    }
+
+    function bindRegistryToggleUi() {
+      document.getElementById('panel-registry')?.addEventListener('change', (e) => {
+        const input = e.target;
+        if (!input.matches('.fos-registry-toggle-input')) return;
+        if (input.disabled) return;
+        handleRegistryToggleChange(input);
+      });
+
+      document.getElementById('registryConfirmClose')?.addEventListener('click', closeRegistryConfirmModal);
+      document.getElementById('registryConfirmCancel')?.addEventListener('click', closeRegistryConfirmModal);
+      document.getElementById('registryConfirmBackdrop')?.addEventListener('click', closeRegistryConfirmModal);
+      document.getElementById('registryConfirmSubmit')?.addEventListener('click', async () => {
+        const errEl = document.getElementById('registryConfirmError');
+        const reason = document.getElementById('registryConfirmReason').value.trim();
+        const confirmText = document.getElementById('registryConfirmText').value.trim();
+        errEl.hidden = true;
+
+        if (!registryEditState.pending?.dryRun?.allowed) {
+          errEl.textContent = t('admin.registry.update_blocked');
+          errEl.hidden = false;
+          document.getElementById('registryConfirmSubmit').disabled = true;
+          return;
+        }
+
+        if (!reason || reason.length < MIN_REASON_LEN) {
+          errEl.textContent = t('admin.registry.reason_required');
+          errEl.hidden = false;
+          return;
+        }
+        if (confirmText !== CONFIRM_TEXT) {
+          errEl.textContent = t('admin.registry.confirm_required');
+          errEl.hidden = false;
+          return;
+        }
+
+        const submitBtn = document.getElementById('registryConfirmSubmit');
+        submitBtn.disabled = true;
+        try {
+          await commitRegistryToggle(reason, confirmText);
+          registryEditState.pending = null;
+          document.getElementById('registryConfirmBackdrop').hidden = true;
+          document.getElementById('registryConfirmModal').hidden = true;
+          clearRegistryDryRunPanel();
+          await reloadRegistryData();
+          await refreshNav();
+          showRegistryStatus(t('admin.registry.update_success'), 'success');
+        } catch (err) {
+          errEl.textContent = err.message || t('admin.registry.update_error');
+          errEl.hidden = false;
+          submitBtn.disabled = false;
+        }
+      });
+    }
+
+    function renderPages(pages) {
+      const tbody = document.querySelector('#registryPagesTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = pages.map((p) => {
+        const protectedItem = isProtectedPageKey(p.page_key);
+        return `
+        <tr class="${protectedItem ? 'fos-registry-row-protected' : ''}">
+          <td class="mono">${p.page_key}${protectedItem ? ` ${renderProtectedBadge(true)}` : ''}</td>
+          <td>${escapeHtml(t('module.' + p.module_key + '.name'))}</td>
+          <td class="mono">${escapeHtml(p.path || '')}</td>
+          <td>${escapeHtml(t(p.name_i18n_key))}</td>
+          <td>${p.show_in_nav ? t('common.yes') : t('common.no')}</td>
+          <td>${renderRegistryStatusCell('page', p.page_key, 'is_active', p, protectedItem)}</td>
+          <td>${renderRegistryStatusCell('page', p.page_key, 'is_visible', p, protectedItem)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderPermissionsGrouped(groups) {
+      const wrap = document.getElementById('permissionsGrouped');
+      if (!wrap) return;
+      if (!groups?.length) {
+        wrap.innerHTML = `<p class="fos-text-muted">${t('admin.permissions.no_permissions')}</p>`;
+        return;
+      }
+      const showTest = document.getElementById('assignmentShowTestRoles')?.checked;
+      wrap.innerHTML = groups.map((g) => {
+        const permissions = (g.permissions || []).filter((p) => showTest || !isTestPermissionKey(p.key));
+        if (!permissions.length) return '';
+        const openCard = g.moduleKey === 'hr' ? ' open' : '';
+        return `
+        <details class="fos-perm-group"${openCard}>
+          <summary class="fos-perm-group-title">${friendlyModuleLabel(g.moduleKey, t)}</summary>
+          <ul class="fos-perm-catalog-list">
+            ${permissions.map((p) => {
+              const label = getPermissionLabel(p.key, t) || p.name || p.description || p.key;
+              return `<li><strong>${label}</strong> <span class="mono fos-tech-key">${p.key}</span></li>`;
+            }).join('')}
+          </ul>
+        </details>
+      `;
+      }).join('');
+    }
+
+    const CONFIRM_TEXT = 'ONAYLIYORUM';
+    const MIN_REASON_LEN = 10;
+    let matrixCache = { roles: [], positions: [], users: [], groups: [] };
+    const matrixEditState = {
+      role: { active: false, selectedEntityId: null, drafts: new Map(), dryRun: null, dirty: false },
+      position: { active: false, selectedEntityId: null, drafts: new Map(), dryRun: null, dirty: false },
+      user: { active: false, selectedEntityId: null, drafts: new Map(), dryRun: null, dirty: false }
+    };
+
+    const CRITICAL_PERMISSION_KEYS = new Set([
+      'module.admin',
+      'admin.permissions.manage',
+      'admin.registry.manage',
+      'admin.users.manage',
+      'admin.settings.manage',
+      'module.core',
+      'system.money.manage'
+    ]);
+
+    const assignmentState = {
+      targetType: 'role',
+      entityId: null,
+      draftKeys: null,
+      dryRun: null
+    };
+
+    const MATRIX_MODULE_OPTIONS = ['admin', 'core', 'system', 'hr', 'stock', 'purchasing', 'finance', 'projects'];
+
+    function isTestPermissionKey(key) {
+      const value = String(key || '').toLowerCase();
+      return value.startsWith('gate2a.')
+        || value.startsWith('test.')
+        || value.includes('.test.')
+        || value.endsWith('.stub');
+    }
+
+    function isTestRoleSlug(slug) {
+      if (!slug) return false;
+      const s = String(slug).toLowerCase();
+      return s === 'test'
+        || s.startsWith('gate2a_')
+        || s.startsWith('gate2b7_')
+        || s.startsWith('gate2c_')
+        || s.startsWith('test_');
+    }
+
+    function isSuperAdminEntity(entity) {
+      return entity?.slug === 'super_admin' || entity?.roleSlug === 'super_admin';
+    }
+
+    function isModuleWidePermission(key) {
+      return String(key).startsWith('module.');
+    }
+
+    function permissionShortLabel(key) {
+      const parts = String(key).split('.');
+      if (parts.length >= 2) return parts.slice(-2).join('.');
+      return key;
+    }
+
+    function matrixShowTestRoles() {
+      return document.getElementById('matrixShowTestRoles')?.checked === true;
+    }
+
+    function matrixModuleFilterValue() {
+      return document.getElementById('matrixModuleFilter')?.value || '';
+    }
+
+    function matrixOnlyAssigned() {
+      return document.getElementById('matrixOnlyAssigned')?.checked === true;
+    }
+
+    function filterMatrixEntities(entities) {
+      if (!entities?.length) return [];
+      if (matrixShowTestRoles()) return entities;
+      return entities.filter((e) => !isTestRoleSlug(e.slug));
+    }
+
+    function filterMatrixGroups(groups, entities, kind) {
+      if (!groups?.length) return [];
+      const moduleFilter = matrixModuleFilterValue();
+      let filtered = groups;
+      if (moduleFilter) {
+        filtered = filtered.filter((g) => g.moduleKey === moduleFilter);
+      }
+      if (!matrixOnlyAssigned()) return filtered;
+
+      return filtered.map((group) => {
+        const perms = (group.permissions || []).filter((p) =>
+          entities.some((entity) => entityKeysForRender(kind, entity).has(p.key))
+        );
+        return { ...group, permissions: perms };
+      }).filter((g) => (g.permissions || []).length > 0);
+    }
+
+    function populateMatrixModuleFilter() {
+      const select = document.getElementById('matrixModuleFilter');
+      if (!select) return;
+      const current = select.value;
+      const keys = new Set(matrixCache.groups.map((g) => g.moduleKey).filter(Boolean));
+      MATRIX_MODULE_OPTIONS.forEach((k) => keys.add(k));
+      const sorted = [...keys].sort();
+      const allLabel = t('admin.permissions.module_filter_all');
+      select.innerHTML = `<option value="">${allLabel}</option>` +
+        sorted.map((k) => `<option value="${k}">${k}</option>`).join('');
+      if (current && sorted.includes(current)) select.value = current;
+    }
+
+    function refreshMatrixViews() {
+      renderPermissionMatrix('roleMatrix', matrixCache.roles, matrixCache.groups, 'role');
+      renderPermissionMatrix('positionMatrix', matrixCache.positions, matrixCache.groups, 'position');
+    }
+
+    function bindMatrixAccordion() {
+      const toggle = document.getElementById('advancedMatrixToggle');
+      const body = document.getElementById('advancedMatrixBody');
+      if (!toggle || !body) return;
+      toggle.addEventListener('click', () => {
+        const open = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+        body.hidden = open;
+        toggle.classList.toggle('fos-accordion-open', !open);
+      });
+    }
+
+    function bindMatrixFilters() {
+      ['matrixShowTestRoles', 'matrixOnlyAssigned'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('change', refreshMatrixViews);
+      });
+      document.getElementById('matrixModuleFilter')?.addEventListener('change', refreshMatrixViews);
+    }
+
+    function assignmentKind() {
+      if (assignmentState.targetType === 'position') return 'position';
+      if (assignmentState.targetType === 'user') return 'user';
+      return 'role';
+    }
+
+    function getAssignmentEntity() {
+      const kind = assignmentKind();
+      const entities = kind === 'role'
+        ? matrixCache.roles
+        : kind === 'position'
+          ? matrixCache.positions
+          : matrixCache.users;
+      return entities.find((e) => e.id === assignmentState.entityId) || null;
+    }
+
+    function getAssignmentKeys() {
+      const entity = getAssignmentEntity();
+      if (!entity) return new Set();
+      if (assignmentState.draftKeys) return assignmentState.draftKeys;
+      return new Set(entity.permissionKeys || []);
+    }
+
+    function assignmentKeysChanged() {
+      const entity = getAssignmentEntity();
+      if (!entity || !assignmentState.draftKeys) return false;
+      const original = new Set(entity.permissionKeys || []);
+      if (assignmentState.draftKeys.size !== original.size) return true;
+      for (const k of assignmentState.draftKeys) if (!original.has(k)) return true;
+      return false;
+    }
+
+    function resetAssignmentDraft() {
+      assignmentState.draftKeys = null;
+      assignmentState.dryRun = null;
+      const panel = document.getElementById('assignmentDryRunPanel');
+      if (panel) {
+        panel.hidden = true;
+        panel.innerHTML = '';
+      }
+      updateAssignmentToolbar();
+    }
+
+    function syncAssignmentToMatrixState() {
+      const kind = assignmentKind();
+      const entityId = assignmentState.entityId;
+      if (!entityId) return;
+      matrixEditState[kind].active = true;
+      matrixEditState[kind].selectedEntityId = entityId;
+      if (assignmentState.draftKeys) {
+        matrixEditState[kind].drafts.set(entityId, new Set(assignmentState.draftKeys));
+      } else {
+        matrixEditState[kind].drafts.delete(entityId);
+      }
+      if (assignmentState.dryRun) {
+        matrixEditState[kind].dryRun = assignmentState.dryRun;
+      }
+    }
+
+    function filterAssignmentEntities(entities) {
+      if (!entities?.length) return [];
+      const q = (document.getElementById('assignmentTargetSearch')?.value || '').trim().toLowerCase();
+      let list = entities;
+      if (assignmentKind() === 'role' && !document.getElementById('assignmentShowTestRoles')?.checked) {
+        list = list.filter((e) => !isTestRoleSlug(e.slug));
+      }
+      if (assignmentKind() === 'user') {
+        list = list.filter((e) => e.roleSlug !== 'super_admin');
+      }
+      if (!q) return list;
+      return list.filter((e) =>
+        String(e.name || '').toLowerCase().includes(q)
+        || String(e.slug || '').toLowerCase().includes(q)
+      );
+    }
+
+    function populateAssignmentTargetSelect() {
+      const select = document.getElementById('assignmentTargetSelect');
+      if (!select) return;
+      const kind = assignmentKind();
+      const entities = kind === 'role'
+        ? matrixCache.roles
+        : kind === 'position'
+          ? matrixCache.positions
+          : matrixCache.users;
+      const filtered = filterAssignmentEntities(entities);
+      const placeholder = kind === 'role'
+        ? t('admin.permissions.select_role')
+        : kind === 'position'
+          ? t('admin.permissions.select_position')
+          : t('admin.permissions.select_user');
+      select.innerHTML = `<option value="">${placeholder}</option>` +
+        filtered.map((e) => `<option value="${e.id}">${e.name} (${e.slug})</option>`).join('');
+      if (assignmentState.entityId && filtered.some((e) => e.id === assignmentState.entityId)) {
+        select.value = String(assignmentState.entityId);
+      } else {
+        select.value = '';
+        assignmentState.entityId = null;
+        resetAssignmentDraft();
+      }
+      renderAssignmentView();
+    }
+
+    function updateAssignmentTargetTypeUi() {
+      const type = assignmentState.targetType;
+      const label = document.getElementById('assignmentTargetLabel');
+      const testWrap = document.getElementById('assignmentShowTestRolesWrap');
+      const userWarn = document.getElementById('assignmentUserExceptionWarning');
+      if (label) {
+        label.textContent = type === 'position'
+          ? t('admin.permissions.select_position')
+          : type === 'user'
+            ? t('admin.permissions.select_user')
+            : t('admin.permissions.select_role');
+      }
+      if (testWrap) testWrap.hidden = type !== 'role';
+      if (userWarn) userWarn.hidden = type !== 'user';
+      populateAssignmentTargetSelect();
+    }
+
+    function renderAssignmentDryRunPanel(result) {
+      const panel = document.getElementById('assignmentDryRunPanel');
+      const entity = getAssignmentEntity();
+      if (!panel || !result) return;
+      const blocks = (result.blocks || []).map((b) => `<li class="fos-dryrun-badge fos-dryrun-block">${b}</li>`).join('');
+      const risks = (result.risks || []).map((r) => `<li class="fos-dryrun-badge fos-dryrun-risk">${r}</li>`).join('');
+      const warnings = (result.warnings || []).map((w) => `<li class="fos-dryrun-badge fos-dryrun-warning">${w}</li>`).join('');
+      panel.innerHTML = `
+        <h5 class="fos-dryrun-title">${t('admin.permissions.preview_result')}</h5>
+        <p class="fos-dryrun-entity">${entity?.name || entity?.slug || ''}</p>
+        <div class="fos-dryrun-grid">
+          <div><span class="fos-dryrun-label">${t('admin.permissions.allowed')}</span> <span class="fos-badge ${result.allowed ? 'fos-badge-success' : 'fos-badge-danger'}">${result.allowed ? '✓' : '✗'}</span></div>
+          <div><span class="fos-dryrun-label">${t('admin.permissions.affected_users')}</span> ${result.affectedUsersCount ?? 0}</div>
+        </div>
+        ${blocks ? `<div class="fos-dryrun-section"><strong>${t('admin.permissions.blocked')}</strong><ul class="fos-dryrun-list">${blocks}</ul></div>` : ''}
+        ${risks ? `<div class="fos-dryrun-section"><strong>${t('admin.permissions.risks')}</strong><ul class="fos-dryrun-list">${risks}</ul></div>` : ''}
+        ${warnings ? `<div class="fos-dryrun-section"><strong>${t('admin.permissions.warnings')}</strong><ul class="fos-dryrun-list">${warnings}</ul></div>` : ''}
+      `;
+      panel.hidden = false;
+    }
+
+    function renderAssignmentChecklist() {
+      const root = document.getElementById('assignmentChecklist');
+      const entity = getAssignmentEntity();
+      if (!root || !entity) return;
+
+      const canEdit = canManageMatrix() && !isSuperAdminEntity(entity);
+      const keySet = getAssignmentKeys();
+      const showTest = document.getElementById('assignmentShowTestRoles')?.checked;
+      const checklistGroups = buildChecklistGroups(matrixCache.groups)
+        .map((group) => ({
+          ...group,
+          permissions: (group.permissions || []).filter((p) => showTest || !isTestPermissionKey(p.key))
+        }))
+        .filter((group) => group.permissions.length);
+      const techKeyLabel = t('admin.permissions.technical_key');
+
+      root.innerHTML = checklistGroups.map((group) => {
+        const items = group.permissions.map((p) => {
+          const label = getPermissionLabel(p.key, t);
+          const techKey = getPermissionTechnicalKey(p.key);
+          const badgeType = getCriticalBadgeType(p.key);
+          const badge = badgeType
+            ? `<span class="fos-perm-check-badge fos-perm-check-badge-${badgeType}">${getCriticalBadgeLabel(badgeType, t)}</span>`
+            : '';
+          const moduleWide = assignmentKind() === 'user' && isModuleWidePermission(p.key)
+            ? `<span class="fos-perm-check-badge fos-perm-check-badge-warning">${t('admin.permissions.module_wide_warning')}</span>`
+            : '';
+          const checked = keySet.has(p.key);
+          const disabled = canEdit ? '' : ' disabled';
+          const tooltip = `${techKeyLabel}: ${techKey}`;
+          return `
+            <label class="fos-perm-check-item" title="${tooltip}">
+              <input type="checkbox" class="fos-perm-check-input" data-perm-key="${techKey}"${disabled}${checked ? ' checked' : ''} />
+              <span class="fos-perm-check-body">
+                <span class="fos-perm-check-label">${label}${badge}${moduleWide}</span>
+                <span class="fos-perm-check-tech mono">${techKey}</span>
+              </span>
+            </label>
+          `;
+        }).join('');
+
+        return `
+          <details class="fos-perm-check-group" open>
+            <summary class="fos-perm-check-group-title">${getUIGroupLabel(group.groupId, t)}</summary>
+            <div class="fos-perm-check-group-body">${items}</div>
+          </details>
+        `;
+      }).join('');
+    }
+
+    function renderAssignmentView() {
+      const detail = document.getElementById('assignmentDetail');
+      const hint = document.getElementById('assignmentEmptyHint');
+      const title = document.getElementById('assignmentTargetTitle');
+      const superBypass = document.getElementById('assignmentSuperBypass');
+      const checklist = document.getElementById('assignmentChecklist');
+      const entity = getAssignmentEntity();
+
+      if (!entity) {
+        if (detail) detail.hidden = true;
+        if (hint) {
+          hint.hidden = false;
+          hint.textContent = t('admin.permissions.select_target_hint');
+        }
+        return;
+      }
+
+      if (hint) hint.hidden = true;
+      if (detail) detail.hidden = false;
+      if (title) {
+        const typeLabel = assignmentKind() === 'role'
+          ? t('admin.permissions.target_role')
+          : assignmentKind() === 'position'
+            ? t('admin.permissions.target_position')
+            : t('admin.permissions.user_exceptions');
+        title.textContent = `${typeLabel}: ${entity.name}`;
+      }
+
+      const isSuper = isSuperAdminEntity(entity);
+      if (superBypass) superBypass.hidden = !isSuper;
+      if (checklist) checklist.hidden = isSuper;
+
+      if (!isSuper) renderAssignmentChecklist();
+      updateAssignmentToolbar();
+    }
+
+    function updateAssignmentToolbar() {
+      const btnPreview = document.getElementById('btnAssignmentPreview');
+      const btnSave = document.getElementById('btnAssignmentSave');
+      const btnCancel = document.getElementById('btnAssignmentCancel');
+      if (!canManageMatrix()) return;
+
+      const hasChanges = assignmentKeysChanged();
+      const blocked = isSuperAdminEntity(getAssignmentEntity());
+
+      if (btnPreview) btnPreview.disabled = !assignmentState.entityId || !hasChanges || blocked;
+      if (btnSave) {
+        btnSave.disabled = !assignmentState.entityId || !hasChanges || blocked;
+        btnSave.title = '';
+      }
+      if (btnCancel) btnCancel.hidden = !hasChanges;
+    }
+
+    async function runAssignmentDryRun() {
+      const entityId = assignmentState.entityId;
+      if (!entityId || !assignmentKeysChanged()) return;
+
+      syncAssignmentToMatrixState();
+      const kind = assignmentKind();
+      const permissionKeys = [...assignmentState.draftKeys];
+      const base = kind === 'role'
+        ? `/api/admin/roles/${entityId}/permissions/dry-run`
+        : kind === 'position'
+          ? `/api/admin/positions/${entityId}/permissions/dry-run`
+          : `/api/admin/users/${entityId}/permissions/dry-run`;
+
+      const res = await fetch(base, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permissionKeys, reason: 'UI assignment dry-run preview' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || t('admin.permissions.commit_error'));
+        return;
+      }
+
+      assignmentState.dryRun = {
+        entityId,
+        result: data,
+        dryRunResultId: data.dryRunResultId
+      };
+      matrixEditState[kind].dryRun = assignmentState.dryRun;
+      renderAssignmentDryRunPanel(data);
+      updateAssignmentToolbar();
+      return data.allowed === true;
+    }
+
+    function bindAssignmentUi() {
+      document.getElementById('assignmentTargetType')?.addEventListener('change', (e) => {
+        assignmentState.targetType = e.target.value;
+        assignmentState.entityId = null;
+        resetAssignmentDraft();
+        updateAssignmentTargetTypeUi();
+      });
+
+      document.getElementById('assignmentTargetSearch')?.addEventListener('input', populateAssignmentTargetSelect);
+
+      document.getElementById('assignmentShowTestRoles')?.addEventListener('change', () => {
+        populateAssignmentTargetSelect();
+        renderAssignmentChecklist();
+      });
+
+      document.getElementById('assignmentTargetSelect')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        assignmentState.entityId = val ? Number(val) : null;
+        resetAssignmentDraft();
+        renderAssignmentView();
+      });
+
+      document.getElementById('assignmentChecklist')?.addEventListener('change', (e) => {
+        const input = e.target;
+        if (!input.matches('.fos-perm-check-input')) return;
+        if (!canManageMatrix()) return;
+        const entity = getAssignmentEntity();
+        if (!entity || isSuperAdminEntity(entity)) return;
+
+        if (!assignmentState.draftKeys) {
+          assignmentState.draftKeys = new Set(entity.permissionKeys || []);
+        }
+        const key = input.dataset.permKey;
+        if (input.checked) assignmentState.draftKeys.add(key);
+        else assignmentState.draftKeys.delete(key);
+        assignmentState.dryRun = null;
+        document.getElementById('assignmentDryRunPanel').hidden = true;
+        updateAssignmentToolbar();
+      });
+
+      document.getElementById('btnAssignmentPreview')?.addEventListener('click', runAssignmentDryRun);
+
+      document.getElementById('btnAssignmentSave')?.addEventListener('click', async () => {
+        if (!assignmentKeysChanged()) return;
+        const dryRun = assignmentState.dryRun;
+        const fresh = dryRun && dryRun.entityId === assignmentState.entityId;
+        const allowed = fresh ? dryRun.result?.allowed === true : await runAssignmentDryRun();
+        if (!allowed) return;
+        syncAssignmentToMatrixState();
+        openConfirmModal(assignmentKind());
+      });
+
+      document.getElementById('btnAssignmentCancel')?.addEventListener('click', async () => {
+        if (assignmentKeysChanged() && !(await confirmDiscard())) return;
+        resetAssignmentDraft();
+        renderAssignmentChecklist();
+      });
+    }
+
+    function canManageMatrix() {
+      return hasPermission('admin.permissions.manage');
+    }
+
+    function otherKind(kind) {
+      return kind === 'role' ? 'position' : 'role';
+    }
+
+    function getEntities(kind) {
+      return kind === 'role' ? matrixCache.roles : matrixCache.positions;
+    }
+
+    function getEntity(kind, id) {
+      return getEntities(kind).find((e) => e.id === id);
+    }
+
+    function entityKeysForRender(kind, entity) {
+      const state = matrixEditState[kind];
+      if (state.active && state.drafts.has(entity.id)) {
+        return state.drafts.get(entity.id);
+      }
+      return new Set(entity.permissionKeys || []);
+    }
+
+    function getDraftKeys(kind, entityId) {
+      const state = matrixEditState[kind];
+      if (state.drafts.has(entityId)) return [...state.drafts.get(entityId)];
+      const entity = getEntity(kind, entityId);
+      return [...(entity?.permissionKeys || [])];
+    }
+
+    function keysChanged(kind, entityId) {
+      const entity = getEntity(kind, entityId);
+      if (!entity) return false;
+      const draft = matrixEditState[kind].drafts.get(entityId);
+      if (!draft) return false;
+      const original = new Set(entity.permissionKeys || []);
+      if (draft.size !== original.size) return true;
+      for (const k of draft) if (!original.has(k)) return true;
+      return false;
+    }
+
+    function hasAnyDraftChanges(kind) {
+      const state = matrixEditState[kind];
+      for (const entityId of state.drafts.keys()) {
+        if (keysChanged(kind, entityId)) return true;
+      }
+      return false;
+    }
+
+    function getActiveDraftEntityId(kind) {
+      const state = matrixEditState[kind];
+      if (state.selectedEntityId && keysChanged(kind, state.selectedEntityId)) {
+        return state.selectedEntityId;
+      }
+      for (const entityId of state.drafts.keys()) {
+        if (keysChanged(kind, entityId)) return entityId;
+      }
+      return state.selectedEntityId;
+    }
+
+    function clearDryRun(kind) {
+      matrixEditState[kind].dryRun = null;
+      const panel = document.getElementById(kind === 'role' ? 'roleDryRunPanel' : 'positionDryRunPanel');
+      if (panel) {
+        panel.hidden = true;
+        panel.innerHTML = '';
+      }
+    }
+
+    function resetMatrixEdit(kind, reload = true) {
+      const state = matrixEditState[kind];
+      state.active = false;
+      state.selectedEntityId = null;
+      state.drafts.clear();
+      state.dirty = false;
+      clearDryRun(kind);
+      if (reload && matrixCache.groups.length) {
+        refreshMatrixViews();
+      }
+      updateMatrixToolbar('role');
+      updateMatrixToolbar('position');
+      updateMatrixReadonlyBadge();
+    }
+
+    function updateMatrixReadonlyBadge() {
+      const badge = document.getElementById('matrixReadonlyBadge');
+      if (!badge) return;
+      badge.hidden = matrixEditState.role.active || matrixEditState.position.active;
+    }
+
+    function updateMatrixToolbar(kind) {
+      const prefix = kind === 'role' ? 'Role' : 'Position';
+      const state = matrixEditState[kind];
+      const other = matrixEditState[otherKind(kind)];
+      const btnEdit = document.getElementById(`btn${prefix}EditMode`);
+      const btnPreview = document.getElementById(`btn${prefix}Preview`);
+      const btnSave = document.getElementById(`btn${prefix}Save`);
+      const btnCancel = document.getElementById(`btn${prefix}Cancel`);
+      const block = document.getElementById(kind === 'role' ? 'roleMatrixBlock' : 'positionMatrixBlock');
+
+      if (block) block.classList.toggle('fos-matrix-block-editing', state.active);
+
+      if (!canManageMatrix()) return;
+
+      const entityId = getActiveDraftEntityId(kind);
+      const hasChanges = entityId ? keysChanged(kind, entityId) : hasAnyDraftChanges(kind);
+      const dryRun = state.dryRun;
+      const dryRunValid = Boolean(dryRun && dryRun.entityId === entityId && dryRun.result);
+      const allowed = dryRunValid && dryRun.result?.allowed === true;
+
+      if (btnEdit) {
+        btnEdit.textContent = state.active ? t('admin.permissions.exit_edit_mode') : t('admin.permissions.edit_mode');
+        btnEdit.disabled = other.active;
+      }
+      if (btnPreview) btnPreview.disabled = !state.active || !hasChanges;
+      if (btnSave) {
+        btnSave.disabled = !state.active || !allowed;
+        btnSave.title = !dryRunValid && hasChanges ? t('admin.permissions.dry_run_required') : '';
+      }
+      if (btnCancel) btnCancel.hidden = !state.active;
+    }
+
+    function renderDryRunPanel(kind, result, entityId) {
+      const panel = document.getElementById(kind === 'role' ? 'roleDryRunPanel' : 'positionDryRunPanel');
+      if (!panel) return;
+      const entity = getEntity(kind, entityId);
+      const blocks = (result.blocks || []).map((b) => `<li class="fos-dryrun-badge fos-dryrun-block">${b}</li>`).join('');
+      const risks = (result.risks || []).map((r) => `<li class="fos-dryrun-badge fos-dryrun-risk">${r}</li>`).join('');
+      const warnings = (result.warnings || []).map((w) => `<li class="fos-dryrun-badge fos-dryrun-warning">${w}</li>`).join('');
+
+      panel.innerHTML = `
+        <h5 class="fos-dryrun-title">${t('admin.permissions.preview_result')}</h5>
+        <p class="fos-dryrun-entity mono">${entity?.name || entity?.slug || entityId}</p>
+        <div class="fos-dryrun-grid">
+          <div><span class="fos-dryrun-label">${t('admin.permissions.allowed')}</span> <span class="fos-badge ${result.allowed ? 'fos-badge-success' : 'fos-badge-danger'}">${result.allowed ? '✓' : '✗'}</span></div>
+          <div><span class="fos-dryrun-label">${t('admin.permissions.affected_users')}</span> ${result.affectedUsersCount ?? 0}</div>
+          <div><span class="fos-dryrun-label">${t('admin.permissions.affected_super_admins')}</span> ${result.affectedSuperAdminsCount ?? 0}</div>
+          <div><span class="fos-dryrun-label">${t('admin.permissions.critical_permissions')}</span> ${result.criticalPermissionsAffected ? '✓' : '—'}</div>
+        </div>
+        ${blocks ? `<div class="fos-dryrun-section"><strong>${t('admin.permissions.blocked')}</strong><ul class="fos-dryrun-list">${blocks}</ul></div>` : ''}
+        ${risks ? `<div class="fos-dryrun-section"><strong>${t('admin.permissions.risks')}</strong><ul class="fos-dryrun-list">${risks}</ul></div>` : ''}
+        ${warnings ? `<div class="fos-dryrun-section"><strong>${t('admin.permissions.warnings')}</strong><ul class="fos-dryrun-list">${warnings}</ul></div>` : ''}
+      `;
+      panel.hidden = false;
+    }
+
+    function renderConfirmDryRunSummary(dryRun) {
+      const el = document.getElementById('matrixConfirmDryRunSummary');
+      if (!el || !dryRun?.result) return;
+      const r = dryRun.result;
+      el.innerHTML = `
+        <div class="fos-dryrun-grid fos-dryrun-grid-compact">
+          <div><span class="fos-dryrun-label">${t('admin.permissions.allowed')}</span> <span class="fos-badge ${r.allowed ? 'fos-badge-success' : 'fos-badge-danger'}">${r.allowed ? '✓' : '✗'}</span></div>
+          <div><span class="fos-dryrun-label">${t('admin.permissions.affected_users')}</span> ${r.affectedUsersCount ?? 0}</div>
+        </div>
+        ${(r.blocks || []).length ? `<p class="fos-dryrun-block-msg"><strong>${t('admin.permissions.blocked')}:</strong> ${r.blocks.join(', ')}</p>` : ''}
+        ${(r.risks || []).length ? `<p class="fos-dryrun-risk-msg"><strong>${t('admin.permissions.risks')}:</strong> ${r.risks.join(', ')}</p>` : ''}
+      `;
+    }
+
+    function openConfirmModal(kind) {
+      const state = matrixEditState[kind] || {};
+      const dryRun = state.dryRun || (assignmentKind() === kind ? assignmentState.dryRun : null);
+      if (!dryRun?.result?.allowed) return;
+
+      document.getElementById('matrixConfirmReason').value = '';
+      document.getElementById('matrixConfirmError').hidden = true;
+      renderConfirmDryRunSummary(dryRun);
+      document.getElementById('matrixConfirmBackdrop').hidden = false;
+      document.getElementById('matrixConfirmModal').hidden = false;
+      document.getElementById('matrixConfirmModal').dataset.matrixKind = kind;
+      document.getElementById('matrixConfirmSubmit').disabled = false;
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('matrixConfirmBackdrop').hidden = true;
+      document.getElementById('matrixConfirmModal').hidden = true;
+      delete document.getElementById('matrixConfirmModal').dataset.matrixKind;
+    }
+
+    async function runMatrixDryRun(kind) {
+      const entityId = getActiveDraftEntityId(kind);
+      if (!entityId || !keysChanged(kind, entityId)) return;
+
+      const permissionKeys = getDraftKeys(kind, entityId);
+      const base = kind === 'role'
+        ? `/api/admin/roles/${entityId}/permissions/dry-run`
+        : `/api/admin/positions/${entityId}/permissions/dry-run`;
+
+      const res = await fetch(base, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ permissionKeys, reason: 'UI dry-run preview' })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || t('admin.permissions.commit_error'));
+        return;
+      }
+
+      matrixEditState[kind].dryRun = {
+        entityId,
+        result: data,
+        dryRunResultId: data.dryRunResultId
+      };
+      renderDryRunPanel(kind, data, entityId);
+      updateMatrixToolbar(kind);
+    }
+
+    async function commitMatrixChanges(kind, reason, confirmText) {
+      const state = matrixEditState[kind] || {};
+      const dryRun = state.dryRun || (assignmentKind() === kind ? assignmentState.dryRun : null);
+      if (!dryRun?.result?.allowed || !dryRun.dryRunResultId) {
+        throw new Error(t('admin.permissions.dryrun_required'));
+      }
+
+      const entityId = dryRun.entityId;
+      const permissionKeys = kind === assignmentKind() && assignmentState.draftKeys
+        ? [...assignmentState.draftKeys]
+        : getDraftKeys(kind, entityId);
+      const base = kind === 'role'
+        ? `/api/admin/roles/${entityId}/permissions`
+        : kind === 'position'
+          ? `/api/admin/positions/${entityId}/permissions`
+          : `/api/admin/users/${entityId}/permissions`;
+
+      const res = await fetch(base, {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          permissionKeys,
+          reason,
+          confirmText,
+          dryRunResultId: dryRun.dryRunResultId
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || t('admin.permissions.commit_error'));
+      }
+      return data;
+    }
+
+    async function reloadMatrixData() {
+      const matrix = await fetchJson('/api/admin/permissions/matrix');
+      if (matrix?.groups) {
+        matrixCache.roles = matrix.roles || [];
+        matrixCache.positions = matrix.positions || [];
+        matrixCache.users = matrix.users || [];
+        matrixCache.groups = matrix.groups;
+        populateMatrixModuleFilter();
+        refreshMatrixViews();
+        populateAssignmentTargetSelect();
+        renderAssignmentView();
+      }
+    }
+
+    async function toggleEditMode(kind) {
+      if (!canManageMatrix()) return;
+      const state = matrixEditState[kind];
+      const other = otherKind(kind);
+
+      if (state.active) {
+        if (hasAnyDraftChanges(kind) && !(await confirmDiscard())) return;
+        resetMatrixEdit(kind, true);
+        return;
+      }
+
+      if (matrixEditState[other].active) {
+        alert(t('admin.permissions.cancel_changes'));
+        return;
+      }
+
+      state.active = true;
+      state.selectedEntityId = null;
+      state.drafts.clear();
+      state.dirty = false;
+      clearDryRun(kind);
+      renderPermissionMatrix(kind === 'role' ? 'roleMatrix' : 'positionMatrix', getEntities(kind), matrixCache.groups, kind);
+      updateMatrixToolbar(kind);
+      updateMatrixReadonlyBadge();
+    }
+
+    async function handleMatrixRowClick(kind, entityId) {
+      const state = matrixEditState[kind];
+      if (!state.active) return;
+
+      if (state.selectedEntityId && state.selectedEntityId !== entityId && keysChanged(kind, state.selectedEntityId)) {
+        if (!(await confirmDiscard())) return;
+        state.drafts.delete(state.selectedEntityId);
+        clearDryRun(kind);
+      }
+
+      state.selectedEntityId = entityId;
+      renderPermissionMatrix(kind === 'role' ? 'roleMatrix' : 'positionMatrix', getEntities(kind), matrixCache.groups, kind);
+      updateMatrixToolbar(kind);
+    }
+
+    async function handleMatrixCheckbox(kind, entityId, permKey, checked) {
+      const state = matrixEditState[kind];
+      if (!state.active) return;
+
+      if (state.selectedEntityId && state.selectedEntityId !== entityId && keysChanged(kind, state.selectedEntityId)) {
+        if (!(await confirmDiscard())) {
+          renderPermissionMatrix(kind === 'role' ? 'roleMatrix' : 'positionMatrix', getEntities(kind), matrixCache.groups, kind);
+          return;
+        }
+        state.drafts.delete(state.selectedEntityId);
+        clearDryRun(kind);
+      }
+
+      state.selectedEntityId = entityId;
+      let keys = new Set(getDraftKeys(kind, entityId));
+      if (checked) keys.add(permKey);
+      else keys.delete(permKey);
+      state.drafts.set(entityId, keys);
+      state.dirty = true;
+      clearDryRun(kind);
+      updateMatrixToolbar(kind);
+    }
+
+    function bindMatrixEditUi() {
+      ['role', 'position'].forEach((kind) => {
+        const prefix = kind === 'role' ? 'Role' : 'Position';
+        document.getElementById(`btn${prefix}EditMode`)?.addEventListener('click', () => toggleEditMode(kind));
+        document.getElementById(`btn${prefix}Preview`)?.addEventListener('click', () => runMatrixDryRun(kind));
+        document.getElementById(`btn${prefix}Save`)?.addEventListener('click', () => openConfirmModal(kind));
+        document.getElementById(`btn${prefix}Cancel`)?.addEventListener('click', async () => {
+          if (hasAnyDraftChanges(kind) && !(await confirmDiscard())) return;
+          resetMatrixEdit(kind, true);
+        });
+
+        const rootId = kind === 'role' ? 'roleMatrix' : 'positionMatrix';
+        document.getElementById(rootId)?.addEventListener('click', (e) => {
+          const row = e.target.closest('tr[data-entity-id]');
+          if (row && matrixEditState[kind].active && !e.target.matches('input[type="checkbox"]')) {
+            handleMatrixRowClick(kind, Number(row.dataset.entityId));
+          }
+        });
+
+        document.getElementById(rootId)?.addEventListener('change', (e) => {
+          const input = e.target;
+          if (!input.matches('input[type="checkbox"][data-perm-key]')) return;
+          handleMatrixCheckbox(kind, Number(input.dataset.entityId), input.dataset.permKey, input.checked);
+        });
+      });
+
+      document.getElementById('matrixConfirmClose')?.addEventListener('click', closeConfirmModal);
+      document.getElementById('matrixConfirmCancel')?.addEventListener('click', closeConfirmModal);
+      document.getElementById('matrixConfirmBackdrop')?.addEventListener('click', closeConfirmModal);
+      document.getElementById('matrixConfirmSubmit')?.addEventListener('click', async () => {
+        const kind = document.getElementById('matrixConfirmModal').dataset.matrixKind;
+        const state = matrixEditState[kind] || {};
+        const dryRun = state.dryRun || (assignmentKind() === kind ? assignmentState.dryRun : null);
+        const errEl = document.getElementById('matrixConfirmError');
+        const reason = document.getElementById('matrixConfirmReason').value.trim();
+
+        errEl.hidden = true;
+
+        if (!dryRun?.result?.allowed) {
+          errEl.textContent = t('admin.permissions.blocked');
+          errEl.hidden = false;
+          return;
+        }
+        if (reason.length < MIN_REASON_LEN) {
+          errEl.textContent = t('admin.permissions.reason_required');
+          errEl.hidden = false;
+          return;
+        }
+
+        try {
+          await commitMatrixChanges(kind, reason, CONFIRM_TEXT);
+          closeConfirmModal();
+          if (kind === 'role' || kind === 'position') {
+            resetMatrixEdit(kind, false);
+            resetMatrixEdit(otherKind(kind), false);
+          } else {
+            resetMatrixEdit('user', false);
+          }
+          await reloadMatrixData();
+          assignmentState.draftKeys = null;
+          assignmentState.dryRun = null;
+          renderAssignmentView();
+          alert(t('admin.permissions.commit_success'));
+        } catch (err) {
+          errEl.textContent = err.message || t('admin.permissions.commit_error');
+          errEl.hidden = false;
+        }
+      });
+    }
+
+    function renderPermissionMatrix(containerId, entities, groups, kind) {
+      const root = document.getElementById(containerId);
+      if (!root) return;
+
+      const visibleEntities = filterMatrixEntities(entities);
+      const visibleGroups = filterMatrixGroups(groups, visibleEntities, kind);
+
+      if (!visibleEntities?.length) {
+        root.innerHTML = `<p class="fos-text-muted">${t('admin.permissions.no_permissions')}</p>`;
+        return;
+      }
+
+      if (!visibleGroups?.length) {
+        root.innerHTML = `<p class="fos-text-muted">${t('admin.permissions.no_permissions')}</p>`;
+        return;
+      }
+
+      const state = matrixEditState[kind];
+      const editActive = state.active && canManageMatrix();
+      const selectedId = state.selectedEntityId;
+      const assignedLabel = t('admin.permissions.assigned');
+      const notAssignedLabel = t('admin.permissions.not_assigned');
+      const tooltipFullKeyLabel = t('admin.permissions.tooltip_full_key');
+      const criticalLabel = t('admin.permissions.critical_permission');
+      const superBypassLabel = t('admin.permissions.super_admin_bypass');
+
+      const html = visibleGroups.map((group) => {
+        const perms = group.permissions || [];
+        if (!perms.length) return '';
+
+        const headerCells = perms.map((p) => {
+          const shortLabel = permissionShortLabel(p.key);
+          const isCritical = CRITICAL_PERMISSION_KEYS.has(p.key);
+          const title = `${tooltipFullKeyLabel}: ${p.key}`;
+          return `
+          <th class="fos-matrix-perm-head" title="${title}">
+            <span class="fos-matrix-perm-label">${shortLabel}</span>
+            ${isCritical ? `<span class="fos-matrix-critical-badge" title="${criticalLabel}">!</span>` : ''}
+          </th>
+        `;
+        }).join('');
+
+        const bodyRows = visibleEntities.map((entity) => {
+          const keySet = entityKeysForRender(kind, entity);
+          const rowSelected = editActive && selectedId === entity.id;
+          const superAdmin = isSuperAdminEntity(entity);
+
+          if (superAdmin) {
+            return `
+            <tr class="fos-matrix-row fos-matrix-row-super" data-entity-id="${entity.id}" data-matrix-kind="${kind}">
+              <th scope="row" class="fos-matrix-row-head sticky-col">
+                <span class="fos-matrix-entity-name">${entity.name}</span>
+                <span class="fos-text-muted mono fos-matrix-entity-slug">${entity.slug}</span>
+              </th>
+              <td class="fos-matrix-super-bypass" colspan="${perms.length}">
+                <span class="fos-badge fos-badge-neutral">${superBypassLabel}</span>
+              </td>
+            </tr>
+          `;
+          }
+
+          const cells = perms.map((p) => {
+            const checked = keySet.has(p.key);
+            const label = checked ? assignedLabel : notAssignedLabel;
+            const disabled = editActive ? '' : ' disabled';
+            return `
+              <td class="fos-matrix-cell">
+                <label class="fos-matrix-check" title="${label}: ${p.key}">
+                  <input type="checkbox" data-perm-key="${p.key}" data-entity-id="${entity.id}" data-matrix-kind="${kind}"${disabled}${checked ? ' checked' : ''} aria-label="${entity.name} — ${p.key}" />
+                </label>
+              </td>
+            `;
+          }).join('');
+          return `
+            <tr class="fos-matrix-row${rowSelected ? ' fos-matrix-row-selected' : ''}" data-entity-id="${entity.id}" data-matrix-kind="${kind}">
+              <th scope="row" class="fos-matrix-row-head sticky-col">
+                <span class="fos-matrix-entity-name">${entity.name}</span>
+                <span class="fos-text-muted mono fos-matrix-entity-slug">${entity.slug}</span>
+              </th>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="fos-perm-group fos-matrix-group">
+            <h4 class="fos-perm-group-title">
+              <span>${friendlyModuleLabel(group.moduleKey, t)}</span>
+            </h4>
+            <div class="fos-matrix-wrap">
+              <table class="fos-matrix-table">
+                <thead>
+                  <tr>
+                    <th class="sticky-col fos-matrix-corner"></th>
+                    ${headerCells}
+                  </tr>
+                </thead>
+                <tbody>${bodyRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      root.innerHTML = html || `<p class="fos-text-muted">${t('admin.permissions.no_permissions')}</p>`;
+      root.classList.toggle('fos-matrix-edit-active', editActive);
+    }
+
+    bindMatrixEditUi();
+    bindAssignmentUi();
+    bindMatrixAccordion();
+    bindMatrixFilters();
+    bindRegistryToggleUi();
+
+    function renderRoles(roles) {
+      const tbody = document.querySelector('#rolesTable tbody');
+      if (!tbody) return;
+      const canManage = hasPermission('admin.permissions.manage');
+      tbody.innerHTML = roles.map((r) => `
+        <tr>
+          <td>${r.name}${r.isSystem ? ` <span class="fos-badge fos-badge-neutral fos-badge-sm">${t('admin.roles.system')}</span>` : ''}</td>
+          <td>${statusBadge(r.isActive !== false)}</td>
+          <td>${r.permissionCount}</td>
+          <td>${r.userCount}</td>
+          <td class="fos-table-actions-col fos-table-actions-inline">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-role-detail="${r.id}">${t('common.detail')}</button>
+            ${canManage && !r.isSystem && r.isActive !== false ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-role-edit="${r.id}">${t('admin.company.edit')}</button>` : ''}
+            ${canManage && !r.isSystem && r.isActive !== false ? `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-role-archive="${r.id}" data-role-name="${r.name}">${t('admin.roles.remove')}</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPositions(positions) {
+      const tbody = document.querySelector('#positionsTable tbody');
+      if (!tbody) return;
+      const canManage = hasPermission('admin.permissions.manage');
+      tbody.innerHTML = positions.map((p) => `
+        <tr>
+          <td>${p.name}</td>
+          <td>${statusBadge(p.isActive)}</td>
+          <td>${p.employeeCount}</td>
+          <td>${p.permissionCount}</td>
+          <td class="fos-table-actions-col fos-table-actions-inline">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-position-detail="${p.id}">${t('common.detail')}</button>
+            ${canManage && p.isActive ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-position-edit="${p.id}">${t('admin.company.edit')}</button>` : ''}
+            ${canManage && p.isActive ? `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-position-archive="${p.id}" data-position-name="${p.name}">${t('admin.positions.remove')}</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPermissionList(permissions) {
+      if (!permissions?.length) {
+        return `<p class="fos-text-muted" data-i18n="admin.permissions.no_permissions">${t('admin.permissions.no_permissions')}</p>`;
+      }
+      return `
+        <div class="fos-table-wrap">
+          <table class="fos-table fos-table-compact">
+            <thead>
+              <tr>
+                <th>${t('admin.table.key')}</th>
+                <th>${t('admin.permissions.category')}</th>
+                <th>${t('admin.users.display_name')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${permissions.map((p) => `
+                <tr>
+                  <td class="mono">${p.key}</td>
+                  <td class="mono">${p.moduleKey || p.category || '—'}</td>
+                  <td>${p.description || '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    const catalogDrawer = document.getElementById('catalogDrawer');
+    const catalogDrawerBackdrop = document.getElementById('catalogDrawerBackdrop');
+    const catalogDrawerBody = document.getElementById('catalogDrawerBody');
+    const catalogDrawerTitle = document.getElementById('catalogDrawerTitle');
+
+    function closeCatalogDrawer() {
+      catalogDrawer.classList.remove('open');
+      catalogDrawer.hidden = true;
+      catalogDrawer.setAttribute('aria-hidden', 'true');
+      catalogDrawerBackdrop.hidden = true;
+      document.body.classList.remove('fos-drawer-open');
+    }
+
+    function openCatalogDrawer() {
+      catalogDrawer.hidden = false;
+      catalogDrawerBackdrop.hidden = false;
+      catalogDrawer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('fos-drawer-open');
+      requestAnimationFrame(() => catalogDrawer.classList.add('open'));
+    }
+
+    async function showRoleDetail(roleId) {
+      catalogDrawerTitle.textContent = t('admin.roles.detail');
+      openCatalogDrawer();
+      catalogDrawerBody.innerHTML = `<p class="fos-text-muted">${t('common.loading')}</p>`;
+      const data = await fetchJson(`/api/admin/roles/${roleId}`);
+      if (!data?.role) {
+        catalogDrawerBody.innerHTML = `<p class="fos-alert fos-alert-error">${t('login.error')}</p>`;
+        return;
+      }
+      const r = data.role;
+      catalogDrawerBody.innerHTML = `
+        <div class="fos-detail-grid">
+          ${detailRow('admin.users.display_name', r.name)}
+          ${detailRow('admin.users.username', r.slug)}
+          ${detailRow('admin.roles.system', boolLabel(r.isSystem))}
+          ${detailRow('admin.roles.permission_count', r.permissionCount)}
+          ${detailRow('admin.users.list', r.userCount)}
+        </div>
+        <h3 class="fos-drawer-section-title" data-i18n="admin.roles.permissions">${t('admin.roles.permissions')}</h3>
+        ${renderPermissionList(r.permissions)}
+      `;
+    }
+
+    async function showPositionDetail(positionId) {
+      catalogDrawerTitle.textContent = t('admin.positions.detail');
+      openCatalogDrawer();
+      catalogDrawerBody.innerHTML = `<p class="fos-text-muted">${t('common.loading')}</p>`;
+      const data = await fetchJson(`/api/admin/positions/${positionId}`);
+      if (!data?.position) {
+        catalogDrawerBody.innerHTML = `<p class="fos-alert fos-alert-error">${t('login.error')}</p>`;
+        return;
+      }
+      const p = data.position;
+      catalogDrawerBody.innerHTML = `
+        <div class="fos-detail-grid">
+          ${detailRow('admin.users.display_name', p.name)}
+          ${detailRow('admin.users.username', p.slug)}
+          ${detailRow('admin.users.status', statusBadge(p.isActive))}
+          ${detailRow('admin.positions.employee_count', p.employeeCount)}
+          ${detailRow('admin.roles.permission_count', p.permissionCount)}
+        </div>
+        <h3 class="fos-drawer-section-title" data-i18n="admin.positions.permissions">${t('admin.positions.permissions')}</h3>
+        ${renderPermissionList(p.permissions)}
+      `;
+    }
+
+    document.getElementById('catalogDrawerClose').addEventListener('click', closeCatalogDrawer);
+    catalogDrawerBackdrop.addEventListener('click', closeCatalogDrawer);
+    document.getElementById('rolesTable').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-role-detail]');
+      if (!btn) return;
+      showRoleDetail(btn.dataset.roleDetail);
+    });
+    document.getElementById('positionsTable').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-position-detail]');
+      if (!btn) return;
+      showPositionDetail(btn.dataset.positionDetail);
+    });
+
+    function statusBadge(isActive) {
+      const label = isActive ? t('admin.users.active') : t('admin.users.inactive');
+      const cls = isActive ? 'fos-badge-success' : 'fos-badge-danger';
+      return `<span class="fos-badge ${cls}">${label}</span>`;
+    }
+
+    function renderUsers(users) {
+      const tbody = document.querySelector('#usersTable tbody');
+      const canManage = hasPermission('admin.users.manage');
+      tbody.innerHTML = users.map((u) => `
+        <tr>
+          <td class="mono">${u.username}</td>
+          <td>${u.displayName}</td>
+          <td>${u.roleName}</td>
+          <td>${u.archivedAt ? `<span class="fos-badge fos-badge-neutral">${t('admin.users.archived')}</span>` : statusBadge(u.isActive)}</td>
+          <td class="mono">${u.lastLoginAt || '—'}</td>
+          <td class="fos-table-actions-col">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-user-detail="${u.id}">${t('common.detail')}</button>
+            ${canManage ? (u.isActive && !u.archivedAt
+              ? `<button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" data-user-deactivate="${u.id}" data-user-name="${u.username}">${t('admin.users.deactivate')}</button>`
+              : (!u.archivedAt ? `<button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" data-user-activate="${u.id}">${t('admin.users.activate')}</button>` : '')) : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function buildUsersQuery() {
+      const status = document.getElementById('userFilterStatus')?.value || 'active_only';
+      const roleId = document.getElementById('userFilterRole')?.value || '';
+      const hasEmployee = document.getElementById('userFilterEmployee')?.value || '';
+      const search = document.getElementById('userFilterSearch')?.value?.trim() || '';
+      const params = new URLSearchParams();
+      if (status) params.set('status', status);
+      if (roleId) params.set('roleId', roleId);
+      if (hasEmployee) params.set('hasEmployee', hasEmployee);
+      if (search) params.set('search', search);
+      return params.toString();
+    }
+
+    async function reloadUsers() {
+      const q = buildUsersQuery();
+      const data = await fetchJson(`/api/admin/users${q ? `?${q}` : ''}`);
+      if (data?.users) renderUsers(data.users);
+    }
+
+    document.getElementById('btnUserFilterReset')?.addEventListener('click', () => {
+      document.getElementById('userFilterStatus').value = 'active_only';
+      document.getElementById('userFilterRole').value = '';
+      document.getElementById('userFilterEmployee').value = '';
+      document.getElementById('userFilterSearch').value = '';
+      reloadUsers();
+    });
+    ['userFilterStatus', 'userFilterRole', 'userFilterEmployee'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', reloadUsers);
+    });
+    document.getElementById('userFilterSearch')?.addEventListener('input', () => {
+      clearTimeout(reloadUsers._timer);
+      reloadUsers._timer = setTimeout(reloadUsers, 300);
+    });
+
+    const userDrawer = document.getElementById('userDrawer');
+    const userDrawerBackdrop = document.getElementById('userDrawerBackdrop');
+    const userDrawerBody = document.getElementById('userDrawerBody');
+
+    function closeUserDrawer() {
+      userDrawer.classList.remove('open');
+      userDrawer.hidden = true;
+      userDrawer.setAttribute('aria-hidden', 'true');
+      userDrawerBackdrop.hidden = true;
+      document.body.classList.remove('fos-drawer-open');
+    }
+
+    function openUserDrawer() {
+      userDrawer.hidden = false;
+      userDrawerBackdrop.hidden = false;
+      userDrawer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('fos-drawer-open');
+      requestAnimationFrame(() => userDrawer.classList.add('open'));
+    }
+
+    function boolLabel(value) {
+      return value ? t('common.yes') : t('common.no');
+    }
+
+    function detailRow(labelKey, value) {
+      return `
+        <div class="fos-detail-row">
+          <div class="fos-detail-label" data-i18n="${labelKey}">${t(labelKey)}</div>
+          <div class="fos-detail-value">${value ?? '—'}</div>
+        </div>
+      `;
+    }
+
+    let currentDetailUserId = null;
+
+    async function showUserDetail(userId) {
+      currentDetailUserId = userId;
+      openUserDrawer();
+      userDrawerBody.innerHTML = `<p class="fos-text-muted" data-i18n="common.loading">${t('common.loading')}</p>`;
+      const data = await fetchJson(`/api/admin/users/${userId}`);
+      if (!data?.user) {
+        userDrawerBody.innerHTML = `<p class="fos-alert fos-alert-error">${t('login.error')}</p>`;
+        return;
+      }
+      const u = data.user;
+      userDrawerBody.innerHTML = `
+        <div class="fos-detail-grid">
+          ${detailRow('admin.users.username', u.username)}
+          ${detailRow('admin.users.display_name', u.displayName)}
+          ${detailRow('admin.users.email', u.email || '—')}
+          ${detailRow('admin.users.role', `${u.roleName} (${u.roleSlug})`)}
+          ${detailRow('admin.users.employee', u.employeeName || '—')}
+          ${detailRow('admin.users.position', u.positionName || '—')}
+          <div class="fos-detail-row">
+            <div class="fos-detail-label" data-i18n="admin.users.status">${t('admin.users.status')}</div>
+            <div class="fos-detail-value">${statusBadge(u.isActive)}</div>
+          </div>
+          ${detailRow('admin.users.must_change_password', boolLabel(u.mustChangePassword))}
+        </div>
+        <div class="fos-drawer-actions" data-perm="admin.users.manage">
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnEditUser" data-i18n="admin.users.edit">Düzenle</button>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnResetPassword" data-i18n="admin.users.reset_password">Şifre Sıfırla</button>
+          ${u.isActive
+            ? `<button type="button" class="fos-btn fos-btn-ghost" id="btnDeactivateUser" data-i18n="admin.users.deactivate">Pasifleştir</button>`
+            : `<button type="button" class="fos-btn fos-btn-primary" id="btnActivateUser" data-i18n="admin.users.activate">Aktifleştir</button>`}
+        </div>
+      `;
+      applyPermissionGate();
+      document.getElementById('btnEditUser')?.addEventListener('click', () => openEditUserDrawer(u));
+      document.getElementById('btnResetPassword')?.addEventListener('click', () => openResetPasswordDrawer());
+      document.getElementById('btnDeactivateUser')?.addEventListener('click', () => openStatusUserDrawer(u, false));
+      document.getElementById('btnActivateUser')?.addEventListener('click', () => activateUser(u.id));
+    }
+
+    document.getElementById('userDrawerClose').addEventListener('click', closeUserDrawer);
+    userDrawerBackdrop.addEventListener('click', closeUserDrawer);
+    document.getElementById('usersTable').addEventListener('click', (e) => {
+      const detailBtn = e.target.closest('[data-user-detail]');
+      if (detailBtn) {
+        showUserDetail(detailBtn.dataset.userDetail);
+        return;
+      }
+      const deactivateBtn = e.target.closest('[data-user-deactivate]');
+      if (deactivateBtn) {
+        openStatusUserDrawer({ id: Number(deactivateBtn.dataset.userDeactivate), username: deactivateBtn.dataset.userName }, false);
+        return;
+      }
+      const activateBtn = e.target.closest('[data-user-activate]');
+      if (activateBtn) {
+        activateUser(Number(activateBtn.dataset.userActivate));
+      }
+    });
+
+    let cachedRoles = [];
+    let cachedEmployees = [];
+
+    const createUserDrawer = document.getElementById('createUserDrawer');
+    const createUserBackdrop = document.getElementById('createUserBackdrop');
+    const createUserForm = document.getElementById('createUserForm');
+    const createUserError = document.getElementById('createUserError');
+    const createUserRole = document.getElementById('createUserRole');
+
+    function closeCreateUserDrawer() {
+      createUserDrawer.classList.remove('open');
+      createUserDrawer.hidden = true;
+      createUserBackdrop.hidden = true;
+      createUserDrawer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('fos-drawer-open');
+      createUserForm.reset();
+      createUserError.hidden = true;
+    }
+
+    function openCreateUserDrawer() {
+      createUserRole.innerHTML = cachedRoles.map((r) =>
+        `<option value="${r.id}">${r.name} (${r.slug})</option>`
+      ).join('');
+      populateEmployeeSelect(document.getElementById('createLinkedEmployee'), null);
+      createUserDrawer.hidden = false;
+      createUserBackdrop.hidden = false;
+      createUserDrawer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('fos-drawer-open');
+      requestAnimationFrame(() => createUserDrawer.classList.add('open'));
+    }
+
+    document.getElementById('btnNewUser').addEventListener('click', openCreateUserDrawer);
+    document.getElementById('createUserClose').addEventListener('click', closeCreateUserDrawer);
+    createUserBackdrop.addEventListener('click', closeCreateUserDrawer);
+
+    createUserForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      createUserError.hidden = true;
+      const fd = new FormData(createUserForm);
+      const body = {
+        username: fd.get('username'),
+        displayName: fd.get('displayName'),
+        email: fd.get('email') || null,
+        roleId: Number(fd.get('roleId')),
+        password: fd.get('password'),
+        mustChangePassword: fd.get('mustChangePassword') === 'on'
+      };
+      const linkedVal = fd.get('linkedEmployeeId');
+      if (linkedVal) body.linkedEmployeeId = Number(linkedVal);
+      const res = await fetch('/api/admin/users', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        closeCreateUserDrawer();
+        await loadAdminData();
+        return;
+      }
+      let msg = t('admin.users.create_error');
+      try {
+        const data = await res.json();
+        if (data.message) msg = data.message;
+      } catch { /* ignore */ }
+      createUserError.textContent = msg;
+      createUserError.hidden = false;
+    });
+
+    const resetPasswordDrawer = document.getElementById('resetPasswordDrawer');
+    const resetPasswordBackdrop = document.getElementById('resetPasswordBackdrop');
+    const resetPasswordForm = document.getElementById('resetPasswordForm');
+    const resetPasswordError = document.getElementById('resetPasswordError');
+    const resetPasswordSuccess = document.getElementById('resetPasswordSuccess');
+
+    function closeResetPasswordDrawer() {
+      resetPasswordDrawer.classList.remove('open');
+      resetPasswordDrawer.hidden = true;
+      resetPasswordBackdrop.hidden = true;
+      resetPasswordDrawer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('fos-drawer-open');
+      resetPasswordForm.reset();
+      resetPasswordError.hidden = true;
+      resetPasswordSuccess.hidden = true;
+    }
+
+    function openResetPasswordDrawer() {
+      if (!currentDetailUserId) return;
+      resetPasswordForm.reset();
+      resetPasswordForm.mustChangePassword.checked = true;
+      resetPasswordError.hidden = true;
+      resetPasswordSuccess.hidden = true;
+      resetPasswordDrawer.hidden = false;
+      resetPasswordBackdrop.hidden = false;
+      resetPasswordDrawer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('fos-drawer-open');
+      requestAnimationFrame(() => resetPasswordDrawer.classList.add('open'));
+    }
+
+    document.getElementById('resetPasswordClose').addEventListener('click', closeResetPasswordDrawer);
+    resetPasswordBackdrop.addEventListener('click', closeResetPasswordDrawer);
+
+    resetPasswordForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentDetailUserId) return;
+      resetPasswordError.hidden = true;
+      resetPasswordSuccess.hidden = true;
+      const fd = new FormData(resetPasswordForm);
+      const body = {
+        newPassword: fd.get('newPassword'),
+        mustChangePassword: fd.get('mustChangePassword') === 'on'
+      };
+      const res = await fetch(`/api/admin/users/${currentDetailUserId}/password`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        resetPasswordSuccess.hidden = false;
+        await showUserDetail(currentDetailUserId);
+        return;
+      }
+      let msg = t('admin.users.create_error');
+      try {
+        const data = await res.json();
+        if (data.error === 'CANNOT_RESET_OWN_PASSWORD') {
+          msg = t('admin.users.cannot_reset_own_password');
+        } else if (data.message) {
+          msg = data.message;
+        }
+      } catch { /* ignore */ }
+      resetPasswordError.textContent = msg;
+      resetPasswordError.hidden = false;
+    });
+
+    const editUserDrawer = document.getElementById('editUserDrawer');
+    const editUserBackdrop = document.getElementById('editUserBackdrop');
+    const editUserForm = document.getElementById('editUserForm');
+    const editUserError = document.getElementById('editUserError');
+    const editUserSuccess = document.getElementById('editUserSuccess');
+    const editUserRole = document.getElementById('editUserRole');
+    const editLinkedEmployee = document.getElementById('editLinkedEmployee');
+
+    function closeEditUserDrawer() {
+      editUserDrawer.classList.remove('open');
+      editUserDrawer.hidden = true;
+      editUserBackdrop.hidden = true;
+      editUserDrawer.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('fos-drawer-open');
+      editUserForm.reset();
+      editUserError.hidden = true;
+      editUserSuccess.hidden = true;
+    }
+
+    function populateEmployeeSelect(selectEl, selectedId) {
+      const noEmpLabel = t('admin.users.no_employee');
+      selectEl.innerHTML = `<option value="">${noEmpLabel}</option>` +
+        cachedEmployees.map((e) =>
+          `<option value="${e.id}">${e.displayName}${e.positionName ? ` (${e.positionName})` : ''}</option>`
+        ).join('');
+      selectEl.value = selectedId ? String(selectedId) : '';
+    }
+
+    function openEditUserDrawer(user) {
+      if (!user) return;
+      editUserRole.innerHTML = cachedRoles.map((r) =>
+        `<option value="${r.id}">${r.name} (${r.slug})</option>`
+      ).join('');
+      populateEmployeeSelect(editLinkedEmployee, user.linkedEmployeeId);
+      editUserForm.username.value = user.username;
+      editUserForm.displayName.value = user.displayName;
+      editUserForm.email.value = user.email || '';
+      editUserRole.value = String(user.roleId);
+      editUserError.hidden = true;
+      editUserSuccess.hidden = true;
+      editUserDrawer.hidden = false;
+      editUserBackdrop.hidden = false;
+      editUserDrawer.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('fos-drawer-open');
+      requestAnimationFrame(() => editUserDrawer.classList.add('open'));
+    }
+
+    document.getElementById('editUserClose').addEventListener('click', closeEditUserDrawer);
+    editUserBackdrop.addEventListener('click', closeEditUserDrawer);
+
+    editUserForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentDetailUserId) return;
+      editUserError.hidden = true;
+      editUserSuccess.hidden = true;
+      const fd = new FormData(editUserForm);
+      const linkedVal = fd.get('linkedEmployeeId');
+      const body = {
+        displayName: fd.get('displayName'),
+        email: fd.get('email') || null,
+        roleId: Number(fd.get('roleId')),
+        linkedEmployeeId: linkedVal ? Number(linkedVal) : null
+      };
+      const res = await fetch(`/api/admin/users/${currentDetailUserId}`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        editUserSuccess.hidden = false;
+        await loadAdminData();
+        await showUserDetail(currentDetailUserId);
+        closeEditUserDrawer();
+        return;
+      }
+      let msg = t('admin.users.update_error');
+      try {
+        const data = await res.json();
+        if (data.error === 'LAST_SUPER_ADMIN') {
+          msg = t('admin.users.last_super_admin_error');
+        } else if (data.message) {
+          msg = data.message;
+        }
+      } catch { /* ignore */ }
+      editUserError.textContent = msg;
+      editUserError.hidden = false;
+    });
+
+    function renderModules(modules) {
+      const tbody = document.querySelector('#registryModulesTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = modules.map((m) => {
+        const protectedItem = isProtectedModuleKey(m.module_key);
+        return `
+        <tr class="${protectedItem ? 'fos-registry-row-protected' : ''}">
+          <td class="mono">${m.module_key}${protectedItem ? ` ${renderProtectedBadge(true)}` : ''}</td>
+          <td>${escapeHtml(t(m.name_i18n_key))}</td>
+          <td>${renderRegistryStatusCell('module', m.module_key, 'is_active', m, protectedItem)}</td>
+          <td>${renderRegistryStatusCell('module', m.module_key, 'is_visible', m, protectedItem)}</td>
+          <td>${m.sort_order}</td>
+        </tr>`;
+      }).join('');
+      document.getElementById('hubModCount').textContent = modules.length;
+    }
+
+    function renderMigrations(items) {
+      const tbody = document.querySelector('#migrationsTable tbody');
+      tbody.innerHTML = items.map((i) => `
+        <tr>
+          <td class="mono">${i.version}</td>
+          <td>${i.module}</td>
+          <td><span class="fos-badge ${i.status === 'applied' ? 'fos-badge-success' : 'fos-badge-warning'}">${i.status}</span></td>
+          <td>${i.executedAt || '—'}</td>
+        </tr>
+      `).join('');
+      document.getElementById('hubMigApplied').textContent = items.filter((i) => i.status === 'applied').length;
+      document.getElementById('hubMigPending').textContent = items.filter((i) => i.status === 'pending').length;
+    }
+
+    const auditPage = { page: 1, pageSize: 50, total: 0 };
+
+    function renderLogs(logs) {
+      const tbody = document.querySelector('#logsTable tbody');
+      tbody.innerHTML = logs.length ? logs.map((l, idx) => {
+        const created = l.createdAt || l.created_at;
+        const user = l.username || l.full_name || '—';
+        return `
+        <tr>
+          <td class="mono">${created}</td>
+          <td>${user}</td>
+          <td class="mono">${l.action}</td>
+          <td>${l.summary || ''}</td>
+          <td><button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" data-log-index="${idx}">${t('common.detail')}</button></td>
+        </tr>`;
+      }).join('') : `<tr><td colspan="5">${t('admin.audit.empty')}</td></tr>`;
+      const pages = Math.max(1, Math.ceil(auditPage.total / auditPage.pageSize));
+      const meta = document.getElementById('auditPageMeta');
+      if (meta) {
+        meta.textContent = t('admin.audit.page')
+          .replace('{page}', String(auditPage.page))
+          .replace('{pages}', String(pages))
+          .replace('{count}', String(auditPage.total));
+      }
+      const prev = document.getElementById('btnAuditPrev');
+      const next = document.getElementById('btnAuditNext');
+      if (prev) prev.disabled = auditPage.page <= 1;
+      if (next) next.disabled = auditPage.page >= pages;
+    }
+
+    let auditLogsCache = [];
+
+    function buildAuditQuery() {
+      const params = new URLSearchParams();
+      params.set('limit', String(auditPage.pageSize));
+      params.set('offset', String((auditPage.page - 1) * auditPage.pageSize));
+      const dateFrom = document.getElementById('auditDateFrom')?.value;
+      const dateTo = document.getElementById('auditDateTo')?.value;
+      const userId = document.getElementById('auditActor')?.value;
+      const action = document.getElementById('auditAction')?.value?.trim();
+      const moduleKey = document.getElementById('auditModule')?.value?.trim();
+      const search = document.getElementById('auditSearch')?.value?.trim();
+      if (dateFrom) params.set('dateFrom', `${dateFrom} 00:00:00`);
+      if (dateTo) params.set('dateTo', `${dateTo} 23:59:59`);
+      if (userId) params.set('userId', userId);
+      if (action) params.set('action', action);
+      if (moduleKey) params.set('module', moduleKey);
+      if (search) params.set('search', search);
+      return params.toString();
+    }
+
+    async function loadAuditLogs() {
+      const qs = buildAuditQuery();
+      const data = await fetchJson(`/api/admin/activity-logs?${qs}`);
+      auditLogsCache = data?.logs || [];
+      auditPage.total = Number(data?.total || 0);
+      const pages = Math.max(1, Math.ceil(auditPage.total / auditPage.pageSize));
+      if (auditPage.page > pages) {
+        auditPage.page = pages;
+        return loadAuditLogs();
+      }
+      renderLogs(auditLogsCache);
+    }
+
+    const statusUserDrawer = document.getElementById('statusUserDrawer');
+    const statusUserBackdrop = document.getElementById('statusUserBackdrop');
+    const statusUserForm = document.getElementById('statusUserForm');
+    let statusTargetUserId = null;
+
+    function closeStatusUserDrawer() {
+      statusUserDrawer.classList.remove('open');
+      statusUserDrawer.hidden = true;
+      statusUserBackdrop.hidden = true;
+      statusUserForm.reset();
+      document.getElementById('statusUserError').hidden = true;
+      statusTargetUserId = null;
+    }
+
+    function openStatusUserDrawer(user, activate) {
+      if (activate) return activateUser(user.id);
+      statusTargetUserId = user.id;
+      document.getElementById('statusUserDrawerTitle').textContent = t('admin.users.deactivate');
+      document.getElementById('statusUserSubmit').textContent = t('admin.users.deactivate');
+      document.getElementById('statusUserSummary').textContent = `${user.username}`;
+      statusUserDrawer.hidden = false;
+      statusUserBackdrop.hidden = false;
+      requestAnimationFrame(() => statusUserDrawer.classList.add('open'));
+    }
+
+    async function activateUser(userId) {
+      const res = await fetch(`/api/admin/users/${userId}/status`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: true, reason: 'Admin reactivation' })
+      });
+      if (res.ok) {
+        await loadAdminData();
+        if (!userDrawer.hidden && String(currentDetailUserId) === String(userId)) {
+          await showUserDetail(userId);
+        }
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      alert(data.message || t('admin.users.update_error'));
+    }
+
+    document.getElementById('statusUserClose')?.addEventListener('click', closeStatusUserDrawer);
+    statusUserBackdrop?.addEventListener('click', closeStatusUserDrawer);
+    statusUserForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!statusTargetUserId) return;
+      const reason = document.getElementById('statusArchiveReason').value.trim();
+      const errEl = document.getElementById('statusUserError');
+      errEl.hidden = true;
+      const res = await fetch(`/api/admin/users/${statusTargetUserId}/status`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isActive: false, reason })
+      });
+      if (res.ok) {
+        closeStatusUserDrawer();
+        closeUserDrawer();
+        await loadAdminData();
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      errEl.textContent = data.message || t('admin.users.update_error');
+      errEl.hidden = false;
+    });
+
+    document.getElementById('btnAuditFilter')?.addEventListener('click', () => {
+      auditPage.page = 1;
+      loadAuditLogs();
+    });
+    document.getElementById('btnAuditReset')?.addEventListener('click', () => {
+      document.getElementById('auditDateFrom').value = '';
+      document.getElementById('auditDateTo').value = '';
+      document.getElementById('auditActor').value = '';
+      document.getElementById('auditAction').value = '';
+      document.getElementById('auditModule').value = '';
+      document.getElementById('auditSearch').value = '';
+      auditPage.page = 1;
+      loadAuditLogs();
+    });
+    document.getElementById('btnAuditPrev')?.addEventListener('click', () => {
+      if (auditPage.page <= 1) return;
+      auditPage.page -= 1;
+      loadAuditLogs();
+    });
+    document.getElementById('btnAuditNext')?.addEventListener('click', () => {
+      const pages = Math.max(1, Math.ceil(auditPage.total / auditPage.pageSize));
+      if (auditPage.page >= pages) return;
+      auditPage.page += 1;
+      loadAuditLogs();
+    });
+
+    const logDetailDrawer = document.getElementById('logDetailDrawer');
+    const logDetailBackdrop = document.getElementById('logDetailBackdrop');
+    document.getElementById('logDetailClose')?.addEventListener('click', () => {
+      logDetailDrawer.hidden = true;
+      logDetailBackdrop.hidden = true;
+    });
+    logDetailBackdrop?.addEventListener('click', () => {
+      logDetailDrawer.hidden = true;
+      logDetailBackdrop.hidden = true;
+    });
+    document.getElementById('logsTable')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-log-index]');
+      if (!btn) return;
+      const log = auditLogsCache[Number(btn.dataset.logIndex)];
+      if (!log) return;
+      const meta = log.metadata && typeof log.metadata === 'object'
+        ? Object.entries(log.metadata).map(([k, v]) => `<div class="fos-detail-row"><div class="fos-detail-label mono">${k}</div><div class="fos-detail-value">${typeof v === 'object' ? JSON.stringify(v) : v}</div></div>`).join('')
+        : '';
+      document.getElementById('logDetailBody').innerHTML = `
+        <div class="fos-detail-grid">
+          ${detailRow('admin.table.action', log.action)}
+          ${detailRow('admin.table.user', log.username || '—')}
+          ${detailRow('admin.audit.module', log.moduleKey || '—')}
+          ${detailRow('admin.table.time', log.createdAt || log.created_at)}
+          ${detailRow('admin.table.summary', log.summary || '—')}
+        </div>
+        ${meta ? `<h3 class="fos-drawer-section-title">${t('admin.logs.metadata')}</h3><div class="fos-detail-grid">${meta}</div>` : ''}
+      `;
+      logDetailDrawer.hidden = false;
+      logDetailBackdrop.hidden = false;
+    });
+
+    let companySettingsCache = null;
+    let pendingLogoFile = null;
+    let removeLogoFlag = false;
+
+    function renderCompanySettingsView(settings) {
+      document.getElementById('settingsCompanyName').textContent = settings.companyName || '—';
+      document.getElementById('settingsCompanyAddress').textContent = settings.address || '—';
+      document.getElementById('settingsCompanyPhone').textContent = settings.phone || '—';
+      document.getElementById('settingsCompanyWebsite').textContent = settings.website || '—';
+      const img = document.getElementById('settingsCompanyLogo');
+      const fallback = document.getElementById('settingsCompanyLogoFallback');
+      if (settings.logoUrl) {
+        img.src = settings.logoUrl;
+        img.hidden = false;
+        fallback.hidden = true;
+      } else {
+        img.hidden = true;
+        fallback.hidden = false;
+        fallback.textContent = companyLogoFallback(settings.companyName);
+      }
+    }
+
+    async function loadCompanySettings() {
+      const data = await fetchJson('/api/admin/settings/company');
+      if (data?.settings) {
+        companySettingsCache = data.settings;
+        renderCompanySettingsView(data.settings);
+      }
+    }
+
+    document.getElementById('btnCompanyEdit')?.addEventListener('click', () => {
+      if (!hasPermission('admin.settings.manage')) return;
+      const s = companySettingsCache || {};
+      pendingLogoFile = null;
+      removeLogoFlag = false;
+      settingsModal.open({
+        title: t('admin.settings.company_info'),
+        bodyHtml: `
+          <div class="fos-logo-upload-preview" id="companyLogoPreview">
+            ${s.logoUrl ? `<img src="${s.logoUrl}" alt="" />` : `<span class="fos-company-logo-fallback">${companyLogoFallback(s.companyName)}</span>`}
+          </div>
+          <div class="fos-field">
+            <label data-i18n="admin.settings.company_logo">${t('admin.settings.company_logo')}</label>
+            <input type="file" id="companyLogoFile" accept="image/png,image/jpeg,image/webp" />
+            <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="companyLogoRemove">${t('admin.company.logo_remove')}</button>
+          </div>
+          <div class="fos-field"><label>${t('admin.settings.company_name')}</label><input type="text" id="companyNameInput" value="${s.companyName || ''}" maxlength="255" required /></div>
+          <div class="fos-field"><label>${t('admin.settings.address')}</label><textarea id="companyAddressInput" rows="3" maxlength="512">${s.address || ''}</textarea></div>
+          <div class="fos-field"><label>${t('admin.settings.phone')}</label><input type="text" id="companyPhoneInput" value="${s.phone || ''}" maxlength="64" /></div>
+          <div class="fos-field"><label>${t('admin.settings.website')}</label><input type="text" id="companyWebsiteInput" value="${s.website || ''}" maxlength="255" /></div>
+          <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="companyReasonInput" rows="2" minlength="10" required></textarea></div>
+        `,
+        saveHandler: async () => {
+          const body = {
+            companyName: document.getElementById('companyNameInput').value,
+            address: document.getElementById('companyAddressInput').value,
+            phone: document.getElementById('companyPhoneInput').value,
+            website: document.getElementById('companyWebsiteInput').value,
+            reason: document.getElementById('companyReasonInput').value,
+            removeLogo: removeLogoFlag
+          };
+          const res = await fetch('/api/admin/settings/company', {
+            method: 'PATCH', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.message || t('admin.settings.update_error'));
+
+          if (pendingLogoFile && !removeLogoFlag) {
+            const logoRes = await fetch('/api/admin/settings/company/logo', {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': pendingLogoFile.type },
+              body: pendingLogoFile
+            });
+            const logoData = await logoRes.json().catch(() => ({}));
+            if (!logoRes.ok) {
+              throw new Error(logoData.message || t('admin.company.logo_too_large'));
+            }
+            companySettingsCache = logoData.settings || companySettingsCache;
+          } else {
+            companySettingsCache = data.settings;
+          }
+
+          renderCompanySettingsView(companySettingsCache);
+          document.getElementById('companySettingsSuccess').hidden = false;
+        }
+      });
+      document.getElementById('companyLogoFile')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const allowed = ['image/png', 'image/jpeg', 'image/webp'];
+        if (!allowed.includes(file.type)) {
+          settingsModal.showError(t('admin.company.logo_invalid_format'));
+          e.target.value = '';
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          settingsModal.showError(t('admin.company.logo_too_large'));
+          e.target.value = '';
+          return;
+        }
+        pendingLogoFile = file;
+        removeLogoFlag = false;
+        const url = URL.createObjectURL(file);
+        document.getElementById('companyLogoPreview').innerHTML = `<img src="${url}" alt="" />`;
+      });
+      document.getElementById('companyLogoRemove')?.addEventListener('click', () => {
+        pendingLogoFile = null;
+        removeLogoFlag = true;
+        document.getElementById('companyLogoFile').value = '';
+        document.getElementById('companyLogoPreview').innerHTML = `<span class="fos-company-logo-fallback">${companyLogoFallback(s.companyName)}</span>`;
+      });
+    });
+
+    let moneySettingsCache = null;
+
+    function buildMoneyPreview(data) {
+      const currencyMeta = {};
+      for (const c of data.currencies || []) {
+        currencyMeta[c.code] = { symbol: c.symbol, decimal_digits: c.decimal_digits };
+      }
+      const previewAmount = 1234567.89;
+      const localPreview = data.localCurrencyCode
+        ? formatMoney(previewAmount, data.localCurrencyCode, { locale: getLocale(), currencyMeta })
+        : '—';
+      const reportingPreview = data.reportingCurrencyCode
+        ? formatMoney(previewAmount, data.reportingCurrencyCode, { locale: getLocale(), currencyMeta })
+        : '—';
+      return { localPreview, reportingPreview };
+    }
+
+    function renderMoneySettingsView(data) {
+      const content = document.getElementById('moneySettingsContent');
+      const { localPreview, reportingPreview } = buildMoneyPreview(data);
+      content.innerHTML = `
+        <div class="fos-settings-kv-grid">
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.money.country')}</span><span class="fos-money-kv-value">${data.companyCountryCode || '—'}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.money.local_currency')}</span><span class="fos-money-kv-value">${data.localCurrencyCode || '—'}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.money.reporting_currency')}</span><span class="fos-money-kv-value">${data.reportingCurrencyCode || '—'}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.money.format_preview')}</span><span class="fos-money-kv-value">${localPreview} / ${reportingPreview}</span></div>
+        </div>`;
+    }
+
+    document.getElementById('btnMoneyEdit')?.addEventListener('click', () => {
+      if (!hasPermission('system.money.manage') || !moneySettingsCache) return;
+      const data = moneySettingsCache;
+      const countryOptions = (data.countries || []).map((c) =>
+        `<option value="${c.code}" data-default-currency="${c.default_currency_code}"${c.code === data.companyCountryCode ? ' selected' : ''}>${c.name} (${c.code})</option>`
+      ).join('');
+      const currencyOptions = (data.currencies || []).map((c) =>
+        `<option value="${c.code}">${c.code} — ${c.name}</option>`
+      ).join('');
+      settingsModal.open({
+        title: t('admin.settings.country_currency'),
+        bodyHtml: `
+          <p class="fos-text-muted">${t('admin.money.history_not_affected')}</p>
+          <div class="fos-field"><label>${t('admin.money.country')}</label><select id="moneyEditCountry" class="fos-select">${countryOptions}</select></div>
+          <div class="fos-field"><label>${t('admin.money.local_currency')}</label><select id="moneyEditLocal" class="fos-select">${currencyOptions}</select></div>
+          <div class="fos-field"><label>${t('admin.money.reporting_currency')}</label><select id="moneyEditReporting" class="fos-select">${currencyOptions}</select></div>
+          <div class="fos-field"><label>${t('admin.money.reason')}</label><textarea id="moneyEditReason" rows="3" minlength="10" required placeholder="${t('admin.money.reason_placeholder')}"></textarea></div>
+        `,
+        saveHandler: async () => {
+          const reason = document.getElementById('moneyEditReason').value.trim();
+          if (reason.length < 10) {
+            document.getElementById('moneyEditReason').focus();
+            throw new Error(t('admin.money.reason_required'));
+          }
+          const body = {
+            companyCountryCode: document.getElementById('moneyEditCountry').value,
+            localCurrencyCode: document.getElementById('moneyEditLocal').value,
+            reportingCurrencyCode: document.getElementById('moneyEditReporting').value,
+            reason
+          };
+          const res = await fetch('/api/system/money-settings', {
+            method: 'PATCH', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            const message = json.error === 'REASON_REQUIRED'
+              ? t('admin.money.reason_required')
+              : (json.message || t('admin.money.update_error'));
+            throw new Error(message);
+          }
+          document.getElementById('moneySettingsSuccess').hidden = false;
+          await renderMoneySettings();
+        }
+      });
+      document.getElementById('moneyEditLocal').value = data.localCurrencyCode || '';
+      document.getElementById('moneyEditReporting').value = data.reportingCurrencyCode || '';
+    });
+
+    async function renderMoneySettings() {
+      const panel = document.getElementById('moneySettingsPanel');
+      if (!panel) return;
+      if (!hasPermission('system.money.view') && !hasPermission('admin.settings.view')) {
+        panel.hidden = true;
+        return;
+      }
+      panel.hidden = false;
+      const data = await fetchJson('/api/system/money-settings');
+      if (!data) return;
+      moneySettingsCache = data;
+      renderMoneySettingsView(data);
+    }
+
+    let prefixesCache = null;
+
+    function renderPrefixesView(p) {
+      const el = document.getElementById('prefixesSettingsView');
+      if (!el || !p) return;
+      const rows = [
+        ['admin.settings.prefix_project', p.projectPrefix],
+        ['admin.settings.prefix_purchase', p.purchasePrefix],
+        ['admin.settings.prefix_stock', p.stockPrefix],
+        ['admin.settings.prefix_payment', p.paymentPrefix],
+        ['admin.settings.prefix_quote', p.quotePrefix]
+      ];
+      el.innerHTML = rows.map(([k, v]) => `
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t(k)}</span><span class="fos-money-kv-value mono">${v}</span></div>
+      `).join('');
+    }
+
+    async function loadPrefixesSettings() {
+      const data = await fetchJson('/api/admin/settings/prefixes');
+      if (data?.prefixes) {
+        prefixesCache = data.prefixes;
+        renderPrefixesView(data.prefixes);
+      }
+    }
+
+    document.getElementById('btnPrefixesEdit')?.addEventListener('click', () => {
+      const p = prefixesCache || {};
+      settingsModal.open({
+        title: t('admin.settings.prefixes'),
+        bodyHtml: `
+          <div class="fos-field"><label>${t('admin.settings.prefix_project')}</label><input id="pfxProject" value="${p.projectPrefix || ''}" maxlength="16" required /></div>
+          <div class="fos-field"><label>${t('admin.settings.prefix_purchase')}</label><input id="pfxPurchase" value="${p.purchasePrefix || ''}" maxlength="16" required /></div>
+          <div class="fos-field"><label>${t('admin.settings.prefix_stock')}</label><input id="pfxStock" value="${p.stockPrefix || ''}" maxlength="16" required /></div>
+          <div class="fos-field"><label>${t('admin.settings.prefix_payment')}</label><input id="pfxPayment" value="${p.paymentPrefix || ''}" maxlength="16" required /></div>
+          <div class="fos-field"><label>${t('admin.settings.prefix_quote')}</label><input id="pfxQuote" value="${p.quotePrefix || 'QTE'}" maxlength="16" required /></div>
+          <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="pfxReason" rows="2" minlength="10" required></textarea></div>
+        `,
+        saveHandler: async () => {
+          const body = {
+            projectPrefix: document.getElementById('pfxProject').value,
+            purchasePrefix: document.getElementById('pfxPurchase').value,
+            stockPrefix: document.getElementById('pfxStock').value,
+            paymentPrefix: document.getElementById('pfxPayment').value,
+            quotePrefix: document.getElementById('pfxQuote').value,
+            reason: document.getElementById('pfxReason').value
+          };
+          const res = await fetch('/api/admin/settings/prefixes', {
+            method: 'PATCH', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+          prefixesCache = json.prefixes;
+          renderPrefixesView(json.prefixes);
+        }
+      });
+    });
+
+    let remoteAccessRuntimeCache = null;
+    let remoteAccessNoteCache = '';
+    let remoteAccessPollTimer = null;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatSettingsDateTime(value) {
+      if (!value) return '—';
+      try {
+        const d = new Date(value);
+        if (Number.isNaN(d.getTime())) return '—';
+        return d.toLocaleString(getLocale());
+      } catch {
+        return '—';
+      }
+    }
+
+    function formatRemainingSeconds(sec) {
+      if (sec == null) return '—';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    }
+
+    function remoteAccessStatusLabel(status) {
+      const key = `admin.remote_access.status_${status}`;
+      const label = t(key);
+      return label === key ? status : label;
+    }
+
+    function remoteAccessStatusBadgeClass(status) {
+      return `fos-remote-status fos-remote-status-${status || 'closed'}`;
+    }
+
+    function renderRemoteAccessHeaderActions(status) {
+      const el = document.getElementById('remoteAccessHeaderActions');
+      if (!el || !hasPermission('admin.settings.manage')) return;
+      const busy = status === 'starting' || status === 'checking' || status === 'stopping';
+      if (status === 'active') {
+        el.innerHTML = `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" id="btnRemoteAccessStop" ${busy ? 'disabled' : ''}>${t('admin.remote_access.stop')}</button>`;
+        document.getElementById('btnRemoteAccessStop')?.addEventListener('click', onRemoteAccessStopClick);
+      } else if (status === 'closed' || status === 'error' || status === 'stopped') {
+        el.innerHTML = `<button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="btnRemoteAccessStart" ${busy ? 'disabled' : ''}>${t('admin.remote_access.start')}</button>`;
+        document.getElementById('btnRemoteAccessStart')?.addEventListener('click', onRemoteAccessStartClick);
+      } else {
+        el.innerHTML = `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" disabled>${t('common.loading')}</button>`;
+      }
+    }
+
+    function onRemoteAccessStartClick() {
+      entityModal.open({
+        title: t('admin.remote_access.start_confirm_title'),
+        saveLabel: t('admin.remote_access.start'),
+        bodyHtml: `<p class="fos-text-muted">${t('admin.remote_access.start_confirm')}</p>`,
+        onSave: async () => {
+          const res = await fetch('/api/admin/remote-access/start', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(json.message || t('admin.remote_access.start_failed'));
+          remoteAccessRuntimeCache = json;
+          renderRemoteAccessView(json);
+          scheduleRemoteAccessPoll(json.status);
+        }
+      });
+    }
+
+    function onRemoteAccessStopClick() {
+      entityModal.open({
+        title: t('admin.remote_access.stop_confirm_title'),
+        saveLabel: t('admin.remote_access.stop'),
+        saveDanger: true,
+        bodyHtml: `<p class="fos-text-muted">${t('admin.remote_access.stop_confirm')}</p>`,
+        onSave: async () => {
+          const res = await fetch('/api/admin/remote-access/stop', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(json.message || t('admin.remote_access.stop_failed'));
+          remoteAccessRuntimeCache = json;
+          renderRemoteAccessView(json);
+          scheduleRemoteAccessPoll(json.status);
+        }
+      });
+    }
+
+    function renderRemoteAccessView(runtime) {
+      const el = document.getElementById('remoteAccessView');
+      const errEl = document.getElementById('remoteAccessRuntimeError');
+      if (!el || !runtime) return;
+
+      const status = runtime.status || 'closed';
+      const hasUrl = Boolean(String(runtime.url || '').trim());
+      renderRemoteAccessHeaderActions(status);
+
+      const urlRow = hasUrl
+        ? `<span class="fos-money-kv-value fos-remote-url-value"><a href="${escapeHtml(runtime.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(runtime.url)}</a></span>`
+        : `<span class="fos-money-kv-value">—</span>`;
+
+      const actionsRow = hasUrl
+        ? `<div class="fos-remote-access-actions">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-remote-copy="${encodeURIComponent(runtime.url)}">${t('admin.settings.remote_access_copy')}</button>
+            ${status === 'active' || status === 'error' ? `<a href="${escapeHtml(runtime.url)}" target="_blank" rel="noopener noreferrer" class="fos-btn fos-btn-primary fos-btn-sm">${t('admin.settings.remote_access_open')}</a>` : ''}
+            ${hasUrl ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnRemoteAccessTest">${t('admin.remote_access.test_connection')}</button>` : ''}
+          </div>`
+        : '';
+
+      const healthLocal = runtime.localHealthOk === true ? t('common.yes') : runtime.localHealthOk === false ? t('common.no') : '—';
+      const healthTunnel = runtime.tunnelHealthOk === true ? t('common.yes') : runtime.tunnelHealthOk === false ? t('common.no') : '—';
+
+      el.innerHTML = `
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.settings.remote_access_status')}</span><span class="fos-money-kv-value"><span class="${remoteAccessStatusBadgeClass(status)}">${remoteAccessStatusLabel(status)}</span></span></div>
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.settings.remote_access_url')}</span>${urlRow}</div>
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.remote_access.local_health')}</span><span class="fos-money-kv-value">${healthLocal}</span></div>
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.remote_access.tunnel_health')}</span><span class="fos-money-kv-value">${healthTunnel}${runtime.lastCheckStatusCode ? ` (${runtime.lastCheckStatusCode})` : ''}</span></div>
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.remote_access.started_by')}</span><span class="fos-money-kv-value">${runtime.startedByName ? escapeHtml(runtime.startedByName) : '—'}</span></div>
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.remote_access.started_at')}</span><span class="fos-money-kv-value">${formatSettingsDateTime(runtime.startedAt)}</span></div>
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.remote_access.expires_at')}</span><span class="fos-money-kv-value">${formatSettingsDateTime(runtime.expiresAt)}${runtime.remainingSeconds != null ? ` (${formatRemainingSeconds(runtime.remainingSeconds)})` : ''}</span></div>
+        <div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.remote_access.last_checked')}</span><span class="fos-money-kv-value">${formatSettingsDateTime(runtime.lastCheckedAt)}</span></div>
+        ${remoteAccessNoteCache ? `<div class="fos-money-kv"><span class="fos-money-kv-label">${t('admin.remote_access.manual_note')}</span><span class="fos-money-kv-value">${escapeHtml(remoteAccessNoteCache)}</span></div>` : ''}
+        ${actionsRow}
+      `;
+
+      document.getElementById('btnRemoteAccessTest')?.addEventListener('click', onRemoteAccessTestClick);
+
+      if (errEl) {
+        if (runtime.error && (status === 'error' || (status === 'checking' && runtime.lastCheckError))) {
+          errEl.textContent = runtime.error || runtime.lastCheckError;
+          errEl.hidden = false;
+        } else {
+          errEl.hidden = true;
+        }
+      }
+    }
+
+    async function onRemoteAccessTestClick() {
+      const res = await fetch('/api/admin/remote-access/test', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' }
+      });
+      const json = await res.json().catch(() => ({}));
+      remoteAccessRuntimeCache = json;
+      renderRemoteAccessView(json);
+      const msgEl = document.getElementById('remoteAccessRuntimeError');
+      if (msgEl) {
+        if (json.testOk) {
+          msgEl.className = 'fos-alert fos-alert-success';
+          msgEl.textContent = json.testMessage || t('admin.remote_access.test_ok');
+          msgEl.hidden = false;
+        } else {
+          msgEl.className = 'fos-alert fos-alert-error';
+          msgEl.textContent = json.testMessage || json.message || t('admin.remote_access.test_failed');
+          msgEl.hidden = false;
+        }
+      }
+    }
+
+    function scheduleRemoteAccessPoll(status) {
+      if (remoteAccessPollTimer) clearInterval(remoteAccessPollTimer);
+      if (status === 'starting' || status === 'checking' || status === 'active' || status === 'stopping') {
+        remoteAccessPollTimer = setInterval(() => loadRemoteAccessRuntime().catch(console.error), 3000);
+      }
+    }
+
+    document.getElementById('remoteAccessView')?.addEventListener('click', async (e) => {
+      const copyBtn = e.target.closest('[data-remote-copy]');
+      if (!copyBtn) return;
+      const url = decodeURIComponent(copyBtn.dataset.remoteCopy || '');
+      if (!url) return;
+      try {
+        await navigator.clipboard.writeText(url);
+        const original = copyBtn.textContent;
+        copyBtn.textContent = t('admin.settings.remote_access_copy_success');
+        setTimeout(() => { copyBtn.textContent = original; }, 2000);
+      } catch {
+        settingsModal.showError(t('admin.settings.update_error'));
+      }
+    });
+
+    async function loadRemoteAccessRuntime() {
+      const [runtime, noteData] = await Promise.all([
+        fetchJson('/api/admin/remote-access/status'),
+        fetchJson('/api/admin/settings/remote-access')
+      ]);
+      if (runtime) {
+        remoteAccessRuntimeCache = runtime;
+        if (noteData?.settings?.note != null) remoteAccessNoteCache = noteData.settings.note;
+        renderRemoteAccessView(runtime);
+        scheduleRemoteAccessPoll(runtime.status);
+      }
+    }
+
+    document.getElementById('btnRemoteAccessNote')?.addEventListener('click', () => {
+      settingsModal.open({
+        title: t('admin.remote_access.edit_note'),
+        bodyHtml: `
+          <p class="fos-text-muted">${t('admin.remote_access.manual_note_hint')}</p>
+          <div class="fos-field"><label>${t('admin.remote_access.manual_note')}</label><textarea id="remoteNoteOnly" rows="2" maxlength="512">${remoteAccessNoteCache || ''}</textarea></div>
+          <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="remoteNoteReason" rows="2" minlength="10" required></textarea></div>
+        `,
+        saveHandler: async () => {
+          const res = await fetch('/api/admin/settings/remote-access', {
+            method: 'PATCH', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              note: document.getElementById('remoteNoteOnly').value,
+              reason: document.getElementById('remoteNoteReason').value
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+          remoteAccessNoteCache = json.settings?.note || '';
+          if (remoteAccessRuntimeCache) renderRemoteAccessView(remoteAccessRuntimeCache);
+        }
+      });
+    });
+
+    const entityModal = {
+      _defaultSaveLabel: null,
+      open({ title, bodyHtml, onSave, saveLabel, saveDanger = false }) {
+        document.getElementById('entityEditModalTitle').textContent = title;
+        document.getElementById('entityEditModalBody').innerHTML = bodyHtml;
+        document.getElementById('entityEditModalError').hidden = true;
+        document.getElementById('entityEditModalBackdrop').hidden = false;
+        document.getElementById('entityEditModal').hidden = false;
+        document.body.classList.add('fos-drawer-open');
+        entityModal._onSave = onSave;
+        const saveBtn = document.getElementById('entityEditModalSave');
+        if (!entityModal._defaultSaveLabel) {
+          entityModal._defaultSaveLabel = saveBtn.textContent;
+        }
+        saveBtn.textContent = saveLabel || entityModal._defaultSaveLabel;
+        saveBtn.classList.toggle('fos-btn-danger', saveDanger);
+        saveBtn.classList.toggle('fos-btn-primary', !saveDanger);
+      },
+      close() {
+        document.getElementById('entityEditModalBackdrop').hidden = true;
+        document.getElementById('entityEditModal').hidden = true;
+        document.body.classList.remove('fos-drawer-open');
+        entityModal._onSave = null;
+        const saveBtn = document.getElementById('entityEditModalSave');
+        saveBtn.classList.remove('fos-btn-danger');
+        saveBtn.classList.add('fos-btn-primary');
+        if (entityModal._defaultSaveLabel) saveBtn.textContent = entityModal._defaultSaveLabel;
+      }
+    };
+
+    function confirmDiscard() {
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (accepted) => {
+          if (settled) return;
+          settled = true;
+          resolve(accepted);
+        };
+        const originalClose = entityModal.close;
+        entityModal.close = () => {
+          entityModal.close = originalClose;
+          originalClose();
+          finish(false);
+        };
+        entityModal.open({
+          title: t('admin.permissions.cancel_changes'),
+          bodyHtml: `<p>${escapeHtml(`${t('admin.permissions.cancel_changes')}?`)}</p>`,
+          saveLabel: t('common.yes'),
+          saveDanger: true,
+          onSave: async () => { finish(true); }
+        });
+      });
+    }
+
+    document.getElementById('entityEditModalClose')?.addEventListener('click', () => entityModal.close());
+    document.getElementById('entityEditModalCancel')?.addEventListener('click', () => entityModal.close());
+    document.getElementById('entityEditModalBackdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'entityEditModalBackdrop') entityModal.close();
+    });
+    document.getElementById('entityEditModalSave')?.addEventListener('click', async () => {
+      try {
+        const ok = await entityModal._onSave?.();
+        if (ok !== false) entityModal.close();
+      } catch (err) {
+        const el = document.getElementById('entityEditModalError');
+        el.textContent = err.message;
+        el.hidden = false;
+      }
+    });
+
+    document.getElementById('btnNewRole')?.addEventListener('click', () => {
+      entityModal.open({
+        title: t('admin.roles.new'),
+        bodyHtml: `
+          <div class="fos-field"><label>${t('admin.users.display_name')}</label><input id="roleNameInput" required maxlength="128" /></div>
+          <div class="fos-field"><label>${t('admin.roles.description')}</label><textarea id="roleDescInput" rows="2" maxlength="512"></textarea></div>
+          <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="roleReasonInput" rows="2" minlength="10" required></textarea></div>
+        `,
+        onSave: async () => {
+          const res = await fetch('/api/admin/roles', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: document.getElementById('roleNameInput').value,
+              description: document.getElementById('roleDescInput').value,
+              reason: document.getElementById('roleReasonInput').value
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+          await loadAdminData();
+        }
+      });
+    });
+
+    document.getElementById('btnNewPosition')?.addEventListener('click', () => {
+      entityModal.open({
+        title: t('admin.positions.new'),
+        bodyHtml: `
+          <div class="fos-field"><label>${t('admin.users.display_name')}</label><input id="posNameInput" required maxlength="128" /></div>
+          <div class="fos-field"><label>${t('admin.roles.description')}</label><textarea id="posDescInput" rows="2" maxlength="512"></textarea></div>
+          <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="posReasonInput" rows="2" minlength="10" required></textarea></div>
+        `,
+        onSave: async () => {
+          const res = await fetch('/api/admin/positions', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name: document.getElementById('posNameInput').value,
+              description: document.getElementById('posDescInput').value,
+              reason: document.getElementById('posReasonInput').value
+            })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+          await loadAdminData();
+        }
+      });
+    });
+
+    document.getElementById('rolesTable')?.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-role-edit]');
+      const archiveBtn = e.target.closest('[data-role-archive]');
+      if (editBtn) {
+        const id = editBtn.dataset.roleEdit;
+        const data = await fetchJson(`/api/admin/roles/${id}`);
+        const r = data?.role;
+        if (!r) return;
+        entityModal.open({
+          title: t('admin.company.edit'),
+          bodyHtml: `
+            <div class="fos-field"><label>${t('admin.users.display_name')}</label><input id="roleNameInput" value="${r.name}" maxlength="128" /></div>
+            <div class="fos-field"><label>${t('admin.roles.description')}</label><textarea id="roleDescInput" rows="2">${r.description || ''}</textarea></div>
+            <label class="fos-checkbox"><input type="checkbox" id="roleActiveInput" ${r.isActive !== false ? 'checked' : ''} /><span>${t('admin.users.active')}</span></label>
+            <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="roleReasonInput" rows="2" minlength="10" required></textarea></div>
+          `,
+          onSave: async () => {
+            const res = await fetch(`/api/admin/roles/${id}`, {
+              method: 'PATCH', credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: document.getElementById('roleNameInput').value,
+                description: document.getElementById('roleDescInput').value,
+                isActive: document.getElementById('roleActiveInput').checked,
+                reason: document.getElementById('roleReasonInput').value
+              })
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+            await loadAdminData();
+          }
+        });
+      }
+      if (archiveBtn) {
+        const id = archiveBtn.dataset.roleArchive;
+        const name = archiveBtn.dataset.roleName || '';
+        entityModal.open({
+          title: t('admin.roles.remove_confirm_title'),
+          saveLabel: t('admin.roles.remove'),
+          saveDanger: true,
+          bodyHtml: `
+            <p class="fos-text-muted">${t('admin.roles.remove_confirm', { name })}</p>
+            <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="roleArchiveReason" rows="2" minlength="10" required></textarea></div>
+          `,
+          onSave: async () => {
+            const reason = document.getElementById('roleArchiveReason').value.trim();
+            if (reason.length < 10) throw new Error(t('admin.company.reason_required'));
+            const res = await fetch(`/api/admin/roles/${id}/archive`, {
+              method: 'POST', credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reason })
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+            await loadAdminData();
+          }
+        });
+      }
+    });
+
+    document.getElementById('positionsTable')?.addEventListener('click', async (e) => {
+      const editBtn = e.target.closest('[data-position-edit]');
+      const archiveBtn = e.target.closest('[data-position-archive]');
+      if (editBtn) {
+        const id = editBtn.dataset.positionEdit;
+        const data = await fetchJson(`/api/admin/positions/${id}`);
+        const p = data?.position;
+        if (!p) return;
+        entityModal.open({
+          title: t('admin.company.edit'),
+          bodyHtml: `
+            <div class="fos-field"><label>${t('admin.users.display_name')}</label><input id="posNameInput" value="${p.name}" maxlength="128" /></div>
+            <div class="fos-field"><label>${t('admin.roles.description')}</label><textarea id="posDescInput" rows="2">${p.description || ''}</textarea></div>
+            <label class="fos-checkbox"><input type="checkbox" id="posActiveInput" ${p.isActive ? 'checked' : ''} /><span>${t('admin.users.active')}</span></label>
+            <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="posReasonInput" rows="2" minlength="10" required></textarea></div>
+          `,
+          onSave: async () => {
+            const res = await fetch(`/api/admin/positions/${id}`, {
+              method: 'PATCH', credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: document.getElementById('posNameInput').value,
+                description: document.getElementById('posDescInput').value,
+                isActive: document.getElementById('posActiveInput').checked,
+                reason: document.getElementById('posReasonInput').value
+              })
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+            await loadAdminData();
+          }
+        });
+      }
+      if (archiveBtn) {
+        const id = archiveBtn.dataset.positionArchive;
+        const name = archiveBtn.dataset.positionName || '';
+        entityModal.open({
+          title: t('admin.positions.remove_confirm_title'),
+          saveLabel: t('admin.positions.remove'),
+          saveDanger: true,
+          bodyHtml: `
+            <p class="fos-text-muted">${t('admin.positions.remove_confirm', { name })}</p>
+            <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="positionArchiveReason" rows="2" minlength="10" required></textarea></div>
+          `,
+          onSave: async () => {
+            const reason = document.getElementById('positionArchiveReason').value.trim();
+            if (reason.length < 10) throw new Error(t('admin.company.reason_required'));
+            const res = await fetch(`/api/admin/positions/${id}/archive`, {
+              method: 'POST', credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reason })
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+            await loadAdminData();
+          }
+        });
+      }
+    });
+
+    async function fetchJson(url) {
+      const res = await fetch(url, { credentials: 'include' });
+      if (!res.ok) return null;
+      return res.json();
+    }
+
+    async function loadAdminData() {
+      const userQuery = buildUsersQuery();
+      const roleStatus = document.getElementById('roleFilterStatus')?.value || 'active';
+      const positionStatus = document.getElementById('positionFilterStatus')?.value || 'active';
+      const [hub, mods, pages, mig, logs, perms, matrix, roles, positions, users, employees] = await Promise.all([
+        fetchJson('/api/admin/hub'),
+        fetchJson('/api/admin/registry/modules'),
+        fetchJson('/api/admin/registry/pages'),
+        fetchJson('/api/admin/migrations/status'),
+        fetchJson('/api/admin/activity-logs?' + buildAuditQuery()),
+        fetchJson('/api/admin/permissions'),
+        fetchJson('/api/admin/permissions/matrix'),
+        fetchJson(`/api/admin/roles?status=${encodeURIComponent(roleStatus)}`),
+        fetchJson(`/api/admin/positions?status=${encodeURIComponent(positionStatus)}`),
+        fetchJson(`/api/admin/users${userQuery ? `?${userQuery}` : '?status=active_only'}`),
+        fetchJson('/api/admin/employees/basic')
+      ]);
+      renderHubCards(hub?.cards || []);
+      registryCache.modules = mods?.modules || [];
+      registryCache.pages = pages?.pages || [];
+      renderModules(registryCache.modules);
+      renderPages(registryCache.pages);
+      document.getElementById('hubPageCount').textContent = (pages?.pages || []).length;
+      renderMigrations(mig?.items || []);
+      auditLogsCache = logs?.logs || [];
+      auditPage.total = Number(logs?.total || 0);
+      renderLogs(auditLogsCache);
+      await loadCompanySettings();
+      await loadPrefixesSettings();
+      await loadRemoteAccessRuntime();
+      if (perms?.groups) renderPermissionsGrouped(perms.groups);
+      if (matrix?.groups) {
+        matrixCache.roles = matrix.roles || [];
+        matrixCache.positions = matrix.positions || [];
+        matrixCache.users = matrix.users || [];
+        matrixCache.groups = matrix.groups;
+        populateMatrixModuleFilter();
+        refreshMatrixViews();
+        populateAssignmentTargetSelect();
+        updateMatrixToolbar('role');
+        updateMatrixToolbar('position');
+        updateMatrixReadonlyBadge();
+      }
+      if (roles?.roles) {
+        cachedRoles = roles.roles;
+        renderRoles(roles.roles);
+        const roleFilter = document.getElementById('userFilterRole');
+        if (roleFilter) {
+          const cur = roleFilter.value;
+          roleFilter.innerHTML = `<option value="">—</option>` +
+            roles.roles.map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
+          if (cur) roleFilter.value = cur;
+        }
+      }
+      if (positions?.positions) renderPositions(positions.positions);
+      if (employees?.employees) {
+        cachedEmployees = employees.employees;
+      }
+      if (users?.users) renderUsers(users.users);
+      await renderMoneySettings();
+      applyPermissionGate();
+    }
+
+    let approvalFlowsCache = { flows: [], options: { users: [], positions: [] } };
+
+    function approvalStepLabel(step) {
+      if (step.approverType === 'user') return t('admin.approvals.type_user_named', { name: step.userName || '—' });
+      if (step.approverType === 'position') return t('admin.approvals.type_position_named', { name: step.positionName || '—' });
+      if (step.approverType === 'manager') return t('admin.approvals.type_manager_named', { n: step.managerLevel || 1 });
+      return t('admin.approvals.type_permission');
+    }
+
+    function renderApprovalFlows() {
+      const tbody = document.querySelector('#approvalFlowsTable tbody');
+      if (!tbody) return;
+      const canManage = hasPermission('admin.approvals.manage');
+      tbody.innerHTML = approvalFlowsCache.flows.map((flow) => {
+        const steps = flow.steps.map((step) => {
+          const preview = (flow.preview || []).find((p) => p.stepOrder === step.stepOrder);
+          const names = preview?.dynamic
+            ? `<small>${escapeHtml(t('admin.approvals.manager_dynamic'))}</small>`
+            : preview?.approvers?.length
+              ? `<small>${escapeHtml(preview.approvers.join(', '))}</small>`
+              : `<small class="apf-warn">${escapeHtml(t('admin.approvals.no_approver'))}</small>`;
+          return `<li><strong>${step.stepOrder}.</strong> ${escapeHtml(approvalStepLabel(step))}<br />${names}</li>`;
+        }).join('');
+        return `<tr>
+          <td>${escapeHtml(t(flow.nameI18nKey))}</td>
+          <td class="mono">${escapeHtml(flow.approvePermKey)}</td>
+          <td><ol class="apf-steps">${steps}</ol></td>
+          <td>${escapeHtml(t(flow.allowSelfApprove ? 'common.yes' : 'common.no'))}</td>
+          <td>${canManage ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-flow-edit="${escapeHtml(flow.flowKey)}">${escapeHtml(t('common.edit'))}</button>` : ''}</td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="5">${escapeHtml(t('admin.approvals.empty'))}</td></tr>`;
+    }
+
+    async function loadApprovalFlows() {
+      if (!hasPermission('admin.approvals.view')) return;
+      const res = await fetch('/api/approvals/flows', { credentials: 'include' });
+      if (!res.ok) return;
+      approvalFlowsCache = await res.json();
+      renderApprovalFlows();
+    }
+
+    function approvalStepRowHtml(step, index, managerLevel) {
+      const { users, positions } = approvalFlowsCache.options;
+      const type = step.approverType || 'permission';
+      const typeOptions = ['permission', 'manager', 'position', 'user'].map((v) =>
+        `<option value="${v}"${v === type ? ' selected' : ''}>${escapeHtml(t(`admin.approvals.type_${v}`))}</option>`).join('');
+      let target = '<div></div>';
+      if (type === 'user') {
+        target = `<div class="fos-field"><label>${escapeHtml(t('admin.approvals.pick_user'))}</label><select class="apf-target">
+          <option value="">—</option>
+          ${users.map((u) => `<option value="${u.id}"${u.id === step.userId ? ' selected' : ''}>${escapeHtml(u.name)} (${escapeHtml(u.username)})</option>`).join('')}
+        </select></div>`;
+      } else if (type === 'position') {
+        target = `<div class="fos-field"><label>${escapeHtml(t('admin.approvals.pick_position'))}</label><select class="apf-target">
+          <option value="">—</option>
+          ${positions.map((p) => `<option value="${p.id}"${p.id === step.positionId ? ' selected' : ''}>${escapeHtml(p.name)} · ${escapeHtml(t('admin.approvals.linked_count', { n: p.linkedCount }))}</option>`).join('')}
+        </select></div>`;
+      } else if (type === 'manager') {
+        target = `<p class="apf-step-hint">${escapeHtml(t('admin.approvals.manager_hint', { n: managerLevel }))}</p>`;
+      }
+      return `<div class="apf-step-row" data-step-index="${index}">
+        <span class="apf-step-no">${index + 1}.</span>
+        <div class="fos-field"><label>${escapeHtml(t('admin.approvals.step_type'))}</label><select class="apf-type">${typeOptions}</select></div>
+        ${target}
+        <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" data-step-remove="${index}">${escapeHtml(t('admin.approvals.remove_step'))}</button>
+      </div>`;
+    }
+
+    function openApprovalFlowEditor(flowKey) {
+      const flow = approvalFlowsCache.flows.find((f) => f.flowKey === flowKey);
+      if (!flow) return;
+      let steps = flow.steps.map((s) => ({ ...s }));
+      const readSteps = () => {
+        document.querySelectorAll('#apfStepList .apf-step-row').forEach((row) => {
+          const i = Number(row.dataset.stepIndex);
+          const type = row.querySelector('.apf-type').value;
+          const target = row.querySelector('.apf-target');
+          steps[i] = {
+            approverType: type,
+            userId: type === 'user' && target?.value ? Number(target.value) : null,
+            positionId: type === 'position' && target?.value ? Number(target.value) : null
+          };
+        });
+      };
+      const draw = () => {
+        const list = document.getElementById('apfStepList');
+        let managerLevel = 0;
+        list.innerHTML = steps.map((step, i) => approvalStepRowHtml(
+          step, i, step.approverType === 'manager' ? (managerLevel += 1) : 0
+        )).join('');
+        list.querySelectorAll('.apf-type').forEach((sel) => sel.addEventListener('change', () => { readSteps(); draw(); }));
+        list.querySelectorAll('[data-step-remove]').forEach((btn) => btn.addEventListener('click', () => {
+          readSteps();
+          steps.splice(Number(btn.dataset.stepRemove), 1);
+          draw();
+        }));
+        document.getElementById('apfAddStep').disabled = steps.length >= 5;
+      };
+      entityModal.open({
+        title: t('admin.approvals.edit_title', { name: t(flow.nameI18nKey) }),
+        bodyHtml: `
+          <p class="fos-field-hint">${escapeHtml(t('admin.approvals.edit_hint', { perm: flow.approvePermKey }))}</p>
+          <label class="fos-checkbox"><input type="checkbox" id="apfSelf"${flow.allowSelfApprove ? ' checked' : ''} /> <span>${escapeHtml(t('admin.approvals.self_label'))}</span></label>
+          <h3>${escapeHtml(t('admin.approvals.steps'))}</h3>
+          <div id="apfStepList"></div>
+          <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="apfAddStep">${escapeHtml(t('admin.approvals.add_step'))}</button>
+        `,
+        onSave: async () => {
+          readSteps();
+          const res = await fetch(`/api/approvals/flows/${encodeURIComponent(flow.flowKey)}`, {
+            method: 'PUT',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ allowSelfApprove: document.getElementById('apfSelf').checked, steps })
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(json.message || t('admin.settings.update_error'));
+          await loadApprovalFlows();
+        }
+      });
+      document.getElementById('apfAddStep').addEventListener('click', () => {
+        readSteps();
+        steps.push({ approverType: 'position', userId: null, positionId: null });
+        draw();
+      });
+      draw();
+    }
+
+    document.getElementById('approvalFlowsTable')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-flow-edit]');
+      if (btn) openApprovalFlowEditor(btn.dataset.flowEdit);
+    });
+    loadApprovalFlows().catch(console.error);
+
+    document.getElementById('btnRefresh').addEventListener('click', () => loadApprovalFlows().catch(console.error));
+    document.getElementById('btnRefresh').addEventListener('click', loadAdminData);
+    document.getElementById('roleFilterStatus')?.addEventListener('change', () => loadAdminData().catch(console.error));
+    document.getElementById('positionFilterStatus')?.addEventListener('change', () => loadAdminData().catch(console.error));
+    registerDataRefresh(loadAdminData, { scopes: ['admin', 'system'] });
+    loadAdminData().catch(console.error);
+
+    document.addEventListener('fos:locale-changed', () => {
+      if (registryCache.modules?.length) renderModules(registryCache.modules);
+      if (registryCache.pages?.length) renderPages(registryCache.pages);
+      if (matrixCache.groups?.length) {
+        renderPermissionsGrouped(matrixCache.groups);
+        refreshMatrixViews();
+        renderAssignmentView();
+      }
+    });
+
+    handleAdminHash();
+    syncNavActiveFromLocation();
+    window.addEventListener('hashchange', () => {
+      handleAdminHash();
+      syncNavActiveFromLocation();
+    });
+  </script>
+</body>
+</html>

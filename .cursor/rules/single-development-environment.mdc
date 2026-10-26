@@ -1,0 +1,19 @@
+---
+description: Tek geliştirme ortamı — kullanıcı kararı 2026-10-16
+alwaysApply: true
+---
+
+# Tek geliştirme ortamı
+
+- Proje dizini `F:\FactoryOS-V3`.
+- Tek geliştirme uygulaması `http://localhost:3001`.
+- Veritabanı yerel MySQL `localhost:3306` / `factoryos_v3`. FactoryOS Docker dışında çalışır.
+- 3095 veya başka portta ikinci geliştirme uygulaması başlatma. Docker veya ayrı MySQL üzerinde geliştirme ortamı kurma. Başka projelerin süreçlerine ve Docker kaynaklarına dokunma.
+- Ayrı geliştirme ortamı ancak sistem canlıya alındıktan sonra, kullanıcının yeni kararıyla kurulur.
+- Yeni özellik geliştirmesi kullanıcı yeniden talimat verene kadar durur. Öncelik mevcut kodun 3001 üzerinde tutarlı çalışmasıdır.
+- Test verisini ana veritabanına kopyalama. Kullanıcı kayıtlarını silme, sıfırlama veya otomatik birleştirme.
+- Veri yazan veya silen testleri ana veritabanına yönlendirmek için güvenlik kontrollerini kaldırma. Bu kontroller kalır.
+- Ekstra migration oluşturma veya çalıştırma. Eksik şema çıkarsa hangi özellik için gerektiğini yaz ve uygulamadan önce kullanıcıya açıkla.
+- Yeniden başlatma gerekirse yalnız 3001'i, aynı proje dizininden güncel kodla başlat. Önce kod, yapılandırma ve veritabanı yedeği al. Kullanıcı kayıtlarını koru.
+- Dosyada bulunmayı, çalışan süreçte erişimi ve oturum açılmış kullanıcı akışını birbirinden ayır. Kontrol edilmeyen akışı geçti sayma.
+- Mevcut UI standartlarını uygula. Yeni tasarım veya menü düzeni uydurma.

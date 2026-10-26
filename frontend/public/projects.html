@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3 — Projeler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <style>
+    .project-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #entityEditModal.fos-modal-xxl { width: min(1200px, calc(100vw - 48px)); overflow-x: hidden; }
+    #entityEditModal.fos-modal-xxl .fos-modal-body { padding: 20px 28px; }
+    #entityEditModal.fos-modal-xxl .fos-modal-body { max-height: calc(100vh - 180px); overflow-y: auto; overflow-x: hidden; }
+    .project-doc-head { margin-top: 16px; }
+    .project-doc-head h4 { margin: 0; font-size: 14px; font-weight: 600; }
+    .project-doc-table { min-width: 0; }
+    .ct-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 20px; align-items: end; }
+    .ct-line { padding: 16px 20px; }
+    .ct-grid-head { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ct-grid > .fos-field, .ct-grid > .fos-field-hint { min-width: 0; }
+    .ct-grid input, .ct-grid select, .ct-grid textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+    .ct-wide { grid-column: 1 / -1; }
+    .ct-name { grid-column: span 2; }
+    .ct-line { margin-bottom: 12px; }
+    .ct-line-actions { display: flex; justify-content: flex-end; align-items: flex-end; padding-bottom: 12px; }
+    #financeKpis { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    #financeKpis .fos-kpi { padding: 8px 10px; }
+    #financeKpis .fos-kpi-label { font-size: 10px; line-height: 1.25; letter-spacing: 0; margin-bottom: 2px; }
+    #financeKpis .fos-kpi-value { font-size: 14px; white-space: nowrap; }
+    .pf-table .pf-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pf-table tfoot td { font-weight: 600; border-top: 2px solid var(--fos-border, #e2e8f0); }
+    .pf-table .pf-group td { font-weight: 700; background: var(--fos-surface-2, #f1f5f9); }
+    .pf-table .pf-subtotal td { font-weight: 600; }
+    .pf-rate { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .pf-rate meter { width: 90px; height: 8px; }
+    .pf-note { font-size: 12px; margin-top: 10px; }
+    .pf-neg { color: var(--fos-danger); }
+    .pf-pos { color: var(--fos-success); }
+    .pf-flag { display: inline-block; margin-left: 4px; color: var(--fos-warning); font-weight: 700; cursor: help; }
+    @media (max-width: 720px) {
+      .ct-grid, .ct-grid-head { grid-template-columns: minmax(0, 1fr); }
+      .ct-name { grid-column: auto; }
+    }
+  </style>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+  <div class="fos-app">
+    <aside class="fos-sidebar">
+      <div class="fos-brand">
+        <div class="fos-brand-mark">
+          <div class="fos-brand-icon">FO</div>
+          <div class="fos-brand-text">
+            <strong data-i18n="app.name">FactoryOS V3</strong>
+            <span data-i18n="footer.gate">Gate 1 · Çekirdek iskelet</span>
+          </div>
+        </div>
+      </div>
+      <nav class="fos-nav" id="fosNav"></nav>
+      <div class="fos-sidebar-foot">FactoryOS V3</div>
+    </aside>
+    <div class="fos-main">
+      <header class="fos-topbar">
+        <div class="fos-topbar-start">
+          <button type="button" class="fos-sidebar-toggle" id="fosSidebarToggle" aria-label="Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="fos-breadcrumb"><strong data-i18n="module.projects.name">Projeler</strong></div>
+          <span class="fos-badge-super" id="fosSuperBadge" hidden data-i18n="badge.super_admin">Süper Yönetim</span>
+        </div>
+        <div class="fos-topbar-actions" id="fosTopbarActions">
+          <div class="fos-lang" id="fosLangSwitcher"></div>
+          <div class="fos-shell-control fos-notify-wrap">
+            <button type="button" class="fos-notify-btn" id="fosNotifyBtn" aria-expanded="false" aria-haspopup="true" data-i18n-title="shell.notifications.title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="fos-notify-badge" id="fosNotifyBadge">0</span>
+            </button>
+            <div class="fos-dropdown fos-notify-panel" id="fosNotifyPanel" hidden role="menu">
+              <div class="fos-dropdown-header" data-i18n="shell.notifications.title">Bildirimler</div>
+              <p class="fos-dropdown-empty" data-i18n="shell.notifications.empty">Şu anda yeni bildirim yok</p>
+            </div>
+          </div>
+          <div class="fos-shell-control fos-user-menu-wrap">
+            <button type="button" class="fos-user-menu-trigger" id="fosUserMenuTrigger" aria-expanded="false" aria-haspopup="true">
+              <span class="fos-avatar" id="fosAvatar">--</span>
+              <span class="fos-user-menu-name" id="fosUserMenuName"></span>
+              <svg class="fos-user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="fos-dropdown fos-user-menu" id="fosUserMenu" hidden role="menu">
+              <button type="button" class="fos-dropdown-item" data-shell-action="profile" data-i18n="shell.user_menu.profile">Profilim</button>
+              <a href="/change-password.html" class="fos-dropdown-item" data-i18n="shell.user_menu.change_password">Şifre değiştir</a>
+              <button type="button" class="fos-dropdown-item" data-shell-action="notifications" data-i18n="shell.user_menu.notifications">Bildirimler</button>
+              <div class="fos-dropdown-divider"></div>
+              <button type="button" class="fos-dropdown-item fos-dropdown-item-danger" data-shell-action="logout" data-i18n="shell.user_menu.logout">Çıkış</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="fos-content">
+        <div class="fos-page-header">
+          <div>
+            <h1 data-i18n="module.projects.name">Projeler</h1>
+            <p data-i18n="projects.hub.subtitle">Stok ve operasyonlar için temel proje tanımları</p>
+          </div>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-perm="projects.hub.view" data-i18n="common.refresh">Yenile</button>
+        </div>
+
+        <div id="projectsModuleChrome">
+        <div class="fos-tabs fos-tabs-scroll" role="tablist">
+          <button type="button" class="fos-tab active" data-tab="hub" data-i18n="page.projects.hub">Projeler</button>
+          <button type="button" class="fos-tab" data-tab="list" data-perm="projects.view" data-i18n="page.projects.list">Proje Listesi</button>
+          <button type="button" class="fos-tab" data-tab="finance" data-perm="projects.view|projects.finance.view" data-perm-mode="all" data-i18n="page.projects.finance">Proje Finans Özeti</button>
+          <button type="button" class="fos-tab" data-tab="quotes" data-perm="projects.view|projects.quotes.view" data-perm-mode="all" data-i18n="page.projects.quotes">Fiyat Teklifleri</button>
+        </div>
+
+        <section class="fos-panel active" id="panel-hub" data-perm="projects.hub.view">
+          <div class="fos-hub-grid" id="projectsHubCards"></div>
+          <div class="fos-kpi-grid">
+            <div class="fos-card fos-kpi">
+              <div class="fos-kpi-label" data-i18n="projects.kpi.total">Toplam proje</div>
+              <div class="fos-kpi-value" id="kpiTotal">—</div>
+            </div>
+            <div class="fos-card fos-kpi">
+              <div class="fos-kpi-label" data-i18n="projects.kpi.active">Aktif</div>
+              <div class="fos-kpi-value" id="kpiActive">—</div>
+            </div>
+            <div class="fos-card fos-kpi">
+              <div class="fos-kpi-label" data-i18n="projects.kpi.draft">Taslak</div>
+              <div class="fos-kpi-value" id="kpiDraft">—</div>
+            </div>
+            <div class="fos-card fos-kpi">
+              <div class="fos-kpi-label" data-i18n="projects.kpi.archived">Arşiv</div>
+              <div class="fos-kpi-value" id="kpiArchived">—</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-list" data-perm="projects.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 class="fos-settings-title" data-i18n="page.projects.list">Proje Listesi</h2>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnNewProject" data-perm="projects.create" data-i18n="projects.new">Yeni Proje</button>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label data-i18n="projects.filter.status">Durum filtresi</label>
+                <select id="projectStatusFilter">
+                  <option value="active" data-i18n="projects.filter.active">Aktif</option>
+                  <option value="inactive" data-i18n="projects.filter.inactive">Pasif</option>
+                  <option value="archived" data-i18n="projects.filter.archived">Arşiv</option>
+                  <option value="all" data-i18n="projects.filter.all">Tümü</option>
+                </select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="projectSearchInput" placeholder="" />
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="projectsTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="projects.field.name">Proje adı</th>
+                    <th data-i18n="projects.field.code">Proje kodu</th>
+                    <th data-i18n="projects.field.customer">Müşteri</th>
+                    <th data-i18n="projects.field.status">Durum</th>
+                    <th data-i18n="projects.field.responsible">Sorumlu</th>
+                    <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-finance" data-perm="projects.view|projects.finance.view" data-perm-mode="all">
+          <div class="fos-kpi-grid" id="financeKpis"></div>
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="page.projects.finance">Proje Finans Özeti</h2>
+                <p class="fos-text-muted" id="financeCurrencyNote"></p>
+              </div>
+              <button type="button" class="fos-btn fos-btn-secondary" id="btnFinancePdf" data-perm="projects.finance.view|projects.finance.print" data-perm-mode="all" data-i18n="projects.finance.pdf.download">PDF indir</button>
+            </div>
+            <p class="fos-alert fos-alert-error" id="financePdfError" hidden></p>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label data-i18n="projects.filter.status">Durum filtresi</label>
+                <select id="financeStatusFilter">
+                  <option value="active" data-i18n="projects.filter.active">Aktif</option>
+                  <option value="inactive" data-i18n="projects.filter.inactive">Pasif</option>
+                  <option value="archived" data-i18n="projects.filter.archived">Arşiv</option>
+                  <option value="all" data-i18n="projects.filter.all">Tümü</option>
+                </select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="financeSearchInput" placeholder="" />
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table pf-table" id="financeTable">
+                <thead></thead>
+                <tbody></tbody>
+                <tfoot></tfoot>
+              </table>
+            </div>
+            <p class="fos-text-muted pf-note" data-i18n="projects.finance.note">Bedeller sözleşme imza günü kuruyla, alınan ödemeler sözleşme kuruyla rapor para birimine çevrilmiştir.</p>
+            <p class="fos-text-muted pf-note" id="financeExpenseNote" hidden data-i18n="projects.finance.expense_note">Harcama = stoktan projeye çıkış maliyeti + işçilik + doğrudan ve aylık dağıtılmış genel gider.</p>
+          </div>
+        </section>
+        <section class="fos-panel" id="panel-quotes" data-perm="projects.view|projects.quotes.view" data-perm-mode="all">
+          <div id="projectQuotesRoot"></div>
+        </section>
+        </div>
+        <section id="projectWorkspace" hidden>
+          <div class="fos-page-header">
+            <div>
+              <h1 id="projectWorkspaceTitle"></h1>
+              <p id="projectWorkspaceCode" class="fos-text-muted"></p>
+            </div>
+            <a class="fos-btn fos-btn-secondary" id="projectWorkspaceBack" href="/projects.html#list" data-i18n="projects.workspace.back">Listeye dön</a>
+          </div>
+          <div class="fos-tabs fos-tabs-scroll" id="projectWorkspaceTabs" role="tablist">
+            <button type="button" class="fos-tab" data-work-tab="overview" data-perm="projects.view|projects.overview.view" data-perm-mode="all" data-i18n="projects.work.overview">Genel Bakış</button>
+            <button type="button" class="fos-tab" data-work-tab="contracts" data-perm="projects.view|projects.contracts.view" data-perm-mode="all" data-i18n="projects.work.contracts">Sözleşmeler</button>
+            <button type="button" class="fos-tab" data-work-tab="supply" data-perm="projects.view|projects.supply.view" data-perm-mode="all" data-i18n="projects.work.supply">Satınalma / Stok</button>
+            <button type="button" class="fos-tab" data-work-tab="labor" data-perm="projects.view|projects.labor.view" data-perm-mode="all" data-i18n="projects.work.labor">İşçilik</button>
+            <button type="button" class="fos-tab" data-work-tab="expenses" data-perm="projects.view|projects.expenses.view" data-perm-mode="all" data-i18n="projects.work.expenses">Genel Giderler</button>
+            <button type="button" class="fos-tab" data-work-tab="progress" data-perm="projects.view|projects.progress.view" data-perm-mode="all" data-i18n="projects.work.progress">Proje İlerlemesi</button>
+            <button type="button" class="fos-tab" data-work-tab="payments" data-perm="projects.view|projects.payments.view" data-perm-mode="all" data-i18n="projects.work.payments">Ödemeler</button>
+          </div>
+          <p class="fos-alert" id="projectWorkspaceDenied" hidden data-i18n="projects.work.no_tab">Bu projede görüntüleme yetkiniz olan sekme yok.</p>
+          <div id="work-overview" hidden></div>
+          <div id="work-contracts" hidden></div>
+          <div id="work-supply" hidden></div>
+          <div id="work-labor" hidden></div>
+          <div id="work-expenses" hidden></div>
+          <div id="work-progress" hidden></div>
+          <div id="work-payments" hidden></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="fos-locale-toast" id="fosLocaleToast" hidden role="status"></div>
+
+  <div class="fos-drawer-backdrop" id="projectDrawerBackdrop" hidden></div>
+  <aside class="fos-drawer" id="projectDrawer" hidden aria-hidden="true" role="dialog" aria-labelledby="projectDrawerTitle">
+    <div class="fos-drawer-header">
+      <h2 id="projectDrawerTitle" data-i18n="projects.view">Görüntüle</h2>
+      <button type="button" class="fos-btn fos-btn-ghost" id="projectDrawerClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-drawer-body" id="projectDrawerBody"></div>
+  </aside>
+
+  <div class="fos-modal-backdrop" id="entityEditModalBackdrop" hidden></div>
+  <div class="fos-modal" id="entityEditModal" hidden role="dialog" aria-labelledby="entityEditModalTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="entityEditModalTitle"></h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="entityEditModalClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="entityEditModalError" class="fos-alert fos-alert-error" hidden></p>
+      <div id="entityEditModalBody"></div>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="entityEditModalCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="entityEditModalSave" data-i18n="admin.company.save">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="fos-modal-overlay" id="fosProfileOverlay" hidden>
+    <div class="fos-modal fos-profile-placeholder" role="dialog" aria-labelledby="fosProfileTitle">
+      <h2 id="fosProfileTitle" data-i18n="shell.profile.placeholder_title">Profil</h2>
+      <p data-i18n="shell.profile.placeholder_body">Profil düzenleme yakında eklenecek.</p>
+      <button type="button" class="fos-btn fos-btn-secondary" id="fosProfileClose" data-i18n="common.close">Kapat</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initI18n, t, getLocale } from '/packages/ui/js/i18n.js';
+    import { initAppShell, refreshNotifications, syncNavActiveFromLocation } from '/packages/ui/js/app-shell.js';
+    import { applyPermissionGate, hasPermission, hasAnyPermission } from '/packages/ui/js/permission-gate.js';
+    import { registerDataRefresh } from '/packages/ui/js/data-refresh.js';
+    import { mountProjectWorkspace } from '/projects-workspace.js';
+    import { mountProjectQuotes } from '/projects-quotes.js';
+    import { formatMoney, formatNumber } from '/packages/ui/js/money.js';
+
+    await initI18n('/locales');
+    try {
+      await initAppShell();
+    } catch (err) {
+      console.error('AppShell başlatılamadı', err);
+      window.location.href = '/login.html';
+    }
+    applyPermissionGate();
+
+    let projectsCache = [];
+    let responsibleUsers = [];
+    let systemProjectPrefix = 'PRJ';
+
+    const STATUS_LABELS = {
+      draft: 'projects.status.draft',
+      active: 'projects.status.active',
+      paused: 'projects.status.paused',
+      completed: 'projects.status.completed',
+      archived: 'projects.status.archived'
+    };
+
+    function statusBadge(status) {
+      const label = t(STATUS_LABELS[status] || 'projects.status.draft');
+      const cls = status === 'archived' ? 'fos-badge-neutral' : status === 'active' ? 'fos-badge-success' : 'fos-badge-neutral';
+      return `<span class="fos-badge ${cls} fos-badge-sm">${label}</span>`;
+    }
+
+    function activateTab(tabKey) {
+      document.querySelectorAll('.fos-tab').forEach((el) => {
+        el.classList.toggle('active', el.dataset.tab === tabKey);
+      });
+      document.querySelectorAll('.fos-panel').forEach((el) => {
+        el.classList.toggle('active', el.id === `panel-${tabKey}`);
+      });
+      syncNavActiveFromLocation();
+    }
+
+    const HASH_TABS = ['list', 'finance', 'quotes'];
+
+    function handleProjectsHash() {
+      const hash = (location.hash || '').replace(/^#/, '');
+      if (hash === 'finance' && hasPermission('projects.view') && hasPermission('projects.finance.view')) {
+        activateTab('finance');
+      } else if (hash === 'quotes' && hasPermission('projects.view') && hasPermission('projects.quotes.view')) {
+        activateTab('quotes');
+        quoteUi?.load().catch(console.error);
+      } else if (hash === 'list') activateTab('list');
+      else activateTab('hub');
+    }
+
+    document.querySelectorAll('.fos-tab[data-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.dataset.tab;
+        activateTab(key);
+        location.hash = HASH_TABS.includes(key) ? key : '';
+      });
+    });
+
+    function fmtMoney(amount, code) {
+      if (amount == null) return '—';
+      try { return formatMoney(amount, code); } catch { return '—'; }
+    }
+
+    function fmtPercent(value) {
+      return value == null ? '—' : `${formatNumber(value, { decimalDigits: 2 })} %`;
+    }
+
+    function rateCell(value) {
+      if (value == null) return '—';
+      const bar = Math.max(0, Math.min(100, Number(value)));
+      return `<span class="pf-rate"><meter min="0" max="100" low="34" high="80" optimum="100" value="${bar}"></meter>${fmtPercent(value)}</span>`;
+    }
+
+    function signedMoney(amount, code) {
+      if (amount == null) return '—';
+      const cls = amount < 0 ? 'pf-neg' : amount > 0 ? 'pf-pos' : '';
+      return `<span class="${cls}">${fmtMoney(amount, code)}</span>`;
+    }
+
+    function signedPercent(value) {
+      if (value == null) return '—';
+      const cls = value < 0 ? 'pf-neg' : value > 0 ? 'pf-pos' : '';
+      return `<span class="${cls}">${fmtPercent(value)}</span>`;
+    }
+
+    function flag(show, titleKey, params) {
+      if (!show) return '';
+      const title = escapeHtml(t(titleKey, params));
+      return `<span class="pf-flag" title="${title}" aria-label="${title}">!</span>`;
+    }
+
+    function financeCustomerGroups(projects) {
+      const map = new Map();
+      for (const project of projects) {
+        const linked = project.customerPartyId && (project.customerCurrentName || project.customerName);
+        const key = project.customerPartyId
+          ? `id:${project.customerPartyId}`
+          : `name:${String(project.customerName || '').trim().toLocaleLowerCase('tr')}`;
+        const title = linked
+          ? (project.customerCurrentName || project.customerName)
+          : (String(project.customerName || '').trim() || '');
+        if (!map.has(key)) map.set(key, { key, title, projects: [] });
+        map.get(key).projects.push(project);
+      }
+      const groups = [...map.values()];
+      groups.sort((a, b) => {
+        if (!a.title) return 1;
+        if (!b.title) return -1;
+        return a.title.localeCompare(b.title, 'tr', { sensitivity: 'base' });
+      });
+      for (const group of groups) {
+        group.projects.sort((a, b) => String(a.projectName || '').localeCompare(String(b.projectName || ''), 'tr', { sensitivity: 'base' }));
+      }
+      return groups;
+    }
+
+    function financeGroupTotals(projects, show) {
+      const sum = (key) => projects.reduce((total, project) => total + (Number(project[key]) || 0), 0);
+      const contract = sum('contractReporting');
+      const collected = sum('collectedReporting');
+      const blocked = projects.some((project) => project.costIncomplete || project.generalExpenseIncomplete);
+      const expense = blocked ? null : sum('expenseReporting');
+      const profit = expense == null ? null : contract - expense;
+      const percentOf = (part, whole) => (whole > 0 ? (part / whole) * 100 : null);
+      return {
+        contractReporting: show.contracts ? contract : null,
+        collectedReporting: show.payments ? collected : null,
+        remainingReporting: show.remaining ? sum('remainingReporting') : null,
+        overpaymentReporting: show.remaining ? sum('overpaymentReporting') : null,
+        collectedPercent: show.remaining ? percentOf(collected, contract) : null,
+        generalExpenseReporting: show.generalExpenses ? sum('generalExpenseReporting') : null,
+        expenseReporting: show.expense ? expense : null,
+        profitReporting: show.profit ? profit : null,
+        marginPercent: show.profit && profit != null ? percentOf(profit, contract) : null
+      };
+    }
+
+    function renderFinance(data) {
+      const code = data.reportingCurrency;
+      const show = data.visible || {};
+      const both = show.remaining;
+      const totals = data.totals || {};
+      document.getElementById('financeCurrencyNote').textContent = t('projects.finance.currency_note', { code });
+      document.getElementById('financeExpenseNote').hidden = !show.expense;
+
+      const kpi = (labelKey, value) => `
+        <div class="fos-card fos-kpi">
+          <div class="fos-kpi-label">${t(labelKey, { code })}</div>
+          <div class="fos-kpi-value">${value}</div>
+        </div>`;
+      document.getElementById('financeKpis').innerHTML = [
+        kpi('projects.finance.kpi.count', totals.projectCount),
+        show.contracts ? kpi('projects.finance.kpi.contract', fmtMoney(totals.contractReporting, code)) : '',
+        show.payments ? kpi('projects.finance.kpi.collected', fmtMoney(totals.collectedReporting, code)) : '',
+        both ? kpi('projects.finance.kpi.remaining', fmtMoney(totals.remainingReporting, code)) : '',
+        both ? kpi('projects.finance.kpi.rate', fmtPercent(totals.collectedPercent)) : '',
+        show.generalExpenses ? kpi('projects.expenses.total', fmtMoney(totals.generalExpenseReporting, code)) : '',
+        show.expense ? kpi('projects.finance.kpi.expense', fmtMoney(totals.expenseReporting, code)) : '',
+        show.profit ? kpi('projects.finance.kpi.profit', signedMoney(totals.profitReporting, code)) : '',
+        show.profit ? kpi('projects.finance.kpi.margin', signedPercent(totals.marginPercent)) : ''
+      ].join('');
+
+      const cols = [
+        { head: 'projects.field.name', cell: (p) => `<a href="/projects.html?project=${p.id}#overview">${escapeHtml(p.projectName)}</a>`, subtotal: () => t('projects.finance.subtotal') },
+        { head: 'projects.field.status', cell: (p) => statusBadge(p.status) },
+        show.contracts && { head: 'projects.finance.col.contract', num: true, cell: (p) => fmtMoney(p.contractReporting, code), foot: fmtMoney(totals.contractReporting, code), subtotal: (sub) => fmtMoney(sub.contractReporting, code) },
+        show.payments && { head: 'projects.finance.col.collected', num: true, cell: (p) => fmtMoney(p.collectedReporting, code), foot: fmtMoney(totals.collectedReporting, code), subtotal: (sub) => fmtMoney(sub.collectedReporting, code) },
+        both && { head: 'projects.finance.col.remaining', num: true, cell: (p) => fmtMoney(p.remainingReporting, code), foot: fmtMoney(totals.remainingReporting, code), subtotal: (sub) => fmtMoney(sub.remainingReporting, code) },
+        both && Number(totals.overpaymentReporting) > 0 && { head: 'projects.finance.col.overpayment', num: true, cell: (p) => fmtMoney(p.overpaymentReporting, code), foot: fmtMoney(totals.overpaymentReporting, code), subtotal: (sub) => fmtMoney(sub.overpaymentReporting, code) },
+        both && { head: 'projects.finance.col.rate', num: true, cell: (p) => rateCell(p.collectedPercent), foot: rateCell(totals.collectedPercent), subtotal: (sub) => rateCell(sub.collectedPercent) },
+        show.generalExpenses && {
+          head: 'projects.expenses.total',
+          num: true,
+          cell: (p) => fmtMoney(p.generalExpenseReporting, code)
+            + flag(p.generalExpenseIncomplete, 'projects.expenses.incomplete', { count: 1 }),
+          foot: fmtMoney(totals.generalExpenseReporting, code),
+          subtotal: (sub) => fmtMoney(sub.generalExpenseReporting, code)
+        },
+        show.expense && {
+          head: 'projects.finance.col.expense', num: true,
+          cell: (p) => `<strong>${fmtMoney(p.expenseReporting, code)}</strong>`
+            + (p.consumptionUncosted > 0 ? ` <span class="fos-text-muted">${fmtMoney(p.consumptionKnownReporting, code)}</span>` : '')
+            + flag(p.consumptionUncosted > 0, 'projects.finance.flag.uncosted', { count: p.consumptionUncosted })
+            + flag(p.laborHasEstimate, 'projects.finance.flag.estimate')
+            + flag(p.laborBlockedMonths > 0, 'projects.finance.flag.blocked', { count: p.laborBlockedMonths }),
+          foot: fmtMoney(totals.expenseReporting, code),
+          subtotal: (sub) => fmtMoney(sub.expenseReporting, code)
+        },
+        show.profit && { head: 'projects.finance.col.profit', num: true, cell: (p) => signedMoney(p.profitReporting, code), foot: signedMoney(totals.profitReporting, code), subtotal: (sub) => signedMoney(sub.profitReporting, code) },
+        show.profit && { head: 'projects.finance.col.margin', num: true, cell: (p) => signedPercent(p.marginPercent), foot: signedPercent(totals.marginPercent), subtotal: (sub) => signedPercent(sub.marginPercent) }
+      ].filter(Boolean);
+      const cellClass = (c) => [c.num && 'pf-num', c.muted && 'fos-text-muted'].filter(Boolean).join(' ');
+      const classAttr = (c) => (cellClass(c) ? ` class="${cellClass(c)}"` : '');
+
+      const table = document.getElementById('financeTable');
+      table.querySelector('thead').innerHTML = `<tr>${cols.map((c) =>
+        `<th${classAttr(c)}>${t(c.head, { code })}</th>`).join('')}</tr>`;
+      const rows = data.projects || [];
+      const groups = financeCustomerGroups(rows);
+      table.querySelector('tbody').innerHTML = groups.length
+        ? groups.map((group) => {
+          const title = group.title || t('projects.receivable.unlinked');
+          const body = group.projects.map((p) => `<tr>${cols.map((c) => `<td${classAttr(c)}>${c.cell(p)}</td>`).join('')}</tr>`).join('');
+          const sub = group.projects.length > 1
+            ? `<tr class="pf-subtotal">${cols.map((c) => `<td${classAttr(c)}>${c.subtotal ? c.subtotal(financeGroupTotals(group.projects, show)) : ''}</td>`).join('')}</tr>`
+            : '';
+          return `<tr class="pf-group"><td colspan="${cols.length}">${escapeHtml(title)}</td></tr>${body}${sub}`;
+        }).join('')
+        : `<tr><td colspan="${cols.length}" class="fos-text-muted">${t('projects.finance.empty')}</td></tr>`;
+      const firstNum = cols.findIndex((c) => c.num);
+      table.querySelector('tfoot').innerHTML = rows.length && firstNum > 0
+        ? `<tr><td colspan="${firstNum}">${t('projects.finance.total')}</td>${cols.slice(firstNum).map((c) => `<td${classAttr(c)}>${c.foot}</td>`).join('')}</tr>`
+        : '';
+    }
+
+    async function loadFinanceData() {
+      if (!hasPermission('projects.view') || !hasPermission('projects.finance.view')) return;
+      const status = document.getElementById('financeStatusFilter')?.value || 'active';
+      const search = document.getElementById('financeSearchInput')?.value?.trim() || '';
+      const qs = new URLSearchParams({ status });
+      if (search) qs.set('search', search);
+      renderFinance(await fetchJson(`/api/projects/finance/summary?${qs}`));
+    }
+
+    function renderHubCards(cards) {
+      const grid = document.getElementById('projectsHubCards');
+      if (!grid) return;
+      grid.innerHTML = (cards || []).map((c) => `
+        <a class="fos-card fos-hub-card" href="${c.targetPath || '#'}">
+          <div class="fos-hub-icon">◆</div>
+          <h3 data-i18n="${c.titleI18nKey}">${t(c.titleI18nKey)}</h3>
+          <p data-i18n="${c.descriptionI18nKey}">${t(c.descriptionI18nKey)}</p>
+        </a>
+      `).join('');
+    }
+
+    function renderKpis(projects) {
+      document.getElementById('kpiTotal').textContent = projects.length;
+      document.getElementById('kpiActive').textContent = projects.filter((p) => p.status === 'active').length;
+      document.getElementById('kpiDraft').textContent = projects.filter((p) => p.status === 'draft').length;
+      document.getElementById('kpiArchived').textContent = projects.filter((p) => p.status === 'archived' || p.archivedAt).length;
+    }
+
+    function renderProjectsTable(projects) {
+      const tbody = document.querySelector('#projectsTable tbody');
+      if (!tbody) return;
+      const canEdit = hasPermission('projects.edit');
+      const canArchive = hasPermission('projects.archive');
+      const canStatus = hasPermission('projects.status.change');
+
+      tbody.innerHTML = projects.map((p) => `
+        <tr>
+          <td><a href="/projects.html?project=${p.id}#overview">${escapeHtml(p.projectName)}</a></td>
+          <td><strong>${escapeHtml(p.projectCode)}</strong></td>
+          <td>${escapeHtml(customerLabel(p))}</td>
+          <td>${statusBadge(p.status)}</td>
+          <td>${escapeHtml(p.responsibleUserName || '—')}</td>
+          <td class="fos-table-actions-col fos-table-actions-inline">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-project-view="${p.id}">${t('projects.view')}</button>
+            ${canEdit && p.status !== 'archived' && !p.archivedAt ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-project-edit="${p.id}">${t('projects.edit')}</button>` : ''}
+            ${canStatus && p.status !== 'archived' && !p.archivedAt ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-project-status="${p.id}">${t('projects.change_status')}</button>` : ''}
+            ${canArchive && p.status !== 'archived' && !p.archivedAt ? `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-project-archive="${p.id}" data-project-name="${escapeHtml(p.projectName)}">${t('projects.remove')}</button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function fetchJson(url, options) {
+      const res = await fetch(url, { credentials: 'include', ...options });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadResponsibleUsers() {
+      if (!hasPermission('projects.create') && !hasPermission('projects.edit')) return;
+      try {
+        const data = await fetchJson('/api/projects/meta/responsible-users');
+        responsibleUsers = data.users || [];
+      } catch {
+        responsibleUsers = [];
+      }
+    }
+
+    function responsibleSelectHtml(selectedId, fieldId) {
+      const opts = responsibleUsers.map((u) =>
+        `<option value="${u.id}"${String(selectedId) === String(u.id) ? ' selected' : ''}>${escapeHtml(u.displayName)}</option>`
+      ).join('');
+      return `<select id="${fieldId}"><option value="">—</option>${opts}</select>`;
+    }
+
+    function statusSelectHtml(selected, fieldId) {
+      const statuses = ['draft', 'active', 'paused', 'completed'];
+      return `<select id="${fieldId}">${statuses.map((s) =>
+        `<option value="${s}"${s === selected ? ' selected' : ''}>${t(STATUS_LABELS[s])}</option>`
+      ).join('')}</select>`;
+    }
+
+    async function loadProjectsData() {
+      const status = document.getElementById('projectStatusFilter')?.value || 'active';
+      const search = document.getElementById('projectSearchInput')?.value?.trim() || '';
+      const qs = new URLSearchParams({ status });
+      if (search) qs.set('search', search);
+      const data = await fetchJson(`/api/projects?${qs}`);
+      projectsCache = data.projects || [];
+      renderProjectsTable(projectsCache);
+      return projectsCache;
+    }
+
+    async function loadHubData() {
+      const [hub, allProjects] = await Promise.all([
+        fetchJson('/api/projects/hub'),
+        fetchJson('/api/projects?status=all')
+      ]);
+      renderHubCards(hub.cards || []);
+      renderKpis(allProjects.projects || []);
+    }
+
+    async function reloadAll() {
+      await Promise.all([loadProjectCodeMeta(), loadResponsibleUsers()]);
+      await Promise.all([loadHubData(), loadProjectsData(), loadFinanceData()]);
+      refreshNotifications().catch(() => {});
+    }
+
+    const entityModal = {
+      _defaultSaveLabel: null,
+      sizeClasses: ['fos-modal-lg', 'fos-modal-xl', 'fos-modal-xxl', 'fos-modal-doc', 'fos-modal-order'],
+      open({ title, bodyHtml, onSave, saveLabel, saveDanger = false, modalClass = null }) {
+        const modalEl = document.getElementById('entityEditModal');
+        modalEl.classList.remove(...entityModal.sizeClasses);
+        if (modalClass) String(modalClass).split(/\s+/).filter(Boolean).forEach((cls) => modalEl.classList.add(cls));
+        document.getElementById('entityEditModalTitle').textContent = title;
+        document.getElementById('entityEditModalBody').innerHTML = bodyHtml;
+        document.getElementById('entityEditModalError').hidden = true;
+        document.getElementById('entityEditModalBackdrop').hidden = false;
+        document.getElementById('entityEditModal').hidden = false;
+        document.body.classList.add('fos-drawer-open');
+        entityModal._onSave = onSave;
+        const saveBtn = document.getElementById('entityEditModalSave');
+        if (!entityModal._defaultSaveLabel) entityModal._defaultSaveLabel = saveBtn.textContent;
+        saveBtn.textContent = saveLabel || entityModal._defaultSaveLabel;
+        saveBtn.classList.toggle('fos-btn-danger', saveDanger);
+        saveBtn.classList.toggle('fos-btn-primary', !saveDanger);
+      },
+      close() {
+        document.getElementById('entityEditModalBackdrop').hidden = true;
+        document.getElementById('entityEditModal').hidden = true;
+        document.getElementById('entityEditModal').classList.remove(...entityModal.sizeClasses);
+        document.body.classList.remove('fos-drawer-open');
+        entityModal._onSave = null;
+        const saveBtn = document.getElementById('entityEditModalSave');
+        saveBtn.classList.remove('fos-btn-danger');
+        saveBtn.classList.add('fos-btn-primary');
+        if (entityModal._defaultSaveLabel) saveBtn.textContent = entityModal._defaultSaveLabel;
+      }
+    };
+
+    document.getElementById('entityEditModalClose')?.addEventListener('click', () => entityModal.close());
+    document.getElementById('entityEditModalCancel')?.addEventListener('click', () => entityModal.close());
+    document.getElementById('entityEditModalBackdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'entityEditModalBackdrop') entityModal.close();
+    });
+    document.getElementById('entityEditModalSave')?.addEventListener('click', async () => {
+      try {
+        const ok = await entityModal._onSave?.();
+        if (ok !== false) entityModal.close();
+      } catch (err) {
+        const el = document.getElementById('entityEditModalError');
+        el.textContent = err.message;
+        el.hidden = false;
+      }
+    });
+
+    const projectDrawer = document.getElementById('projectDrawer');
+    const projectDrawerBackdrop = document.getElementById('projectDrawerBackdrop');
+
+    let drawerProjectId = null;
+
+    async function refreshOpenProjectDrawer() {
+      if (projectDrawer.hidden || !drawerProjectId) return;
+      try {
+        const data = await fetchJson(`/api/projects/${drawerProjectId}`);
+        if (data.project && !projectDrawer.hidden) openProjectDrawer(data.project);
+      } catch {
+        closeProjectDrawer();
+      }
+    }
+
+    function closeProjectDrawer() {
+      drawerProjectId = null;
+      projectDrawer.classList.remove('open');
+      projectDrawer.hidden = true;
+      projectDrawerBackdrop.hidden = true;
+      document.body.classList.remove('fos-drawer-open');
+    }
+
+    function openProjectDrawer(project) {
+      drawerProjectId = project.id;
+      document.getElementById('projectDrawerTitle').textContent = project.projectName;
+      document.getElementById('projectDrawerBody').innerHTML = `
+        <div class="fos-settings-kv-grid">
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.code')}</span><span class="fos-money-kv-value"><strong>${escapeHtml(project.projectCode)}</strong></span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.prefix')}</span><span class="fos-money-kv-value">${escapeHtml(project.projectPrefix || '—')}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.auto_number')}</span><span class="fos-money-kv-value">${escapeHtml(project.projectAutoNumber || '—')}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.month')}</span><span class="fos-money-kv-value">${escapeHtml(project.projectMonth || '—')}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.year_short')}</span><span class="fos-money-kv-value">${escapeHtml(project.projectYearShort || '—')}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.short_code')}</span><span class="fos-money-kv-value">${escapeHtml(project.projectShortCode || '—')}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.name')}</span><span class="fos-money-kv-value">${escapeHtml(project.projectName)}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.customer')}</span><span class="fos-money-kv-value">${escapeHtml(customerLabel(project))}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.status')}</span><span class="fos-money-kv-value">${statusBadge(project.status)}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.start_date')}</span><span class="fos-money-kv-value">${project.startDate || '—'}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.end_date')}</span><span class="fos-money-kv-value">${project.endDate || '—'}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.responsible')}</span><span class="fos-money-kv-value">${escapeHtml(project.responsibleUserName || '—')}</span></div>
+          <div class="fos-money-kv"><span class="fos-money-kv-label">${t('projects.field.description')}</span><span class="fos-money-kv-value">${escapeHtml(project.description || '—')}</span></div>
+        </div>
+        ${project.archivedAt ? `<p class="fos-text-muted">${t('projects.archived_at')}: ${project.archivedAt}</p>` : ''}
+      `;
+      projectDrawer.hidden = false;
+      projectDrawerBackdrop.hidden = false;
+      document.body.classList.add('fos-drawer-open');
+      requestAnimationFrame(() => projectDrawer.classList.add('open'));
+    }
+
+    document.getElementById('projectDrawerClose')?.addEventListener('click', closeProjectDrawer);
+    projectDrawerBackdrop?.addEventListener('click', closeProjectDrawer);
+
+    document.getElementById('projectsHubCards')?.addEventListener('click', (e) => {
+      const card = e.target.closest('.fos-hub-card');
+      if (!card) return;
+      const href = card.getAttribute('href') || '';
+      const key = HASH_TABS.find((k) => href.endsWith(`#${k}`));
+      if (key) {
+        e.preventDefault();
+        location.hash = key;
+        handleProjectsHash();
+      }
+    });
+
+    function normalizeTokenInput(value) {
+      return String(value ?? '')
+        .trim()
+        .toUpperCase()
+        .replace(/İ/g, 'I')
+        .replace(/Ş/g, 'S')
+        .replace(/Ğ/g, 'G')
+        .replace(/Ü/g, 'U')
+        .replace(/Ö/g, 'O')
+        .replace(/Ç/g, 'C')
+        .replace(/[^A-Z0-9]/g, '');
+    }
+
+    async function loadProjectCodeMeta() {
+      try {
+        const data = await fetchJson('/api/projects/meta/code-prefix');
+        systemProjectPrefix = normalizeTokenInput(data.projectPrefix) || 'PRJ';
+      } catch {
+        systemProjectPrefix = 'PRJ';
+      }
+    }
+
+    function buildCodePreview(shortCode) {
+      const p = systemProjectPrefix || 'PRJ';
+      const s = normalizeTokenInput(shortCode) || '?';
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yy = String(now.getFullYear()).slice(-2);
+      return `${p}-000?${mm}${yy}-${s}`;
+    }
+
+    function bindCodePreview() {
+      const shortEl = document.getElementById('projShortCode');
+      const previewEl = document.getElementById('projCodePreview');
+      if (!shortEl || !previewEl) return;
+      const refresh = () => {
+        previewEl.textContent = buildCodePreview(shortEl.value);
+      };
+      shortEl.addEventListener('input', refresh);
+      refresh();
+    }
+
+    function customerLabel(project) {
+      if (project.customerPartyId && project.customerCurrentName) {
+        const current = project.customerCurrentName;
+        if (project.customerName && project.customerName !== project.customerCurrentName) return `${current} (${project.customerName})`;
+        return current;
+      }
+      return project.customerName || '—';
+    }
+
+    async function customerFieldHtml(selectedId, legacyName) {
+      const data = await fetchJson('/api/companies?role=customer&active=1');
+      const options = (data.companies || []).map((row) =>
+        `<option value="${row.id}"${Number(selectedId) === row.id ? ' selected' : ''}>${escapeHtml(row.code)} — ${escapeHtml(row.name)}</option>`
+      ).join('');
+      const canCreate = hasAnyPermission(['companies.create', 'finance.parties.manage', 'projects.create', 'projects.edit']);
+      const legacy = legacyName
+        ? `<p class="fos-text-muted">${escapeHtml(t('projects.note.customer_history'))}: ${escapeHtml(legacyName)}</p>`
+        : '';
+      return `
+        ${legacy}
+        <div class="fos-field"><label>${t('projects.field.customer')}</label>
+          <select id="projCustomerParty"><option value="">${escapeHtml(t('finance.field.choose'))}</option>${options}</select>
+        </div>
+        ${canCreate ? `<p class="fos-form-actions"><button type="button" class="fos-btn fos-btn-secondary" id="projNewCustomer">${escapeHtml(t('projects.action.new_customer'))}</button></p>
+        <div class="fos-field" id="projNewCustomerBox" hidden><label>${t('finance.col.name')}</label><input id="projNewCustomerName" maxlength="255" /></div>` : ''}
+        <p class="fos-field-link"><a href="/companies.html#customers">${escapeHtml(t('companies.title'))}</a></p>
+      `;
+    }
+
+    function bindNewCustomer() {
+      document.getElementById('projNewCustomer')?.addEventListener('click', async () => {
+        const box = document.getElementById('projNewCustomerBox');
+        const input = document.getElementById('projNewCustomerName');
+        if (box?.hidden) {
+          box.hidden = false;
+          input?.focus();
+          return;
+        }
+        try {
+          const created = await fetchJson('/api/companies', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: input.value, isCustomer: true })
+          });
+          const select = document.getElementById('projCustomerParty');
+          const option = document.createElement('option');
+          option.value = String(created.company.id);
+          option.textContent = `${created.company.code} — ${created.company.name}`;
+          option.selected = true;
+          select.appendChild(option);
+          box.hidden = true;
+          input.value = '';
+        } catch (err) {
+          const el = document.getElementById('entityEditModalError');
+          if (el) {
+            el.textContent = err.message;
+            el.hidden = false;
+          }
+        }
+      });
+    }
+
+    function projectCreateFormFields(customerHtml) {
+      return `
+        <div class="fos-field">
+          <label>${t('projects.field.prefix')}</label>
+          <input id="projPrefixSystem" value="${escapeHtml(systemProjectPrefix)}" readonly class="fos-input-readonly" />
+          <p class="fos-text-muted fos-field-hint">${t('projects.prefix.system_hint')}</p>
+        </div>
+        <div class="fos-field"><label>${t('projects.field.short_code')}</label><input id="projShortCode" maxlength="16" required autocomplete="off" placeholder="MR" /></div>
+        <p class="fos-text-muted fos-code-preview-wrap"><span>${t('projects.code.preview')}:</span> <code id="projCodePreview" class="fos-code-preview">—</code></p>
+        <p class="fos-text-muted fos-code-preview-hint">${t('projects.code.preview_hint')}</p>
+        <div class="fos-field"><label>${t('projects.field.name')}</label><input id="projName" maxlength="256" required /></div>
+        ${customerHtml}
+        <div class="fos-field"><label>${t('projects.field.status')}</label>${statusSelectHtml('draft', 'projStatus')}</div>
+        <div class="fos-field"><label>${t('projects.field.description')}</label><textarea id="projDesc" rows="3"></textarea></div>
+      `;
+    }
+
+    function projectEditFormFields(project, customerHtml) {
+      return `
+        <div class="fos-field"><label>${t('projects.field.code')}</label><input id="projCodeReadonly" value="${escapeHtml(project.projectCode)}" readonly class="fos-input-readonly" /></div>
+        <div class="fos-field"><label>${t('projects.field.prefix')}</label><input value="${escapeHtml(project.projectPrefix || '')}" readonly class="fos-input-readonly" /></div>
+        <div class="fos-field"><label>${t('projects.field.auto_number')}</label><input value="${escapeHtml(project.projectAutoNumber || '')}" readonly class="fos-input-readonly" /></div>
+        <div class="fos-field"><label>${t('projects.field.month')}</label><input value="${escapeHtml(project.projectMonth || '')}" readonly class="fos-input-readonly" /></div>
+        <div class="fos-field"><label>${t('projects.field.year_short')}</label><input value="${escapeHtml(project.projectYearShort || '')}" readonly class="fos-input-readonly" /></div>
+        <div class="fos-field"><label>${t('projects.field.short_code')}</label><input value="${escapeHtml(project.projectShortCode || '')}" readonly class="fos-input-readonly" /></div>
+        <div class="fos-field"><label>${t('projects.field.name')}</label><input id="projName" value="${escapeHtml(project.projectName || '')}" maxlength="256" required /></div>
+        ${customerHtml}
+        <div class="fos-field"><label>${t('projects.field.start_date')}</label><input type="date" id="projStart" value="${project.startDate || ''}" /></div>
+        <div class="fos-field"><label>${t('projects.field.end_date')}</label><input type="date" id="projEnd" value="${project.endDate || ''}" /></div>
+        <div class="fos-field"><label>${t('projects.field.responsible')}</label>${responsibleSelectHtml(project.responsibleUserId, 'projResponsible')}</div>
+        <div class="fos-field"><label>${t('projects.field.description')}</label><textarea id="projDesc" rows="3">${escapeHtml(project.description || '')}</textarea></div>
+        <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="projReason" rows="2" minlength="10" required></textarea></div>
+      `;
+    }
+
+    document.getElementById('btnNewProject')?.addEventListener('click', async () => {
+      await loadProjectCodeMeta();
+      const customerHtml = await customerFieldHtml('', '');
+      entityModal.open({
+        title: t('projects.new'),
+        bodyHtml: projectCreateFormFields(customerHtml),
+        onSave: async () => {
+          const projectShortCode = normalizeTokenInput(document.getElementById('projShortCode').value);
+          if (!projectShortCode) throw new Error(t('projects.error.short_code_required'));
+          const customerPartyId = Number(document.getElementById('projCustomerParty').value);
+          if (!customerPartyId) throw new Error(t('projects.field.customer'));
+          await fetchJson('/api/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectShortCode,
+              projectName: document.getElementById('projName').value,
+              customerPartyId,
+              status: document.getElementById('projStatus').value,
+              description: document.getElementById('projDesc').value
+            })
+          });
+          await reloadAll();
+        }
+      });
+      bindCodePreview();
+      bindNewCustomer();
+    });
+
+    document.getElementById('projectsTable')?.addEventListener('click', async (e) => {
+      const viewBtn = e.target.closest('[data-project-view]');
+      const editBtn = e.target.closest('[data-project-edit]');
+      const archiveBtn = e.target.closest('[data-project-archive]');
+      const statusBtn = e.target.closest('[data-project-status]');
+
+      if (viewBtn) {
+        const id = viewBtn.dataset.projectView;
+        const data = await fetchJson(`/api/projects/${id}`);
+        openProjectDrawer(data.project);
+        return;
+      }
+
+      if (editBtn) {
+        const id = editBtn.dataset.projectEdit;
+        const data = await fetchJson(`/api/projects/${id}`);
+        const p = data.project;
+        const customerHtml = await customerFieldHtml(p.customerPartyId, p.customerName);
+        entityModal.open({
+          title: t('projects.edit'),
+          bodyHtml: projectEditFormFields(p, customerHtml),
+          onSave: async () => {
+            const customerPartyId = Number(document.getElementById('projCustomerParty').value);
+            await fetchJson(`/api/projects/${id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                projectName: document.getElementById('projName').value,
+                customerPartyId: customerPartyId || undefined,
+                startDate: document.getElementById('projStart').value || null,
+                endDate: document.getElementById('projEnd').value || null,
+                responsibleUserId: document.getElementById('projResponsible').value || null,
+                description: document.getElementById('projDesc').value,
+                reason: document.getElementById('projReason').value
+              })
+            });
+            await reloadAll();
+          }
+        });
+        bindNewCustomer();
+        return;
+      }
+
+      if (statusBtn) {
+        const id = statusBtn.dataset.projectStatus;
+        const data = await fetchJson(`/api/projects/${id}`);
+        const p = data.project;
+        entityModal.open({
+          title: t('projects.change_status'),
+          bodyHtml: `
+            <p class="fos-text-muted">${escapeHtml(p.projectName)}</p>
+            <div class="fos-field"><label>${t('projects.field.status')}</label>${statusSelectHtml(p.status, 'projStatusOnly')}</div>
+            <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="projReason" rows="2" minlength="10" required></textarea></div>
+          `,
+          onSave: async () => {
+            await fetchJson(`/api/projects/${id}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                status: document.getElementById('projStatusOnly').value,
+                reason: document.getElementById('projReason').value
+              })
+            });
+            await reloadAll();
+          }
+        });
+        return;
+      }
+
+      if (archiveBtn) {
+        const id = archiveBtn.dataset.projectArchive;
+        const name = archiveBtn.dataset.projectName;
+        entityModal.open({
+          title: t('projects.remove_confirm_title'),
+          bodyHtml: `
+            <p>${t('projects.remove_confirm', { name })}</p>
+            <div class="fos-field"><label>${t('admin.company.reason')}</label><textarea id="projArchiveReason" rows="2" minlength="10" required></textarea></div>
+          `,
+          saveLabel: t('projects.remove'),
+          saveDanger: true,
+          onSave: async () => {
+            await fetchJson(`/api/projects/${id}/archive`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reason: document.getElementById('projArchiveReason').value })
+            });
+            await reloadAll();
+          }
+        });
+      }
+    });
+
+    document.getElementById('projectStatusFilter')?.addEventListener('change', () => loadProjectsData().catch(console.error));
+    const projectSearchInput = document.getElementById('projectSearchInput');
+    projectSearchInput?.addEventListener('input', () => {
+      clearTimeout(projectSearchInput._timer);
+      projectSearchInput._timer = setTimeout(() => loadProjectsData().catch(console.error), 300);
+    });
+
+    async function downloadFinancePdf() {
+      const btn = document.getElementById('btnFinancePdf');
+      const errEl = document.getElementById('financePdfError');
+      errEl.hidden = true;
+      btn.disabled = true;
+      try {
+        const qs = new URLSearchParams({
+          status: document.getElementById('financeStatusFilter')?.value || 'active',
+          lang: getLocale()
+        });
+        const search = document.getElementById('financeSearchInput')?.value?.trim();
+        if (search) qs.set('search', search);
+        const res = await fetch(`/api/projects/finance/pdf?${qs}`, { credentials: 'include' });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.message || data.error || `HTTP ${res.status}`);
+        }
+        const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'proje-finans-ozeti.pdf';
+        const url = URL.createObjectURL(await res.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      } catch (err) {
+        errEl.textContent = `${t('projects.finance.pdf.error')}: ${err.message}`;
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('btnFinancePdf')?.addEventListener('click', () => downloadFinancePdf());
+    document.getElementById('financeStatusFilter')?.addEventListener('change', () => loadFinanceData().catch(console.error));
+    const financeSearchInput = document.getElementById('financeSearchInput');
+    financeSearchInput?.addEventListener('input', () => {
+      clearTimeout(financeSearchInput._timer);
+      financeSearchInput._timer = setTimeout(() => loadFinanceData().catch(console.error), 300);
+    });
+
+    document.getElementById('btnRefresh')?.addEventListener('click', () => {
+      reloadAll().then(() => {
+        if ((location.hash || '').replace(/^#/, '') === 'quotes') return quoteUi.load();
+        return null;
+      }).catch(console.error);
+    });
+
+    const projectWorkspace = mountProjectWorkspace({ t, escapeHtml, fetchJson, entityModal, hasPermission });
+    const quoteUi = mountProjectQuotes({ t, escapeHtml, fetchJson, entityModal, hasPermission });
+    function syncProjectScreen() {
+      return projectWorkspace.openWorkspace().then((opened) => {
+        if (!opened) handleProjectsHash();
+        syncNavActiveFromLocation();
+      });
+    }
+    syncProjectScreen().catch(console.error);
+    window.addEventListener('hashchange', () => {
+      syncProjectScreen().catch(console.error);
+    });
+    registerDataRefresh(async () => {
+      await reloadAll();
+      await refreshOpenProjectDrawer();
+      await projectWorkspace.openWorkspace();
+      if ((location.hash || '').replace(/^#/, '') === 'quotes') await quoteUi.load();
+    }, { scopes: ['projects'] });
+    reloadAll().catch(console.error);
+
+    const urlProjectId = new URLSearchParams(location.search).get('projectId');
+    if (urlProjectId) {
+      activateTab('list');
+      location.hash = 'list';
+      fetchJson(`/api/projects/${urlProjectId}`)
+        .then((data) => openProjectDrawer(data.project))
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+{
+
+  "moduleKey": "admin",
+
+  "manifestVersion": "1.0.1",
+
+  "nameI18nKey": "module.admin.name",
+
+  "icon": "admin",
+
+  "sortOrder": 100,
+
+  "defaultActive": true,
+
+  "defaultVisible": true,
+
+  "dependencies": [],
+
+  "permissions": [
+
+    { "permKey": "module.admin", "name": "Admin modülü", "moduleKey": "admin" },
+
+    { "permKey": "admin.hub.view", "name": "Admin hub", "moduleKey": "admin" },
+
+    { "permKey": "admin.registry.view", "name": "Registry görüntüleme", "moduleKey": "admin" },
+
+    { "permKey": "admin.registry.manage", "name": "Registry yönetimi", "moduleKey": "admin" },
+
+    { "permKey": "admin.users.view", "name": "Kullanıcı listesi", "moduleKey": "admin" },
+
+    { "permKey": "admin.settings.view", "name": "Ayarlar görüntüleme", "moduleKey": "admin" },
+
+    { "permKey": "admin.migrations.view", "name": "Migration durumu", "moduleKey": "admin" },
+
+    { "permKey": "admin.permissions.view", "name": "İzin matrisi görüntüleme", "moduleKey": "admin" },
+
+    { "permKey": "admin.logs.view", "name": "Denetim kayıtları", "moduleKey": "admin" },
+
+    { "permKey": "system.money.view", "name": "Para birimi ayarları", "moduleKey": "admin" },
+
+    { "permKey": "admin.telegram.view", "name": "Telegram yönetimi", "moduleKey": "admin" },
+
+    { "permKey": "admin.approvals.view", "name": "Onay akışları görüntüleme", "moduleKey": "admin" },
+
+    { "permKey": "admin.approvals.manage", "name": "Onay akışları düzenleme", "moduleKey": "admin" }
+
+  ],
+
+  "pages": [
+
+    {
+
+      "pageKey": "admin.hub",
+
+      "path": "admin.html",
+
+      "nameI18nKey": "page.admin.hub",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.hub.view", "module.admin"],
+
+      "showInNav": true,
+
+      "sortOrder": 1,
+
+      "cards": [
+
+        {
+
+          "cardKey": "admin.card.registry",
+
+          "titleI18nKey": "admin.card.registry.title",
+
+          "descriptionI18nKey": "admin.card.registry.desc",
+
+          "targetPath": "admin.html#registry",
+
+          "requiredPermissions": ["admin.registry.view"],
+
+          "sortOrder": 1
+
+        },
+
+        {
+
+          "cardKey": "admin.card.users",
+
+          "titleI18nKey": "admin.card.users.title",
+
+          "descriptionI18nKey": "admin.card.users.desc",
+
+          "targetPath": "admin.html#users",
+
+          "requiredPermissions": ["admin.users.view"],
+
+          "sortOrder": 2
+
+        },
+
+        {
+
+          "cardKey": "admin.card.settings",
+
+          "titleI18nKey": "admin.card.settings.title",
+
+          "descriptionI18nKey": "admin.card.settings.desc",
+
+          "targetPath": "admin.html#settings",
+
+          "requiredPermissions": ["admin.settings.view"],
+
+          "sortOrder": 3
+
+        }
+
+      ],
+
+      "actions": [
+
+        {
+
+          "actionKey": "admin.action.refresh",
+
+          "labelI18nKey": "common.refresh",
+
+          "actionType": "button",
+
+          "requiredPermissions": ["admin.hub.view"],
+
+          "sortOrder": 1
+
+        }
+
+      ]
+
+    },
+
+    {
+
+      "pageKey": "admin.settings",
+
+      "path": "admin.html#settings",
+
+      "nameI18nKey": "page.admin.settings",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.settings.view", "system.money.view"],
+
+      "permissionMode": "any",
+
+      "showInNav": false,
+
+      "sortOrder": 2,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.registry",
+
+      "path": "admin.html#registry",
+
+      "nameI18nKey": "page.admin.registry",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.registry.view", "module.admin"],
+
+      "showInNav": false,
+
+      "sortOrder": 3,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.migrations",
+
+      "path": "admin.html#migrations",
+
+      "nameI18nKey": "page.admin.migrations",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.migrations.view", "module.admin"],
+
+      "showInNav": false,
+
+      "sortOrder": 4,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.permissions",
+
+      "path": "admin.html#permissions",
+
+      "nameI18nKey": "page.admin.permissions",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.permissions.view", "module.admin"],
+
+      "showInNav": false,
+
+      "sortOrder": 5,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.roles",
+
+      "path": "admin.html#roles",
+
+      "nameI18nKey": "page.admin.roles",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.permissions.view", "module.admin"],
+
+      "showInNav": false,
+
+      "sortOrder": 6,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.positions",
+
+      "path": "admin.html#positions",
+
+      "nameI18nKey": "page.admin.positions",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.permissions.view", "module.admin"],
+
+      "showInNav": false,
+
+      "sortOrder": 7,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.users",
+
+      "path": "admin.html#users",
+
+      "nameI18nKey": "page.admin.users",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.users.view", "module.admin"],
+
+      "showInNav": false,
+
+      "sortOrder": 8,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.logs",
+
+      "path": "admin.html#logs",
+
+      "nameI18nKey": "page.admin.logs",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["admin.logs.view", "module.admin"],
+
+      "showInNav": false,
+
+      "sortOrder": 9,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.telegram",
+
+      "path": "admin.html#telegram",
+
+      "nameI18nKey": "page.admin.telegram",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["module.admin", "admin.telegram.view"],
+
+      "permissionMode": "all",
+
+      "showInNav": false,
+
+      "sortOrder": 10,
+
+      "cards": [],
+
+      "actions": []
+
+    },
+
+    {
+
+      "pageKey": "admin.approvals",
+
+      "path": "admin.html#approvals",
+
+      "nameI18nKey": "page.admin.approvals",
+
+      "icon": "admin",
+
+      "requiredPermissions": ["module.admin", "admin.approvals.view"],
+
+      "permissionMode": "all",
+
+      "showInNav": false,
+
+      "sortOrder": 11,
+
+      "cards": [],
+
+      "actions": []
+
+    }
+
+  ]
+
+}
+
+

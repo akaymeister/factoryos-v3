@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3 — Satınalma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <style>
+    .fos-pay-line {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .fos-pay-line select {
+      box-sizing: border-box;
+      height: 36px;
+      margin: 0;
+      padding: 6px 28px 6px 10px;
+      border: 1px solid var(--fos-border);
+      border-radius: var(--fos-radius-sm);
+      background: var(--fos-surface);
+      color: var(--fos-text);
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.2;
+      box-shadow: none;
+    }
+    .fos-pay-line select:focus {
+      outline: none;
+      border-color: var(--fos-primary);
+      box-shadow: 0 0 0 3px var(--fos-primary-muted);
+    }
+    .fos-pay-account { flex: 1 1 16rem; min-width: 12rem; }
+    .fos-pay-status { flex: 0 0 11.5rem; width: 11.5rem; }
+    .fos-pay-line .fos-btn { flex: 0 0 auto; height: 36px; white-space: nowrap; }
+    #paymentOrders td:last-child { min-width: 28rem; }
+    #paymentOrders.fos-card-stack {
+      gap: 0;
+      border: 1px solid var(--fos-border);
+      border-radius: var(--fos-radius);
+      overflow: hidden;
+      background: var(--fos-surface);
+    }
+    #paymentOrders > .fos-card {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      border-bottom: 1px solid var(--fos-border);
+      background: transparent;
+    }
+    #paymentOrders > .fos-card:last-child { border-bottom: 0; }
+    #paymentOrders .fos-accordion-trigger {
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    #paymentOrders .fos-orders-card-title { min-width: 0; gap: 8px; }
+    #paymentOrders .fos-pay-order-no { font-variant-numeric: tabular-nums; }
+    #paymentOrders .fos-pay-order-project {
+      font-weight: 500;
+      color: var(--fos-text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #paymentOrders .fos-accordion-body { margin-top: 0; padding: 0 8px 8px; }
+    #paymentOrders .fos-accordion-trigger,
+    #paymentOrders .fos-table td { color: var(--fos-text); }
+    .fos-purchasing-request-wrap { container-type: inline-size; }
+    @container (max-width: 900px) {
+      .fos-purchasing-request-table,
+      .fos-purchasing-request-table tbody { display: block; width: 100%; }
+      .fos-purchasing-request-table colgroup,
+      .fos-purchasing-request-table thead { display: none; }
+      .fos-purchasing-request-table tbody tr[data-line-id] {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 12px;
+        padding: 12px;
+        margin-bottom: 12px;
+        border: 1px solid var(--fos-border);
+        border-radius: var(--fos-radius);
+        background: var(--fos-surface);
+      }
+      .fos-purchasing-request-table tbody tr[data-line-id] td {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+        padding: 0;
+        border: 0;
+        text-align: left;
+        min-width: 0;
+      }
+      .fos-purchasing-request-table td[data-label]::before {
+        content: attr(data-label);
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+        color: var(--fos-text-secondary);
+      }
+      .fos-purchasing-request-table td.fos-purch-td-prod,
+      .fos-purchasing-request-table td.fos-purch-td-note,
+      .fos-purchasing-request-table td.fos-purch-td-actions { grid-column: 1 / -1; }
+      .fos-purchasing-request-table tbody tr[data-line-id] td.fos-purch-td-media { align-items: flex-start; }
+      .fos-purchasing-request-table tbody tr[data-line-id] td.fos-purch-td-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+        border-top: 1px solid var(--fos-border);
+        padding-top: 8px;
+      }
+      .fos-purchasing-request-table .fos-purchasing-stock-val { white-space: normal; }
+      .fos-purchasing-request-table select,
+      .fos-purchasing-request-table input[type="text"],
+      .fos-purchasing-request-table input[type="number"] { height: 38px; font-size: 13px; }
+      .fos-purchasing-request-table .fos-purchasing-prod-display { min-height: 38px; font-size: 13px; padding: 9px 24px 9px 8px; }
+      .fos-purchasing-request-table .fos-purchasing-upload-btn { width: 38px; height: 38px; }
+    }
+    @container (max-width: 360px) {
+      .fos-purchasing-request-table tbody tr[data-line-id] { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+  <script type="module">
+    import { initI18n, t, applyTranslations } from '/packages/ui/js/i18n.js';
+    import { initAppShell, refreshNotifications, syncNavActiveFromLocation } from '/packages/ui/js/app-shell.js';
+    import { renderAppShellLayout } from '/packages/ui/js/app-shell-layout.js';
+    import { applyPermissionGate, hasPermission } from '/packages/ui/js/permission-gate.js';
+    import { createEntityModalController } from '/packages/ui/js/entity-modal.js';
+    import { fetchJson, escapeHtml } from '/packages/ui/js/page-helpers.js';
+    import { formatMoney } from '/packages/ui/js/money.js';
+    import { createStockProductModal } from '/packages/ui/js/stock-product-modal.js';
+    import { createRequestLineEditor } from '/packages/ui/js/purchasing-request-lines.js';
+    import { registerDataRefresh } from '/packages/ui/js/data-refresh.js';
+    import {
+      renderOrderProcessingTable,
+      collectOrderProcessingLines,
+      wireOrderProcessingTable,
+      refreshOrderPayHints,
+      renderOrderLinesPrintTable,
+      isOrderProcessingStarted,
+      isOrderEditable
+    } from '/packages/ui/js/purchasing-order-processing.js';
+    import {
+      renderRequestLinesTable,
+      renderDocumentHeader,
+      openPurchasingPrintWindow,
+      attachmentsPrintSection
+    } from '/packages/ui/js/purchasing-ui.js';
+
+    await initI18n('/locales');
+
+    renderAppShellLayout({
+      breadcrumbI18nKey: 'module.purchasing.name',
+      contentHtml: `
+        <div class="fos-page-header">
+          <div>
+            <h1 data-i18n="module.purchasing.name">Satınalma</h1>
+            <p data-i18n="purchasing.hub.subtitle">Talep, onay ve satınalma fişi yönetimi</p>
+          </div>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-i18n="common.refresh">Yenile</button>
+        </div>
+
+        <div class="fos-tabs fos-tabs-scroll" role="tablist">
+          <button type="button" class="fos-tab active" data-tab="hub" data-i18n="page.purchasing.hub">Genel Bakış</button>
+          <button type="button" class="fos-tab" data-tab="request-create" data-perm="purchasing.requests.create" data-i18n="page.purchasing.request_create">Talep Aç</button>
+          <button type="button" class="fos-tab" data-tab="requests" data-perm="purchasing.requests.view" data-i18n="page.purchasing.requests">Satınalma Talepleri</button>
+          <button type="button" class="fos-tab" data-tab="orders" data-perm="purchasing.orders.view" data-i18n="page.purchasing.orders">Satınalma Fişleri</button>
+          <button type="button" class="fos-tab" data-tab="payments" data-perm="purchasing.payments.view" data-i18n="page.purchasing.payments">Ödeme İşlemleri</button>
+        </div>
+
+        <section class="fos-panel active" id="panel-hub" data-perm="purchasing.hub.view">
+          <div class="fos-hub-grid" id="purchasingHubCards"></div>
+          <div class="fos-kpi-grid">
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="purchasing.kpi.pending_requests">Onay bekleyen talepler</div><div class="fos-kpi-value" id="pendingRequests">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="purchasing.kpi.opened_today">Bugün açılan</div><div class="fos-kpi-value" id="openedToday">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="purchasing.kpi.orders_in_progress">İşlemdeki fişler</div><div class="fos-kpi-value" id="ordersInProgress">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="purchasing.kpi.orders_completed">Tamamlanan fişler</div><div class="fos-kpi-value" id="ordersCompleted">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="purchasing.kpi.revision_requests">Revizyon talepleri</div><div class="fos-kpi-value" id="revisionRequests">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="purchasing.kpi.finance_pending">Finans bildirimi</div><div class="fos-kpi-value" id="financePending">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="purchasing.kpi.receipt_waiting">Mal kabul bekleyen</div><div class="fos-kpi-value" id="receiptWaiting">—</div></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-request-create" data-perm="purchasing.requests.create">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="purchasing.request_create.title">Satınalma Talebi</h2>
+                <p class="fos-field-hint" data-i18n="purchasing.request_create.subtitle">Proje seçin, satırları ekleyin ve onaya gönderin</p>
+              </div>
+              <div class="fos-page-header-actions">
+                <button type="button" class="fos-btn fos-btn-secondary" id="btnRequestSaveDraft" data-i18n="purchasing.request_create.save_draft">Taslak Kaydet</button>
+                <button type="button" class="fos-btn fos-btn-primary" id="btnRequestSubmit" data-i18n="purchasing.request_create.submit">Onaya Gönder</button>
+              </div>
+            </div>
+            <div class="fos-field-row fos-purchasing-request-header">
+              <div class="fos-field">
+                <label data-i18n="purchasing.field.project">Proje</label>
+                <select id="requestCreateProject"><option value="" data-i18n="purchasing.field.select_project">Proje seçin</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="purchasing.field.next_request_no">Sonraki talep no</label>
+                <input type="text" id="requestCreateNextNo" readonly class="fos-input-readonly" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="purchasing.field.title">Başlık</label>
+                <input type="text" id="requestCreateTitle" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="purchasing.field.notes">Genel not</label>
+                <input type="text" id="requestCreateNotes" />
+              </div>
+            </div>
+            <div class="fos-page-header fos-page-header-compact">
+              <h3 class="fos-settings-title" data-i18n="purchasing.request_create.lines">Talep Satırları</h3>
+              <div class="fos-page-header-actions">
+                <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnRequestNewProduct" data-perm="stock.products.create" data-i18n="stock.products.new">Yeni Ürün</button>
+                <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnRequestAddLine" data-i18n="purchasing.request_create.add_line">Satır Ekle</button>
+              </div>
+            </div>
+            <div class="fos-table-wrap fos-purchasing-request-wrap">
+              <table class="fos-table fos-table-compact fos-purchasing-request-table">
+                <colgroup>
+                  <col class="fos-purch-col-wh" />
+                  <col class="fos-purch-col-sub" />
+                  <col class="fos-purch-col-prod" />
+                  <col class="fos-purch-col-stock" />
+                  <col class="fos-purch-col-qty" />
+                  <col class="fos-purch-col-unit" />
+                  <col class="fos-purch-col-media" />
+                  <col class="fos-purch-col-pdf" />
+                  <col class="fos-purch-col-note" />
+                  <col class="fos-purch-col-actions" />
+                </colgroup>
+                <thead id="requestCreateLinesHead">
+                  <tr>
+                    <th data-i18n="stock.products.field.warehouse">Depo</th>
+                    <th data-i18n="stock.subcategories.title">Alt kategori</th>
+                    <th data-i18n="purchasing.field.product_name">Ürün adı</th>
+                    <th class="fos-purch-th-center" data-i18n="purchasing.field.stock_short">Stok</th>
+                    <th class="fos-purch-th-center" data-i18n="purchasing.field.quantity">Miktar</th>
+                    <th class="fos-purch-th-center" data-i18n="stock.products.field.unit">Birim</th>
+                    <th class="fos-purch-th-center" data-i18n="purchasing.request_create.add_image">Görsel ekle</th>
+                    <th class="fos-purch-th-center" data-i18n="purchasing.request_create.add_pdf">PDF ekle</th>
+                    <th data-i18n="purchasing.field.line_note">Satır notu</th>
+                    <th class="fos-purch-th-actions" data-i18n="admin.table.actions">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="requestCreateLinesContainer"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="fos-card fos-form-section" id="revisionRequestsCard">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 class="fos-settings-title" data-i18n="purchasing.revision_requests.title">Revizyon İstenen Taleplerim</h2>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="revisionRequestsTable">
+                <thead><tr>
+                  <th data-i18n="purchasing.field.request_no">Talep No</th>
+                  <th data-i18n="purchasing.field.project">Proje</th>
+                  <th data-i18n="purchasing.field.status">Durum</th>
+                  <th data-i18n="purchasing.field.revision_note">Revizyon notu</th>
+                  <th data-i18n="purchasing.field.updated_at">Güncellenme</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-requests" data-perm="purchasing.requests.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 class="fos-settings-title" data-i18n="page.purchasing.requests">Talepler</h2>
+            </div>
+            <div class="fos-users-filter-bar" id="requestsBucketFilter">
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm active" data-requests-bucket="pending" data-i18n="purchasing.bucket.pending">Onay Bekleyen</button>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-requests-bucket="approved" data-i18n="purchasing.bucket.approved">Onaylanan</button>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-requests-bucket="rejected" data-i18n="purchasing.bucket.rejected">Reddedilen</button>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-requests-bucket="revision" data-i18n="purchasing.bucket.revision">Revizyon</button>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="requestsTable">
+                <thead><tr>
+                  <th data-i18n="purchasing.field.request_no">Talep No</th>
+                  <th data-i18n="purchasing.field.project">Proje</th>
+                  <th data-i18n="purchasing.field.requested_by">Talep eden</th>
+                  <th data-i18n="purchasing.field.status">Durum</th>
+                  <th data-i18n="purchasing.field.submitted_at">Gönderim</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-orders" data-perm="purchasing.orders.view">
+          <div class="fos-card-stack" id="ordersCardStack">
+            <div class="fos-card fos-form-section" data-orders-card="new">
+              <button type="button" class="fos-accordion-trigger fos-accordion-open" data-orders-toggle="new" aria-expanded="true" aria-controls="ordersBodyNew">
+                <span class="fos-orders-card-title">
+                  <span data-i18n="purchasing.bucket.incoming">Gelen Siparişler</span>
+                  <span class="fos-badge fos-badge-neutral fos-badge-sm" data-orders-count="new">0</span>
+                </span>
+                <span class="fos-accordion-icon" aria-hidden="true">▸</span>
+              </button>
+              <div class="fos-accordion-body" id="ordersBodyNew" data-orders-body="new">
+                <div class="fos-table-wrap fos-purchasing-doc-table">
+                  <table class="fos-table">
+                    <thead><tr>
+                      <th data-i18n="purchasing.field.order_no">Fiş No</th>
+                      <th data-i18n="purchasing.field.project">Proje</th>
+                      <th data-i18n="purchasing.field.receipt_status">Mal kabul</th>
+                      <th data-i18n="purchasing.field.pricing_status">Fiyatlama</th>
+                      <th data-i18n="purchasing.field.status">Durum</th>
+                      <th data-i18n="purchasing.field.updated_at">Güncellenme</th>
+                      <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="fos-card fos-form-section" data-orders-card="in_progress">
+              <button type="button" class="fos-accordion-trigger fos-accordion-open" data-orders-toggle="in_progress" aria-expanded="true" aria-controls="ordersBodyActive">
+                <span class="fos-orders-card-title">
+                  <span data-i18n="purchasing.bucket.active_orders">Aktif Siparişler</span>
+                  <span class="fos-badge fos-badge-neutral fos-badge-sm" data-orders-count="in_progress">0</span>
+                </span>
+                <span class="fos-accordion-icon" aria-hidden="true">▸</span>
+              </button>
+              <div class="fos-accordion-body" id="ordersBodyActive" data-orders-body="in_progress">
+                <div class="fos-table-wrap fos-purchasing-doc-table">
+                  <table class="fos-table">
+                    <thead><tr>
+                      <th data-i18n="purchasing.field.order_no">Fiş No</th>
+                      <th data-i18n="purchasing.field.project">Proje</th>
+                      <th data-i18n="purchasing.field.receipt_status">Mal kabul</th>
+                      <th data-i18n="purchasing.field.pricing_status">Fiyatlama</th>
+                      <th data-i18n="purchasing.field.status">Durum</th>
+                      <th data-i18n="purchasing.field.updated_at">Güncellenme</th>
+                      <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="fos-card fos-form-section" data-orders-card="done">
+              <button type="button" class="fos-accordion-trigger" data-orders-toggle="done" aria-expanded="false" aria-controls="ordersBodyDone">
+                <span class="fos-orders-card-title">
+                  <span data-i18n="purchasing.bucket.done_orders">Tamamlanan</span>
+                  <span class="fos-badge fos-badge-neutral fos-badge-sm" data-orders-count="done">0</span>
+                </span>
+                <span class="fos-accordion-icon" aria-hidden="true">▸</span>
+              </button>
+              <div class="fos-accordion-body" id="ordersBodyDone" data-orders-body="done" hidden>
+                <div class="fos-table-wrap fos-purchasing-doc-table">
+                  <table class="fos-table">
+                    <thead><tr>
+                      <th data-i18n="purchasing.field.order_no">Fiş No</th>
+                      <th data-i18n="purchasing.field.project">Proje</th>
+                      <th data-i18n="purchasing.field.receipt_status">Mal kabul</th>
+                      <th data-i18n="purchasing.field.pricing_status">Fiyatlama</th>
+                      <th data-i18n="purchasing.field.status">Durum</th>
+                      <th data-i18n="purchasing.field.updated_at">Güncellenme</th>
+                      <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                    </tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-payments">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="page.purchasing.payments">Ödeme İşlemleri</h3>
+            <p class="fos-help" data-i18n="purchasing.payment.note">Tamamlanan fişler sipariş formlarında kalır. Borç, mal kabulden önce sipariş miktarı üzerinden yazılır. Her satırın ödemesi ayrıdır.</p>
+            <p id="paymentSchema" class="fos-alert" hidden></p>
+            <div id="paymentOrders" class="fos-card-stack"></div>
+          </div>
+        </section>
+      `
+    });
+
+    let currentUserId = null;
+    try {
+      const session = await initAppShell();
+      currentUserId = session?.user?.id ?? null;
+    } catch (err) {
+      console.error('AppShell başlatılamadı', err);
+      window.location.href = '/login.html';
+    }
+    applyPermissionGate();
+
+    const modal = createEntityModalController();
+    const state = {
+      hubCards: [],
+      hubCounts: {},
+      projects: [],
+      warehouses: [],
+      units: [],
+      suppliers: [],
+      brands: [],
+      codePreview: 'STK-0001',
+      draftRequestId: null,
+      draftLines: [],
+      requestsBucket: 'pending',
+      requests: [],
+      revisionRequests: [],
+      ordersByBucket: { new: [], in_progress: [], done: [] },
+      activeRequest: null,
+      activeOrder: null,
+      companyBranding: { companyName: '', logoUrl: null }
+    };
+
+    const productModal = createStockProductModal({
+      t,
+      escapeHtml,
+      fetchJson,
+      hasPermission,
+      getState: () => state,
+      modal
+    });
+
+    const lineEditor = createRequestLineEditor({
+      t,
+      fetchJson,
+      getState: () => state,
+      onChange: (info) => {
+        if (!info?.error) return;
+        modal.open({ title: 'Hata', bodyHtml: `<p>${escapeHtml(info.error)}</p>`, onSave: null });
+        const saveBtn = document.getElementById('entityEditModalSave');
+        if (saveBtn) saveBtn.hidden = true;
+      }
+    });
+
+    const TAB_HASHES = ['request-create', 'requests', 'orders', 'payments'];
+
+    function activateTab(tabKey) {
+      document.querySelectorAll('.fos-tab').forEach((el) => {
+        el.classList.toggle('active', el.dataset.tab === tabKey);
+      });
+      document.querySelectorAll('.fos-panel').forEach((el) => {
+        el.classList.toggle('active', el.id === `panel-${tabKey}`);
+      });
+      syncNavActiveFromLocation();
+    }
+
+    const REQUEST_BUCKETS = ['pending', 'approved', 'rejected', 'revision'];
+
+    function applyRequestsBucketFromUrl() {
+      const bucket = new URLSearchParams(location.search).get('bucket');
+      if (!REQUEST_BUCKETS.includes(bucket)) return;
+      state.requestsBucket = bucket;
+      document.querySelectorAll('#requestsBucketFilter [data-requests-bucket]').forEach((el) => {
+        el.classList.toggle('active', el.dataset.requestsBucket === bucket);
+      });
+    }
+
+    function showPageError(err) {
+      const text = err?.message || String(err);
+      const note = document.getElementById('paymentSchema');
+      if (note) {
+        note.hidden = false;
+        note.textContent = text;
+      }
+      const modalError = document.getElementById('entityEditModalError');
+      const modalBox = document.getElementById('entityEditModal');
+      if (modalError && modalBox && !modalBox.hidden) {
+        modalError.hidden = false;
+        modalError.textContent = text;
+      }
+    }
+
+    function moneyText(amount, currency) {
+      if (amount == null || amount === '' || !currency) return '—';
+      try { return formatMoney(amount, currency); } catch (err) { return '—'; }
+    }
+
+    function paymentAccountKind(accountType) {
+      if (accountType === 'prepaid_card') return 'finance.type.prepaid_card';
+      if (accountType === 'bank') return 'finance.type.bank';
+      return 'finance.type.cash';
+    }
+
+    function paymentAccountOptions(accounts) {
+      return (accounts || []).filter((account) => ['cash', 'bank', 'prepaid_card'].includes(account.accountType)).map((account) => {
+        const kind = t(paymentAccountKind(account.accountType));
+        const label = `${kind}: ${account.code} — ${account.name} (${account.currencyCode})`;
+        return `<option value="${account.id}" data-currency="${escapeHtml(account.currencyCode || '')}" data-class="${escapeHtml(account.classification || '')}" data-type="${escapeHtml(account.accountType || '')}">${escapeHtml(label)}</option>`;
+      }).join('');
+    }
+
+    async function settlePaymentLine(lineId, decision, accountId) {
+      await fetchJson('/api/purchasing/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          orderLineId: Number(lineId),
+          decision,
+          accountId: accountId ? Number(accountId) : null
+        })
+      });
+    }
+
+    async function loadPayments() {
+      if (!hasPermission('purchasing.payments.view')) return;
+      const data = await fetchJson('/api/purchasing/payments');
+      state.paymentAccounts = data.accounts || [];
+      state.localCurrencyCode = data.localCurrencyCode || '';
+      const note = document.getElementById('paymentSchema');
+      if (note) {
+        note.hidden = !data.schemaPending;
+        note.textContent = data.schemaPending ? t('purchasing.payment.schema_pending') : '';
+      }
+      const canPay = hasPermission('purchasing.payments.manage') && !data.schemaPending;
+      const host = document.getElementById('paymentOrders');
+      if (!host) return;
+      const openIds = new Set(
+        [...host.querySelectorAll('[data-payment-toggle][aria-expanded="true"]')].map((button) => button.dataset.paymentToggle)
+      );
+      const groups = new Map();
+      for (const line of data.lines || []) {
+        if (!groups.has(line.orderId)) groups.set(line.orderId, []);
+        groups.get(line.orderId).push(line);
+      }
+      const accountOptions = paymentAccountOptions(data.accounts);
+      host.innerHTML = [...groups.entries()].map(([orderId, lines]) => {
+        const opened = openIds.has(String(orderId));
+        const rows = lines.map((line) => {
+          let blocked = t('purchasing.payment.open');
+          if (line.amount == null) blocked = t('purchasing.payment.price_blocked');
+          else if (line.partyId == null) blocked = t('purchasing.payment.unlinked');
+          const pay = line.canSettle && canPay
+            ? `<div class="fos-pay-line" data-pay-line="${line.orderLineId}" data-pay-qty="${line.orderedQty ?? ''}" data-pay-price="${escapeHtml(line.unitPrice || '')}" data-pay-fx="${escapeHtml(line.fxRateToLocal || '')}" data-pay-ccy="${escapeHtml(line.currencyCode || '')}">
+                 <select class="fos-pay-account" data-pay-account="${line.orderLineId}">
+                   <option value="">${escapeHtml(t('purchasing.field.select_payment'))}</option>
+                   ${accountOptions}
+                 </select>
+                 <select class="fos-pay-status" data-pay-decision="${line.orderLineId}">
+                   <option value="">${escapeHtml(t('purchasing.payment.open'))}</option>
+                   <option value="paid">${escapeHtml(t('purchasing.payment.paid'))}</option>
+                   <option value="debt">${escapeHtml(t('purchasing.payment.debt'))}</option>
+                 </select>
+                 <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-pay-save="${line.orderLineId}">${escapeHtml(t('purchasing.payment.save'))}</button>
+                 <p class="fos-field-hint" data-pay-local-hint hidden></p>
+               </div>`
+            : `<span class="fos-text-muted">${escapeHtml(blocked)}</span>`;
+          const receivedNote = Number(line.receivedQty) > 0
+            ? `<div class="fos-text-muted">${escapeHtml(t('purchasing.field.qty_received'))}: ${escapeHtml(String(line.receivedQty))}</div>`
+            : '';
+          return `<tr>
+            <td>${escapeHtml(line.product || '—')}</td>
+            <td>${escapeHtml(String(line.orderedQty ?? line.receivedQty))} ${escapeHtml(line.unitCode || '')}${receivedNote}</td>
+            <td>${escapeHtml(line.supplierName || '—')}</td>
+            <td>${escapeHtml(moneyText(line.unitPrice, line.currencyCode))}</td>
+            <td>${escapeHtml(moneyText(line.amount, line.currencyCode))}</td>
+            <td>${pay}</td>
+          </tr>`;
+        }).join('');
+        return `<div class="fos-card fos-form-section" data-payment-order="${orderId}">
+          <button type="button" class="fos-accordion-trigger${opened ? ' fos-accordion-open' : ''}" data-payment-toggle="${orderId}" aria-expanded="${opened ? 'true' : 'false'}">
+            <span class="fos-orders-card-title">
+              <span class="fos-pay-order-no">${escapeHtml(lines[0].orderNo || '—')}</span>
+              <span class="fos-pay-order-project">${escapeHtml(lines[0].projectName || lines[0].projectCode || '')}</span>
+              <span class="fos-badge fos-badge-neutral fos-badge-sm">${lines.length}</span>
+            </span>
+            <span class="fos-accordion-icon" aria-hidden="true">▸</span>
+          </button>
+          <div class="fos-accordion-body" data-payment-body="${orderId}"${opened ? '' : ' hidden'}>
+            <div class="fos-table-wrap">
+              <table class="fos-table">
+                <thead><tr>
+                  <th data-i18n="purchasing.field.product_name">Ürün</th>
+                  <th data-i18n="purchasing.field.qty_ordered">Sipariş miktarı</th>
+                  <th data-i18n="purchasing.field.supplier">Tedarikçi</th>
+                  <th data-i18n="purchasing.field.unit_price">Birim fiyat</th>
+                  <th data-i18n="purchasing.field.line_total">Toplam</th>
+                  <th data-i18n="purchasing.payment.method">Ödeme</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+      }).join('') || `<p class="fos-text-muted">${escapeHtml(t('purchasing.payment.empty'))}</p>`;
+      host.querySelectorAll('[data-pay-line]').forEach((lineEl) => refreshPaymentLocalHint(lineEl));
+      applyTranslations();
+    }
+
+    function refreshPaymentLocalHint(lineEl) {
+      const hint = lineEl.querySelector('[data-pay-local-hint]');
+      if (!hint) return;
+      const option = lineEl.querySelector('[data-pay-account]')?.selectedOptions?.[0];
+      const localCode = state.localCurrencyCode || '';
+      const currency = lineEl.dataset.payCcy || '';
+      const localSettlement = option?.value
+        && option.dataset.currency === localCode
+        && currency
+        && currency !== localCode
+        && (option.dataset.type === 'bank' || (option.dataset.type === 'cash' && option.dataset.class === 'official'));
+      const qty = Number(lineEl.dataset.payQty);
+      const price = Number(lineEl.dataset.payPrice);
+      const fx = Number(lineEl.dataset.payFx);
+      const localAmount = qty > 0 && price > 0 && fx > 0 ? moneyText(qty * price * fx, localCode) : '';
+      hint.hidden = false;
+      if (localSettlement) {
+        if (!localAmount) {
+          hint.textContent = t('purchasing.payment.fx_required');
+          return;
+        }
+        const key = option.dataset.type === 'bank' ? 'purchasing.payment.local_bank' : 'purchasing.payment.local_cash';
+        hint.textContent = t(key).replace('{amount}', localAmount);
+        return;
+      }
+      if (currency && localCode && currency !== localCode && localAmount) {
+        hint.textContent = t('purchasing.payment.local_later').replace('{amount}', localAmount);
+        return;
+      }
+      hint.hidden = true;
+      hint.textContent = '';
+    }
+
+    document.getElementById('paymentOrders')?.addEventListener('change', (event) => {
+      const lineEl = event.target.closest('[data-pay-line]');
+      if (lineEl && event.target.matches('[data-pay-account]')) refreshPaymentLocalHint(lineEl);
+    });
+
+    document.getElementById('paymentOrders')?.addEventListener('click', async (event) => {
+      const toggle = event.target.closest('[data-payment-toggle]');
+      if (toggle) {
+        const card = toggle.closest('[data-payment-order]');
+        const body = card?.querySelector('[data-payment-body]');
+        if (!body) return;
+        const willOpen = body.hidden;
+        body.hidden = !willOpen;
+        toggle.classList.toggle('fos-accordion-open', willOpen);
+        toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        return;
+      }
+      const button = event.target.closest('[data-pay-save]');
+      if (!button) return;
+      const lineId = button.dataset.paySave;
+      const decision = document.querySelector(`[data-pay-decision="${lineId}"]`)?.value;
+      const accountId = document.querySelector(`[data-pay-account="${lineId}"]`)?.value;
+      if (!decision) {
+        showPageError(new Error(t('purchasing.payment.choose_status')));
+        return;
+      }
+      if (decision === 'paid' && !accountId) {
+        showPageError(new Error(t('purchasing.payment.choose_account')));
+        return;
+      }
+      button.disabled = true;
+      try {
+        await settlePaymentLine(lineId, decision, decision === 'paid' ? accountId : null);
+        await loadPayments();
+      } catch (err) {
+        showPageError(err);
+        button.disabled = false;
+      }
+    });
+
+    function handleHash() {
+      const hash = (location.hash || '').replace(/^#/, '');
+      if (hash === 'payments' && !hasPermission('purchasing.payments.view')) {
+        activateTab('hub');
+        return;
+      }
+      if (TAB_HASHES.includes(hash)) activateTab(hash);
+      else activateTab('hub');
+      if (hash === 'payments') loadPayments().catch((err) => showPageError(err));
+    }
+
+    document.querySelectorAll('.fos-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activateTab(tab.dataset.tab);
+        location.hash = tab.dataset.tab === 'hub' ? '' : tab.dataset.tab;
+      });
+    });
+    window.addEventListener('hashchange', handleHash);
+
+    function formatDateTime(value) {
+      if (!value) return '—';
+      try {
+        return new Date(value).toLocaleString();
+      } catch {
+        return String(value);
+      }
+    }
+
+    function costDisplay(value) {
+      if (!hasPermission('purchasing.cost.view')) return '—';
+      if (value == null || value === '') return '—';
+      return escapeHtml(String(value));
+    }
+
+    function requestStatusBadge(status) {
+      const key = `purchasing.status.request.${status || 'draft'}`;
+      const label = t(key);
+      const cls = status === 'approved' ? 'fos-badge-success'
+        : (status === 'rejected' ? 'fos-badge-danger'
+          : (status === 'revision_requested' ? 'fos-badge-warning' : 'fos-badge-neutral'));
+      return `<span class="fos-badge ${cls} fos-badge-sm">${escapeHtml(label !== key ? label : status)}</span>`;
+    }
+
+    function orderStatusBadge(status) {
+      const key = `purchasing.status.order.${status || 'po_issued'}`;
+      const label = t(key);
+      const cls = status === 'completed' ? 'fos-badge-success'
+        : (status === 'finance_notified' ? 'fos-badge-warning' : 'fos-badge-neutral');
+      return `<span class="fos-badge ${cls} fos-badge-sm">${escapeHtml(label !== key ? label : status)}</span>`;
+    }
+
+    function renderHubCards(cards) {
+      state.hubCards = cards || [];
+      const grid = document.getElementById('purchasingHubCards');
+      if (!grid) return;
+      grid.innerHTML = state.hubCards.map((c) => `
+        <a class="fos-card fos-hub-card" href="${c.targetPath || '#'}">
+          <div class="fos-hub-icon">◆</div>
+          <h3 data-i18n="${c.titleI18nKey}">${t(c.titleI18nKey)}</h3>
+          <p data-i18n="${c.descriptionI18nKey}">${t(c.descriptionI18nKey)}</p>
+        </a>
+      `).join('');
+      applyTranslations();
+    }
+
+    function renderHubKpis(counts = {}) {
+      state.hubCounts = counts;
+      const map = {
+        pendingRequests: counts.pendingRequests,
+        openedToday: counts.openedToday,
+        ordersInProgress: counts.ordersInProgress,
+        ordersCompleted: counts.ordersCompleted,
+        revisionRequests: counts.revisionRequests,
+        financePending: counts.financePending,
+        receiptWaiting: counts.receiptWaiting
+      };
+      Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val != null ? String(val) : '—';
+      });
+    }
+
+    function populateProjectSelect(selectId, selectedId = '') {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const opts = [`<option value="">${escapeHtml(t('purchasing.field.select_project'))}</option>`];
+      state.projects.filter((p) => p.status !== 'archived').forEach((p) => {
+        const label = `${p.projectCode || ''} — ${p.projectName || p.name || ''}`.trim();
+        opts.push(`<option value="${p.id}"${String(p.id) === String(selectedId) ? ' selected' : ''}>${escapeHtml(label)}</option>`);
+      });
+      sel.innerHTML = opts.join('');
+    }
+
+    async function loadNextRequestCode() {
+      if (!hasPermission('purchasing.requests.create')) return;
+      try {
+        const data = await fetchJson('/api/purchasing/next-request-code');
+        const el = document.getElementById('requestCreateNextNo');
+        if (el) el.value = data.requestCode || '—';
+      } catch {
+        const el = document.getElementById('requestCreateNextNo');
+        if (el) el.value = '—';
+      }
+    }
+
+    function resetRequestCreateForm() {
+      state.draftRequestId = null;
+      state.draftLines = [];
+      const notes = document.getElementById('requestCreateNotes');
+      const title = document.getElementById('requestCreateTitle');
+      if (notes) notes.value = '';
+      if (title) title.value = '';
+      populateProjectSelect('requestCreateProject');
+      loadNextRequestCode();
+      ensureInitialDraftLine();
+    }
+
+    async function ensureInitialDraftLine() {
+      if (!hasPermission('purchasing.requests.create')) return;
+      if (!state.draftLines.length && state.warehouses.length) {
+        await lineEditor.addLine();
+      } else {
+        lineEditor.render();
+      }
+      await lineEditor.wireTable();
+    }
+
+    async function loadRequestIntoForm(request) {
+      state.draftRequestId = request.id;
+      populateProjectSelect('requestCreateProject', request.projectId);
+      const notes = document.getElementById('requestCreateNotes');
+      const title = document.getElementById('requestCreateTitle');
+      if (notes) notes.value = request.notes || '';
+      if (title) title.value = request.title || '';
+      await lineEditor.loadFromRequest(request);
+      await lineEditor.wireTable();
+      activateTab('request-create');
+      location.hash = 'request-create';
+    }
+
+    async function loadMasters() {
+      const brandRequest = hasPermission('stock.brands.view')
+        ? fetchJson('/api/stock/brands?activeOnly=1').catch(() => ({ brands: [] }))
+        : Promise.resolve({ brands: [] });
+      const results = await Promise.all([
+        fetchJson('/api/projects?status=active').catch(() => ({ projects: [] })),
+        fetchJson('/api/stock/warehouses').catch(() => ({ warehouses: [] })),
+        fetchJson('/api/stock/units').catch(() => ({ units: [] })),
+        fetchJson('/api/purchasing/suppliers').catch(() => ({ suppliers: [] })),
+        brandRequest
+      ]);
+      state.projects = results[0].projects || [];
+      state.warehouses = results[1].warehouses || [];
+      state.units = results[2].units || [];
+      state.suppliers = results[3].suppliers || [];
+      state.brands = results[4].brands || [];
+      populateProjectSelect('requestCreateProject');
+    }
+
+    function renderRevisionRequests() {
+      const tbody = document.querySelector('#revisionRequestsTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = state.revisionRequests.length
+        ? state.revisionRequests.map((r) => `
+          <tr>
+            <td><strong>${escapeHtml(r.requestNo)}</strong></td>
+            <td>${escapeHtml(r.projectName || r.projectCode || '—')}</td>
+            <td>${requestStatusBadge(r.status)}</td>
+            <td>${escapeHtml(r.revisionNote || '—')}</td>
+            <td>${escapeHtml(formatDateTime(r.updatedAt))}</td>
+            <td class="fos-table-actions-col">
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-revision-edit="${r.id}">${t('common.edit')}</button>
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" class="fos-empty-state">${escapeHtml(t('purchasing.revision_requests.empty'))}</td></tr>`;
+    }
+
+    function isOwnRevision(request) {
+      return request?.status === 'revision_requested'
+        && currentUserId != null
+        && Number(request.requestedBy) === Number(currentUserId);
+    }
+
+    function renderRequestsTable() {
+      const tbody = document.querySelector('#requestsTable tbody');
+      if (!tbody) return;
+      const canApprove = hasPermission('purchasing.requests.approve');
+      tbody.innerHTML = state.requests.length
+        ? state.requests.map((r) => `
+          <tr class="${isOwnRevision(r) ? 'fos-table-row-clickable' : ''}" ${isOwnRevision(r) ? `data-request-edit="${r.id}"` : ''}>
+            <td><strong>${escapeHtml(r.requestNo)}</strong></td>
+            <td>${escapeHtml(r.projectName || r.projectCode || '—')}</td>
+            <td>${escapeHtml(r.requestedByName || '—')}</td>
+            <td>${requestStatusBadge(r.status)}</td>
+            <td>${escapeHtml(formatDateTime(r.submittedAt || r.createdAt))}</td>
+            <td class="fos-table-actions-col">
+              ${isOwnRevision(r)
+                ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-revision-edit="${r.id}">${t('common.edit')}</button>`
+                : `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-request-view="${r.id}">Görüntüle</button>`}
+              ${canApprove && ['pending_approval', 'resubmitted', 'submitted'].includes(r.status)
+                ? `<button type="button" class="fos-btn fos-btn-primary fos-btn-sm" data-request-approve="${r.id}" data-perm="purchasing.requests.approve">${t('purchasing.action.approve')}</button>
+                   <button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-request-reject="${r.id}" data-perm="purchasing.requests.approve">${t('purchasing.action.reject')}</button>
+                   <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-request-revision="${r.id}" data-perm="purchasing.requests.approve">${t('purchasing.action.revision')}</button>`
+                : ''}
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="6" class="fos-empty-state">${escapeHtml(t('purchasing.requests.empty'))}</td></tr>`;
+      applyPermissionGate();
+    }
+
+    function orderPricingBadge(order) {
+      const status = order.status || 'po_issued';
+      let key = 'purchasing.pricing.pending';
+      if (['finance_notified', 'completed'].includes(status)) key = 'purchasing.pricing.priced';
+      else if (status === 'in_processing' && order.supplierId) key = 'purchasing.pricing.in_progress';
+      const label = t(key);
+      const cls = key === 'purchasing.pricing.priced' ? 'fos-badge-success'
+        : (key === 'purchasing.pricing.in_progress' ? 'fos-badge-warning' : 'fos-badge-neutral');
+      return `<span class="fos-badge ${cls} fos-badge-sm">${escapeHtml(label !== key ? label : status)}</span>`;
+    }
+
+    function receiptStatusBadge(status) {
+      const key = `purchasing.receipt_status.${status || 'waiting_receipt'}`;
+      const label = t(key);
+      return `<span class="fos-badge fos-badge-neutral fos-badge-sm">${escapeHtml(label !== key ? label : status)}</span>`;
+    }
+
+    function renderOrdersTables() {
+      const buckets = ['new', 'in_progress', 'done'];
+      buckets.forEach((bucket) => {
+        const items = state.ordersByBucket[bucket] || [];
+        const count = document.querySelector(`[data-orders-count="${bucket}"]`);
+        if (count) count.textContent = String(items.length);
+        const tbody = document.querySelector(`[data-orders-body="${bucket}"] tbody`);
+        if (!tbody) return;
+        tbody.innerHTML = items.length
+          ? items.map((o) => `
+            <tr class="fos-table-row-clickable" data-order-row="${o.id}">
+              <td><strong>${escapeHtml(o.orderNo)}</strong></td>
+              <td>${escapeHtml(o.projectName || o.projectCode || '—')}</td>
+              <td>${receiptStatusBadge(o.receiptStatus)}</td>
+              <td>${orderPricingBadge(o)}</td>
+              <td>${orderStatusBadge(o.status)}</td>
+              <td>${escapeHtml(formatDateTime(o.updatedAt))}</td>
+              <td class="fos-table-actions-col">
+                ${hasPermission('purchasing.orders.print')
+                  ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-order-print="${o.id}" data-perm="purchasing.orders.print">${t('purchasing.action.print')}</button>`
+                  : ''}
+              </td>
+            </tr>
+          `).join('')
+          : `<tr><td colspan="7" class="fos-empty-state">${escapeHtml(t('purchasing.orders.empty'))}</td></tr>`;
+      });
+      applyPermissionGate();
+    }
+
+    const ORDERS_ACCORDION_KEY = 'fos.purchasing.orders.accordion';
+    const ORDERS_ACCORDION_DEFAULTS = { new: true, in_progress: true, done: false };
+
+    function readOrdersAccordion() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(ORDERS_ACCORDION_KEY) || 'null');
+        if (!raw || typeof raw !== 'object') return { ...ORDERS_ACCORDION_DEFAULTS };
+        return { ...ORDERS_ACCORDION_DEFAULTS, ...raw };
+      } catch {
+        return { ...ORDERS_ACCORDION_DEFAULTS };
+      }
+    }
+
+    function applyOrdersAccordion(prefs) {
+      Object.entries(prefs).forEach(([bucket, open]) => {
+        const body = document.querySelector(`[data-orders-body="${bucket}"]`);
+        const toggle = document.querySelector(`[data-orders-toggle="${bucket}"]`);
+        if (!body || !toggle) return;
+        const isOpen = open !== false;
+        body.hidden = !isOpen;
+        toggle.classList.toggle('fos-accordion-open', isOpen);
+        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    }
+
+    function saveOrdersAccordion(bucket, open) {
+      const prefs = readOrdersAccordion();
+      prefs[bucket] = open;
+      try {
+        localStorage.setItem(ORDERS_ACCORDION_KEY, JSON.stringify(prefs));
+      } catch {
+        /* tercih yazılamazsa oturumdaki durum kalır */
+      }
+    }
+
+    async function loadHub() {
+      try {
+        const hub = await fetchJson('/api/purchasing/hub');
+        renderHubCards(hub.cards || []);
+        renderHubKpis(hub.counts || {});
+        state.companyBranding = hub.companyBranding || state.companyBranding;
+      } catch {
+        renderHubCards([]);
+        renderHubKpis({});
+      }
+    }
+
+    async function loadRevisionRequests() {
+      if (!hasPermission('purchasing.requests.create')) return;
+      try {
+        const data = await fetchJson('/api/purchasing/requests?bucket=my_revision');
+        state.revisionRequests = data.items || [];
+      } catch {
+        state.revisionRequests = [];
+      }
+      renderRevisionRequests();
+    }
+
+    async function loadRequestsList() {
+      if (!hasPermission('purchasing.requests.view')) return;
+      try {
+        const data = await fetchJson(`/api/purchasing/requests?bucket=${encodeURIComponent(state.requestsBucket)}`);
+        state.requests = data.items || [];
+      } catch {
+        state.requests = [];
+      }
+      renderRequestsTable();
+    }
+
+    async function loadOrdersList() {
+      if (!hasPermission('purchasing.orders.view')) return;
+      const buckets = ['new', 'in_progress', 'done'];
+      const loaded = await Promise.all(buckets.map(async (bucket) => {
+        try {
+          const data = await fetchJson(`/api/purchasing/orders?bucket=${encodeURIComponent(bucket)}`);
+          return [bucket, data.items || []];
+        } catch {
+          return [bucket, []];
+        }
+      }));
+      state.ordersByBucket = Object.fromEntries(loaded);
+      renderOrdersTables();
+    }
+
+    async function loadAll() {
+      await Promise.all([
+        loadHub(),
+        loadMasters(),
+        loadRevisionRequests(),
+        loadRequestsList(),
+        loadOrdersList()
+      ]);
+      refreshNotifications().catch(() => {});
+    }
+
+    function openReasonModal({ title, label, saveLabel, saveDanger, onSubmit }) {
+      modal.open({
+        title,
+        bodyHtml: `
+          <div class="fos-field">
+            <label>${escapeHtml(label)}</label>
+            <textarea id="purchasingReasonInput" rows="4"></textarea>
+          </div>
+        `,
+        saveLabel: saveLabel || t('common.save'),
+        saveDanger: Boolean(saveDanger),
+        onSave: async () => {
+          const reason = document.getElementById('purchasingReasonInput')?.value.trim();
+          if (!reason || reason.length < 3) {
+            throw new Error(t('purchasing.validation.reason_required'));
+          }
+          await onSubmit(reason);
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    function printRequestForm(request) {
+      const body = `${renderDocumentHeader(state.companyBranding, [
+        { label: t('purchasing.field.request_no'), value: escapeHtml(request.requestNo || '—') },
+        { label: t('purchasing.field.project'), value: escapeHtml(request.projectName || request.projectCode || '—') },
+        { label: t('purchasing.field.requested_by'), value: escapeHtml(request.requestedByName || '—') },
+        { label: t('purchasing.field.status'), value: escapeHtml(t(`purchasing.status.request.${request.status}`) || request.status) }
+      ])}
+      <h2>${escapeHtml(t('purchasing.request_create.title'))}</h2>
+      ${request.title ? `<p><strong>${escapeHtml(t('purchasing.field.title'))}:</strong> ${escapeHtml(request.title)}</p>` : ''}
+      ${request.notes ? `<p><strong>${escapeHtml(t('purchasing.field.notes'))}:</strong> ${escapeHtml(request.notes)}</p>` : ''}
+      ${renderRequestLinesTable(request.lines || [], { t })}
+      ${attachmentsPrintSection(request.lines, t)}`;
+      openPurchasingPrintWindow(`${t('purchasing.field.request_no')}: ${request.requestNo}`, body);
+    }
+
+    function printOrderForm(order) {
+      const canViewCost = hasPermission('purchasing.cost.view');
+      const body = `${renderDocumentHeader(state.companyBranding, [
+        { label: t('purchasing.field.order_no'), value: escapeHtml(order.orderNo || '—') },
+        { label: t('purchasing.field.request_no'), value: escapeHtml(order.requestNo || '—') },
+        { label: t('purchasing.field.project'), value: escapeHtml(order.projectName || order.projectCode || '—') },
+        { label: t('purchasing.field.supplier'), value: escapeHtml(order.supplierName || '—') },
+        { label: t('purchasing.field.status'), value: escapeHtml(t(`purchasing.status.order.${order.status}`) || order.status) }
+      ])}
+      <h2>${escapeHtml(t('page.purchasing.orders'))}</h2>
+      ${order.notes ? `<p><strong>${escapeHtml(t('purchasing.field.notes'))}:</strong> ${escapeHtml(order.notes)}</p>` : ''}
+      ${renderOrderLinesPrintTable(order.lines, { t, canViewCost, order })}`;
+      openPurchasingPrintWindow(`${t('purchasing.field.order_no')}: ${order.orderNo}`, body);
+    }
+
+    async function openRequestModal(requestId) {
+      const data = await fetchJson(`/api/purchasing/requests/${requestId}`);
+      const request = data.request;
+      state.activeRequest = request;
+      const canApprove = hasPermission('purchasing.requests.approve');
+      const showActions = canApprove && ['pending_approval', 'resubmitted', 'submitted'].includes(request.status);
+      const linesTable = renderRequestLinesTable(request.lines || [], {
+        t,
+        showActions: true,
+        requestId: request.id,
+        hasPermission
+      });
+      modal.open({
+        title: `${t('purchasing.field.request_no')}: ${request.requestNo}`,
+        modalClass: 'fos-modal-xxl fos-modal-doc fos-modal-order',
+        bodyHtml: `
+          <div id="purchasingPrintArea">
+            ${renderDocumentHeader(state.companyBranding, [
+              { label: t('purchasing.field.request_no'), value: escapeHtml(request.requestNo || '—') },
+              { label: t('purchasing.field.project'), value: escapeHtml(request.projectName || request.projectCode || '—') },
+              { label: t('purchasing.field.requested_by'), value: escapeHtml(request.requestedByName || '—') },
+              { label: t('purchasing.field.status'), value: requestStatusBadge(request.status) },
+              { label: t('purchasing.field.submitted_at'), value: escapeHtml(formatDateTime(request.submittedAt || request.createdAt)) }
+            ])}
+            ${request.title ? `<p><strong>${t('purchasing.field.title')}:</strong> ${escapeHtml(request.title)}</p>` : ''}
+            ${request.revisionNote ? `<p><strong>${t('purchasing.field.revision_note')}:</strong> ${escapeHtml(request.revisionNote)}</p>` : ''}
+            ${request.rejectedReason ? `<p><strong>${t('purchasing.field.rejected_reason')}:</strong> ${escapeHtml(request.rejectedReason)}</p>` : ''}
+            ${request.notes ? `<p><strong>${t('purchasing.field.notes')}:</strong> ${escapeHtml(request.notes)}</p>` : ''}
+            ${linesTable}
+          </div>
+          <div class="fos-page-header-actions fos-page-header-compact">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="modalRequestPrint">${t('purchasing.action.print')}</button>
+            ${showActions ? `
+            <button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="modalRequestApprove" data-perm="purchasing.requests.approve">${t('purchasing.action.approve')}</button>
+            <button type="button" class="fos-btn fos-btn-danger fos-btn-sm" id="modalRequestReject" data-perm="purchasing.requests.approve">${t('purchasing.action.reject')}</button>
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="modalRequestRevision" data-perm="purchasing.requests.approve">${t('purchasing.action.revision')}</button>` : ''}
+          </div>
+        `,
+        onSave: null
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = true;
+      applyPermissionGate();
+
+      document.getElementById('modalRequestPrint')?.addEventListener('click', () => printRequestForm(request));
+      document.getElementById('modalRequestApprove')?.addEventListener('click', async () => {
+        await fetchJson(`/api/purchasing/requests/${request.id}/approve`, { method: 'POST' });
+        modal.close();
+        await loadAll();
+      });
+      document.getElementById('modalRequestReject')?.addEventListener('click', () => {
+        modal.close();
+        openReasonModal({
+          title: t('purchasing.action.reject'),
+          label: t('purchasing.field.rejected_reason'),
+          saveLabel: t('purchasing.action.reject'),
+          saveDanger: true,
+          onSubmit: (reason) => fetchJson(`/api/purchasing/requests/${request.id}/reject`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+          })
+        });
+      });
+      document.getElementById('modalRequestRevision')?.addEventListener('click', () => {
+        modal.close();
+        openReasonModal({
+          title: t('purchasing.action.revision'),
+          label: t('purchasing.field.revision_note'),
+          saveLabel: t('purchasing.action.revision'),
+          onSubmit: (reason) => fetchJson(`/api/purchasing/requests/${request.id}/revision`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+          })
+        });
+      });
+    }
+
+    function supplierOptionsHtml(selectedId = '') {
+      const opts = state.suppliers.filter((s) => s.isActive).map((s) => {
+        const legacy = s.legacySupplierCode && s.legacySupplierCode !== s.supplierCode ? ` / ${s.legacySupplierCode}` : '';
+        return `<option value="${s.id}"${String(s.id) === String(selectedId) ? ' selected' : ''}>${escapeHtml(s.supplierCode || '')} — ${escapeHtml(s.supplierName)}${escapeHtml(legacy)}</option>`;
+      }).join('');
+      return `<option value="">${escapeHtml(t('purchasing.field.select_supplier'))}</option>${opts}`;
+    }
+
+    async function openOrderModal(orderId, { readOnly = false, correcting = false } = {}) {
+      const data = await fetchJson(`/api/purchasing/orders/${orderId}`);
+      const order = data.order;
+      state.activeOrder = order;
+      const canProcess = hasPermission('purchasing.orders.process') && !readOnly;
+      const canEdit = canProcess && isOrderEditable(order);
+      const canCorrect = canProcess && ['finance_notified', 'completed'].includes(order.status);
+      const correctingNow = canCorrect && correcting;
+      const canStart = canProcess && order.status === 'po_issued';
+      const canViewCost = hasPermission('purchasing.cost.view');
+      let orderPayment = null;
+      if (['finance_notified', 'completed'].includes(order.status)) {
+        try {
+          const paymentData = await fetchJson(`/api/purchasing/payments?orderId=${order.id}`);
+          orderPayment = {
+            lines: paymentData.lines || [],
+            accounts: paymentData.accounts || [],
+            canSettle: hasPermission('purchasing.payments.manage') && !paymentData.schemaPending
+          };
+        } catch (err) {
+          orderPayment = { lines: [], accounts: [], canSettle: false };
+        }
+      }
+      const linesTable = renderOrderProcessingTable(order, state.suppliers, {
+        t,
+        canEdit,
+        canCorrect: correctingNow,
+        canViewCost,
+        payment: orderPayment
+      });
+      const lockHint = order.status === 'po_issued'
+        ? `<p class="fos-field-hint">${escapeHtml(t('purchasing.orders.lock_hint'))}</p>` : '';
+
+      modal.open({
+        title: `${t('purchasing.orders.modal_title')}: ${order.orderNo}`,
+        modalClass: 'fos-modal-xxl fos-modal-doc fos-modal-order',
+        bodyHtml: `
+          <div id="purchasingPrintArea">
+            ${renderDocumentHeader(state.companyBranding, [
+              { label: t('purchasing.field.order_no'), value: escapeHtml(order.orderNo || '—') },
+              { label: t('purchasing.field.request_no'), value: escapeHtml(order.requestNo || '—') },
+              { label: t('purchasing.field.project'), value: escapeHtml(order.projectName || order.projectCode || '—') },
+              { label: t('purchasing.field.status'), value: orderStatusBadge(order.status) },
+              { label: t('purchasing.field.receipt_status'), value: receiptStatusBadge(order.receiptStatus) }
+            ])}
+            ${(canEdit || correctingNow) ? `
+              <div class="fos-users-filter-bar fos-order-editor-fields">
+                <div class="fos-field fos-field-grow">
+                  <label>${t('purchasing.field.notes')}</label>
+                  <input type="text" id="orderModalNotes" value="${escapeHtml(order.notes || '')}" />
+                </div>
+                <button type="button" class="fos-btn fos-btn-secondary" id="orderModalAddSupplier">${t('purchasing.action.new_supplier')}</button>
+              </div>
+              ${correctingNow ? `
+                <div class="fos-field">
+                  <label for="orderCorrectionReason">${escapeHtml(t('purchasing.field.correction_reason'))}</label>
+                  <textarea id="orderCorrectionReason" rows="2" required></textarea>
+                  <p class="fos-field-hint">${escapeHtml(t('purchasing.orders.correction_hint'))}</p>
+                </div>
+              ` : ''}
+            ` : `
+              ${order.notes ? `<p><strong>${t('purchasing.field.notes')}:</strong> ${escapeHtml(order.notes)}</p>` : ''}
+            `}
+            ${lockHint}
+            <p class="fos-field-hint">${escapeHtml(t('purchasing.orders.pricing_hint'))}</p>
+            ${canEdit ? `<p class="fos-field-hint">${escapeHtml(t('purchasing.orders.split_hint'))}</p>` : ''}
+            ${linesTable}
+            <div class="fos-page-header-actions fos-page-header-compact">
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="orderModalPrint">${t('purchasing.action.print')}</button>
+              ${canStart ? `<button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="orderModalStart" data-perm="purchasing.orders.process">${t('purchasing.action.start_processing')}</button>` : ''}
+              ${canCorrect && !correctingNow ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="orderModalCorrect" data-perm="purchasing.orders.process">${t('purchasing.action.correct_order')}</button>` : ''}
+              ${canEdit ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="orderModalSave" data-perm="purchasing.orders.process">${t('purchasing.action.save_pricing')}</button>
+                <button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="orderModalComplete" data-perm="purchasing.orders.process">${t('purchasing.action.complete_order')}</button>` : ''}
+              ${correctingNow ? `<button type="button" class="fos-btn fos-btn-primary fos-btn-sm" id="orderModalSave" data-perm="purchasing.orders.process">${t('purchasing.action.save_correction')}</button>` : ''}
+            </div>
+          </div>
+        `,
+        onSave: null
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = true;
+      applyPermissionGate();
+      const wrap = document.getElementById('orderProcessingTableWrap');
+      if (wrap) delete wrap.dataset.wired;
+      wireOrderProcessingTable();
+      refreshOrderPayHints();
+      document.getElementById('orderProcessingTableWrap')?.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-pay-save]');
+        if (!button) return;
+        event.preventDefault();
+        const lineId = button.dataset.paySave;
+        const decision = document.querySelector(`[data-pay-decision="${lineId}"]`)?.value;
+        const accountId = document.querySelector(`[data-pay-account="${lineId}"]`)?.value;
+        if (!decision) {
+          showPageError(new Error(t('purchasing.payment.choose_status')));
+          return;
+        }
+        if (decision === 'paid' && !accountId) {
+          showPageError(new Error(t('purchasing.payment.choose_account')));
+          return;
+        }
+        button.disabled = true;
+        try {
+          await settlePaymentLine(lineId, decision, decision === 'paid' ? accountId : null);
+          await openOrderModal(order.id);
+          if (location.hash === '#payments') await loadPayments();
+        } catch (err) {
+          showPageError(err);
+          button.disabled = false;
+        }
+      });
+
+      document.getElementById('orderProcessingTableWrap')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-ol-split]');
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const lineId = Number(btn.dataset.olSplit.split(':')[1]);
+        const src = (order.lines || []).find((l) => l.id === lineId);
+        const openQty = Math.max(0, Number(src?.quantity || 0) - Number(src?.receivedQty || 0));
+        const patchBody = collectOrderPatchBody();
+        let splitDone = false;
+        const dismissIds = ['entityEditModalCancel', 'entityEditModalClose', 'entityEditModalBackdrop'];
+        const onDismiss = () => {
+          if (splitDone) return;
+          splitDone = true;
+          dismissIds.forEach((id) => document.getElementById(id)?.removeEventListener('click', onDismiss));
+          openOrderModal(order.id);
+        };
+        modal.open({
+          title: t('purchasing.action.split_line'),
+          bodyHtml: `
+            <div class="fos-field">
+              <label>${escapeHtml(t('purchasing.field.split_qty'))}</label>
+              <input type="number" id="orderSplitQty" min="0" step="any" />
+              <p class="fos-field-hint">${escapeHtml(t('purchasing.field.qty_remaining'))}: ${openQty} ${escapeHtml(src?.unitCode || '')}</p>
+            </div>
+          `,
+          saveLabel: t('purchasing.action.split_line'),
+          onSave: async () => {
+            const quantity = Number(document.getElementById('orderSplitQty')?.value);
+            if (!Number.isFinite(quantity) || quantity <= 0) {
+              throw new Error(t('purchasing.validation.split_qty'));
+            }
+            await fetchJson(`/api/purchasing/orders/${order.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(patchBody)
+            });
+            await fetchJson(`/api/purchasing/orders/${order.id}/lines/${lineId}/split`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ quantity })
+            });
+            splitDone = true;
+            dismissIds.forEach((id) => document.getElementById(id)?.removeEventListener('click', onDismiss));
+            await loadAll();
+            await openOrderModal(order.id);
+          }
+        });
+        const splitSave = document.getElementById('entityEditModalSave');
+        if (splitSave) splitSave.hidden = false;
+        dismissIds.forEach((id) => document.getElementById(id)?.addEventListener('click', onDismiss));
+      });
+
+      document.getElementById('orderModalPrint')?.addEventListener('click', () => printOrderForm(order));
+
+      document.getElementById('orderModalAddSupplier')?.addEventListener('click', () => {
+        modal.close();
+        modal.open({
+          title: t('purchasing.action.new_supplier'),
+          bodyHtml: `
+            <p class="fos-help">${escapeHtml(t('purchasing.note.shared_supplier'))}</p>
+            <div class="fos-field"><label>${t('purchasing.field.supplier_name')}</label><input id="newSupplierName" /></div>
+            <p><a href="/companies.html#suppliers">${escapeHtml(t('companies.title'))}</a></p>
+          `,
+          onSave: async () => {
+            const supplierName = document.getElementById('newSupplierName')?.value.trim();
+            await fetchJson('/api/purchasing/suppliers', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ supplierName })
+            });
+            await loadMasters();
+            await openOrderModal(orderId);
+          }
+        });
+        if (saveBtn) saveBtn.hidden = false;
+      });
+
+      function collectOrderPatchBody() {
+        const notes = document.getElementById('orderModalNotes')?.value?.trim() || null;
+        const lines = collectOrderProcessingLines(order);
+        const firstSupplier = lines.find((l) => l.supplierId)?.supplierId || order.supplierId;
+        const body = {
+          supplierId: firstSupplier || null,
+          notes,
+          transactionCurrency: lines[0]?.transactionCurrency || order.transactionCurrency,
+          fxRateToLocal: lines[0]?.fxRateToLocal ?? order.fxRateToLocal,
+          fxRateToReporting: order.fxRateToReporting,
+          lines
+        };
+        const correction = document.getElementById('orderCorrectionReason');
+        if (correction) body.correctionReason = correction.value.trim();
+        return body;
+      }
+
+      document.getElementById('orderModalCorrect')?.addEventListener('click', () => {
+        openOrderModal(order.id, { correcting: true });
+      });
+
+      document.getElementById('orderModalStart')?.addEventListener('click', async () => {
+        await fetchJson(`/api/purchasing/orders/${order.id}/start-processing`, { method: 'POST' });
+        modal.close();
+        await loadAll();
+        await openOrderModal(order.id);
+      });
+
+      document.getElementById('orderModalSave')?.addEventListener('click', async () => {
+        try {
+          const payload = collectOrderPatchBody();
+          if (correctingNow && String(payload.correctionReason || '').trim().length < 3) {
+            throw new Error(t('purchasing.validation.correction_reason'));
+          }
+          await fetchJson(`/api/purchasing/orders/${order.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          modal.close();
+          await loadAll();
+          await openOrderModal(order.id);
+        } catch (err) {
+          showPageError(err);
+        }
+      });
+
+      document.getElementById('orderModalComplete')?.addEventListener('click', async () => {
+        await fetchJson(`/api/purchasing/orders/${order.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(collectOrderPatchBody())
+        });
+        await fetchJson(`/api/purchasing/orders/${order.id}/complete`, { method: 'POST' });
+        modal.close();
+        await loadAll();
+      });
+    }
+
+    function buildRequestPayload() {
+      const projectId = document.getElementById('requestCreateProject')?.value;
+      if (!projectId) throw new Error(t('purchasing.validation.project_required'));
+      const lines = lineEditor.collectLines();
+      if (!lines.length) throw new Error(t('purchasing.validation.lines_required'));
+      return {
+        projectId: Number(projectId),
+        title: document.getElementById('requestCreateTitle')?.value.trim() || null,
+        notes: document.getElementById('requestCreateNotes')?.value.trim() || null,
+        lines
+      };
+    }
+
+    async function saveDraftRequest() {
+      const payload = buildRequestPayload();
+      if (state.draftRequestId) {
+        const data = await fetchJson(`/api/purchasing/requests/${state.draftRequestId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        state.draftRequestId = data.request?.id || state.draftRequestId;
+      } else {
+        const data = await fetchJson('/api/purchasing/requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        state.draftRequestId = data.request?.id;
+      }
+      await loadAll();
+    }
+
+    async function submitDraftRequest() {
+      if (!state.draftRequestId) await saveDraftRequest();
+      else {
+        const payload = buildRequestPayload();
+        await fetchJson(`/api/purchasing/requests/${state.draftRequestId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+      await fetchJson(`/api/purchasing/requests/${state.draftRequestId}/submit`, { method: 'POST' });
+      resetRequestCreateForm();
+      await loadAll();
+    }
+
+    document.getElementById('btnRefresh')?.addEventListener('click', () => loadAll().catch(() => {}));
+    document.getElementById('btnRequestAddLine')?.addEventListener('click', () => lineEditor.addLine());
+    document.getElementById('btnRequestNewProduct')?.addEventListener('click', () => {
+      if (!hasPermission('stock.products.create')) return;
+      lineEditor.syncOpenRows();
+      const line = [...state.draftLines].reverse().find((l) => l.warehouseId) || {};
+      productModal.open({
+        warehouseId: line.warehouseId || '',
+        subcategoryId: line.subcategoryId || ''
+      }, {
+        onSaved: (product) => lineEditor.selectCreatedProduct(product)
+      }).catch((err) => {
+        modal.open({ title: 'Hata', bodyHtml: `<p>${escapeHtml(err.message)}</p>`, onSave: null });
+        const saveBtn = document.getElementById('entityEditModalSave');
+        if (saveBtn) saveBtn.hidden = true;
+      });
+    });
+    document.getElementById('btnRequestSaveDraft')?.addEventListener('click', () => saveDraftRequest().catch((err) => {
+      modal.open({ title: 'Hata', bodyHtml: `<p>${escapeHtml(err.message)}</p>`, onSave: null });
+      document.getElementById('entityEditModalSave').hidden = true;
+    }));
+    document.getElementById('btnRequestSubmit')?.addEventListener('click', () => submitDraftRequest().catch((err) => {
+      modal.open({ title: 'Hata', bodyHtml: `<p>${escapeHtml(err.message)}</p>`, onSave: null });
+      document.getElementById('entityEditModalSave').hidden = true;
+    }));
+
+    document.getElementById('requestsBucketFilter')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-requests-bucket]');
+      if (!btn) return;
+      state.requestsBucket = btn.dataset.requestsBucket;
+      document.querySelectorAll('#requestsBucketFilter [data-requests-bucket]').forEach((el) => {
+        el.classList.toggle('active', el === btn);
+      });
+      loadRequestsList().catch(() => {});
+    });
+
+    applyOrdersAccordion(readOrdersAccordion());
+    document.getElementById('ordersCardStack')?.addEventListener('click', (e) => {
+      const toggle = e.target.closest('[data-orders-toggle]');
+      if (!toggle) return;
+      const card = toggle.closest('[data-orders-card]');
+      const body = card?.querySelector('[data-orders-body]');
+      if (!body) return;
+      const willOpen = body.hidden;
+      body.hidden = !willOpen;
+      toggle.classList.toggle('fos-accordion-open', willOpen);
+      toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      saveOrdersAccordion(toggle.dataset.ordersToggle, willOpen);
+    });
+
+    document.addEventListener('fos:locale-changed', () => {
+      renderHubCards(state.hubCards);
+      renderHubKpis(state.hubCounts);
+      renderRevisionRequests();
+      renderRequestsTable();
+      renderOrdersTables();
+      lineEditor.render();
+    });
+
+    document.addEventListener('click', async (e) => {
+      const imagePreview = e.target.closest('[data-purchasing-preview]');
+      if (imagePreview) {
+        e.preventDefault();
+        e.stopPropagation();
+        const box = document.getElementById('purchasingImageLightbox');
+        const img = document.getElementById('purchasingImageLightboxImg');
+        if (box && img) {
+          img.src = imagePreview.dataset.purchasingPreview;
+          box.hidden = false;
+        }
+        return;
+      }
+      if (e.target.closest('#purchasingImageLightbox')) {
+        const box = document.getElementById('purchasingImageLightbox');
+        const img = document.getElementById('purchasingImageLightboxImg');
+        if (box) box.hidden = true;
+        if (img) img.removeAttribute('src');
+        return;
+      }
+      const revisionEdit = e.target.closest('[data-revision-edit]');
+      const requestView = e.target.closest('[data-request-view]');
+      const requestApprove = e.target.closest('[data-request-approve]');
+      const requestReject = e.target.closest('[data-request-reject]');
+      const requestRevision = e.target.closest('[data-request-revision]');
+      const lineCancel = e.target.closest('[data-line-cancel]');
+      const olCancel = e.target.closest('[data-ol-cancel]');
+      const lineReviseQty = e.target.closest('[data-line-revise-qty]');
+      const orderRow = e.target.closest('[data-order-row]');
+      const orderPrint = e.target.closest('[data-order-print]');
+
+      if (orderRow && !e.target.closest('button')) {
+        const readOnly = !hasPermission('purchasing.orders.process');
+        await openOrderModal(orderRow.dataset.orderRow, { readOnly });
+      }
+      if (orderPrint) {
+        const data = await fetchJson(`/api/purchasing/orders/${orderPrint.dataset.orderPrint}`);
+        printOrderForm(data.order);
+      }
+
+      const requestEditRow = e.target.closest('[data-request-edit]');
+      if (requestEditRow && !e.target.closest('button')) {
+        const data = await fetchJson(`/api/purchasing/requests/${requestEditRow.dataset.requestEdit}`);
+        await loadRequestIntoForm(data.request);
+      }
+      if (revisionEdit) {
+        const data = await fetchJson(`/api/purchasing/requests/${revisionEdit.dataset.revisionEdit}`);
+        await loadRequestIntoForm(data.request);
+      }
+      if (requestView) await openRequestModal(requestView.dataset.requestView);
+      if (requestApprove && hasPermission('purchasing.requests.approve')) {
+        await fetchJson(`/api/purchasing/requests/${requestApprove.dataset.requestApprove}/approve`, { method: 'POST' });
+        await loadAll();
+      }
+      if (requestReject && hasPermission('purchasing.requests.approve')) {
+        openReasonModal({
+          title: t('purchasing.action.reject'),
+          label: t('purchasing.field.rejected_reason'),
+          saveLabel: t('purchasing.action.reject'),
+          saveDanger: true,
+          onSubmit: (reason) => fetchJson(`/api/purchasing/requests/${requestReject.dataset.requestReject}/reject`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+          })
+        });
+      }
+      if (requestRevision && hasPermission('purchasing.requests.approve')) {
+        openReasonModal({
+          title: t('purchasing.action.revision'),
+          label: t('purchasing.field.revision_note'),
+          saveLabel: t('purchasing.action.revision'),
+          onSubmit: (reason) => fetchJson(`/api/purchasing/requests/${requestRevision.dataset.requestRevision}/revision`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+          })
+        });
+      }
+      if (olCancel && hasPermission('purchasing.orders.process')) {
+        const [orderId, lineId] = olCancel.dataset.olCancel.split(':');
+        openReasonModal({
+          title: t('purchasing.action.line_cancel'),
+          label: t('purchasing.field.cancel_reason'),
+          saveLabel: t('purchasing.action.line_cancel'),
+          saveDanger: true,
+          onSubmit: (reason) => fetchJson(`/api/purchasing/orders/${orderId}/lines/${lineId}/cancel`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+          }).then(() => openOrderModal(orderId))
+        });
+      }
+      if (lineCancel && hasPermission('purchasing.requests.approve')) {
+        const [requestId, lineId] = lineCancel.dataset.lineCancel.split(':');
+        openReasonModal({
+          title: t('purchasing.action.line_cancel'),
+          label: t('purchasing.field.cancel_reason'),
+          saveLabel: t('purchasing.action.line_cancel'),
+          saveDanger: true,
+          onSubmit: (reason) => fetchJson(`/api/purchasing/requests/${requestId}/lines/${lineId}/cancel`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reason })
+          }).then(() => openRequestModal(requestId))
+        });
+      }
+      if (lineReviseQty && hasPermission('purchasing.requests.approve')) {
+        const [requestId, lineId] = lineReviseQty.dataset.lineReviseQty.split(':');
+        modal.open({
+          title: t('purchasing.action.qty_revise'),
+          bodyHtml: `
+            <div class="fos-field">
+              <label>${t('purchasing.field.approved_qty')}</label>
+              <input type="number" min="0" step="any" id="lineReviseQtyInput" />
+            </div>
+          `,
+          onSave: async () => {
+            const approvedQty = document.getElementById('lineReviseQtyInput')?.value;
+            await fetchJson(`/api/purchasing/requests/${requestId}/lines/${lineId}/revise-qty`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ approvedQty: Number(approvedQty) })
+            });
+            await loadAll();
+            await openRequestModal(requestId);
+          }
+        });
+        document.getElementById('entityEditModalSave').hidden = false;
+      }
+    });
+
+    applyRequestsBucketFromUrl();
+    handleHash();
+    registerDataRefresh(async () => {
+      await loadAll();
+      if (hasPermission('purchasing.requests.create')) await lineEditor.refreshCatalogs();
+    }, { scopes: ['purchasing', 'stock', 'projects'] });
+    await loadAll();
+    await loadNextRequestCode();
+    await ensureInitialDraftLine();
+  </script>
+  <div class="fos-purchasing-lightbox" id="purchasingImageLightbox" hidden>
+    <img id="purchasingImageLightboxImg" alt="" />
+  </div>
+</body>
+</html>

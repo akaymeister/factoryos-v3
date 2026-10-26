@@ -1,0 +1,181 @@
+{
+  "moduleKey": "hr",
+  "manifestVersion": "0.1.0",
+  "nameI18nKey": "module.hr.name",
+  "icon": "hr",
+  "sortOrder": 40,
+  "defaultActive": true,
+  "defaultVisible": true,
+  "dependencies": [],
+  "permissions": [
+    { "permKey": "module.hr", "name": "İK modülü", "moduleKey": "hr" },
+    { "permKey": "hr.hub.view", "name": "İK hub", "moduleKey": "hr" },
+    { "permKey": "hr.employees.view", "name": "Personel görüntüleme", "moduleKey": "hr" },
+    { "permKey": "hr.salary.view", "name": "Ücret görüntüleme", "moduleKey": "hr" },
+    { "permKey": "hr.salary.manage", "name": "Ücret düzenleme", "moduleKey": "hr" },
+    { "permKey": "hr.employees.manage", "name": "Personel düzenleme", "moduleKey": "hr" },
+    { "permKey": "hr.employees.import", "name": "Excel ile personel yükleme", "moduleKey": "hr" },
+    { "permKey": "hr.departments.view", "name": "Departman görüntüleme", "moduleKey": "hr" },
+    { "permKey": "hr.departments.manage", "name": "Departman düzenleme", "moduleKey": "hr" },
+    { "permKey": "hr.attendance.view", "name": "Puantaj görüntüleme", "moduleKey": "hr" },
+    { "permKey": "hr.attendance.manage", "name": "Puantaj düzenleme", "moduleKey": "hr" },
+    { "permKey": "hr.payroll.view", "name": "Bordro görüntüleme", "moduleKey": "hr" },
+    { "permKey": "hr.payroll.manage", "name": "Bordro düzenleme", "moduleKey": "hr" },
+    { "permKey": "hr.payroll.unlock", "name": "Bordro kilidi açma", "moduleKey": "hr" },
+    { "permKey": "hr.settings.view", "name": "İK ayarları görüntüleme", "moduleKey": "hr" },
+    { "permKey": "hr.settings.manage", "name": "İK ayarları düzenleme", "moduleKey": "hr" },
+    { "permKey": "hr.compensation.view", "name": "Ücret değerlendirme", "moduleKey": "hr" },
+    { "permKey": "hr.compensation.manage", "name": "Zam taslağı hazırlama ve onaya gönderme", "moduleKey": "hr" },
+    { "permKey": "hr.compensation.approve", "name": "Zam onaylama (yönetici)", "moduleKey": "hr" }
+  ],
+  "pages": [
+    {
+      "pageKey": "hr.hub",
+      "path": "hr.html",
+      "nameI18nKey": "page.hr.hub",
+      "icon": "hr",
+      "requiredPermissions": ["hr.hub.view", "module.hr"],
+      "showInNav": true,
+      "sortOrder": 1,
+      "cards": [
+        {
+          "cardKey": "hr.card.personel",
+          "titleI18nKey": "hr.card.personel.title",
+          "descriptionI18nKey": "hr.card.personel.desc",
+          "targetPath": "hr.html#employees",
+          "requiredPermissions": ["hr.employees.view"],
+          "sortOrder": 1
+        },
+        {
+          "cardKey": "hr.card.attendance",
+          "titleI18nKey": "hr.card.attendance.title",
+          "descriptionI18nKey": "hr.card.attendance.desc",
+          "targetPath": "hr.html#attendance",
+          "requiredPermissions": ["hr.attendance.view"],
+          "sortOrder": 2
+        },
+        {
+          "cardKey": "hr.card.payroll",
+          "titleI18nKey": "hr.card.payroll.title",
+          "descriptionI18nKey": "hr.card.payroll.desc",
+          "targetPath": "hr.html#payroll",
+          "requiredPermissions": ["hr.payroll.view"],
+          "sortOrder": 3
+        },
+        {
+          "cardKey": "hr.card.annual",
+          "titleI18nKey": "hr.card.annual.title",
+          "descriptionI18nKey": "hr.card.annual.desc",
+          "targetPath": "hr.html#annual-leave",
+          "requiredPermissions": ["hr.attendance.view"],
+          "sortOrder": 4
+        }
+      ],
+      "actions": [
+        {
+          "actionKey": "hr.action.refresh",
+          "labelI18nKey": "common.refresh",
+          "actionType": "button",
+          "requiredPermissions": ["hr.hub.view"],
+          "sortOrder": 1
+        }
+      ]
+    },
+    {
+      "pageKey": "hr.employees",
+      "path": "hr.html#employees",
+      "nameI18nKey": "page.hr.employees",
+      "icon": "hr",
+      "requiredPermissions": ["hr.employees.view", "module.hr"],
+      "showInNav": false,
+      "sortOrder": 2,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.personel",
+      "path": "hr-personel.html",
+      "nameI18nKey": "page.hr.personel",
+      "icon": "hr",
+      "requiredPermissions": ["hr.employees.view", "module.hr"],
+      "isActive": false,
+      "isVisible": false,
+      "showInNav": false,
+      "sortOrder": 3,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.attendance",
+      "path": "hr.html#attendance",
+      "nameI18nKey": "page.hr.attendance",
+      "requiredPermissions": ["hr.attendance.view", "module.hr"],
+      "showInNav": false,
+      "sortOrder": 4,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.attendance.monthly",
+      "path": "hr.html#attendance-monthly",
+      "nameI18nKey": "page.hr.attendance_monthly",
+      "requiredPermissions": ["hr.attendance.view", "module.hr"],
+      "showInNav": false,
+      "sortOrder": 5,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.annual_leave",
+      "path": "hr.html#annual-leave",
+      "nameI18nKey": "page.hr.annual_leave",
+      "requiredPermissions": ["hr.attendance.view", "module.hr"],
+      "showInNav": false,
+      "sortOrder": 8,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.payroll",
+      "path": "hr.html#payroll",
+      "nameI18nKey": "page.hr.payroll",
+      "requiredPermissions": ["hr.payroll.view", "module.hr"],
+      "showInNav": false,
+      "sortOrder": 6,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.compensation",
+      "path": "hr.html#compensation",
+      "nameI18nKey": "page.hr.compensation",
+      "requiredPermissions": ["hr.compensation.view", "module.hr"],
+      "showInNav": false,
+      "sortOrder": 7,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.departments",
+      "path": "hr.html#departments",
+      "nameI18nKey": "page.hr.departments",
+      "requiredPermissions": ["hr.departments.view", "module.hr"],
+      "isActive": false,
+      "isVisible": false,
+      "showInNav": false,
+      "sortOrder": 11,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "hr.settings",
+      "path": "hr.html#settings",
+      "nameI18nKey": "page.hr.settings",
+      "requiredPermissions": ["hr.settings.view", "module.hr"],
+      "showInNav": false,
+      "sortOrder": 9,
+      "cards": [],
+      "actions": []
+    }
+  ]
+}

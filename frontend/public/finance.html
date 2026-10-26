@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finans</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <style>
+    #financeHub { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    #financeKpis { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 16px; }
+    #panel-hub .fos-hub-card { padding: 10px 12px; }
+    #panel-hub .fos-hub-card-head { margin-bottom: 4px; }
+    #panel-hub .fos-hub-icon { width: 28px; height: 28px; font-size: 13px; }
+    #panel-hub .fos-hub-card h3 { font-size: 13px; }
+    #panel-hub .fos-hub-card p { font-size: 12px; line-height: 1.35; }
+    .finance-kpi-value {
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .finance-kpi-detail {
+      display: block;
+      margin-top: 8px;
+      color: var(--fos-text-secondary);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .finance-form {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px 16px;
+      align-items: end;
+      max-width: 980px;
+    }
+    .finance-form .fos-field { min-width: 0; }
+    .finance-form > p,
+    .finance-form > .fos-form-actions { grid-column: 1 / -1; }
+    #formMoney.finance-form {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+      width: 100%;
+      max-width: none;
+    }
+    .finance-form-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px 16px;
+      align-items: start;
+      width: 100%;
+    }
+    .finance-form-row .fos-field { margin-bottom: 0; }
+    #moneyPreview {
+      margin: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--fos-border);
+      border-radius: var(--fos-radius-sm);
+      background: var(--fos-bg);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      width: 100%;
+    }
+    #deskMove > .fos-card > #moneyNote { margin-bottom: 16px; }
+    #panel-parties .fos-panel-intro { margin-bottom: 16px; }
+    #panel-parties .finance-span,
+    #panel-receivables .finance-span,
+    #formDaily .finance-span { grid-column: 1 / -1; }
+    #dayReportCard { position: relative; z-index: 30; }
+    .fos-day-list { display: flex; flex-direction: column; gap: 18px; }
+    .fos-day-account + .fos-day-account {
+      padding-top: 16px;
+      border-top: 1px solid var(--fos-border);
+    }
+    .fos-day-account.is-dragging { opacity: 0.45; }
+    .fos-day-account-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-bottom: 8px;
+    }
+    .fos-day-drag {
+      flex: 0 0 auto;
+      margin-top: 2px;
+      padding: 4px 6px;
+      border: 1px solid var(--fos-border);
+      border-radius: var(--fos-radius-sm);
+      background: var(--fos-bg);
+      color: var(--fos-text-secondary);
+      cursor: grab;
+      line-height: 0;
+    }
+    .fos-day-drag:active { cursor: grabbing; }
+    #dayReportBody .fos-day-account h3 {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      color: var(--fos-text);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+      letter-spacing: 0;
+      white-space: normal;
+      overflow: visible;
+    }
+    .fos-day-currency {
+      color: var(--fos-text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .fos-day-totals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+    }
+    .fos-day-total {
+      flex: 0 0 auto;
+      width: max-content;
+      max-width: 100%;
+      padding: 3px 8px;
+      border: 1px solid var(--fos-border);
+      border-radius: var(--fos-radius-sm);
+      background: var(--fos-bg);
+    }
+    .fos-day-total span {
+      display: block;
+      margin: 0;
+      color: var(--fos-text-secondary);
+      font-size: 10px;
+      line-height: 1.2;
+    }
+    .fos-day-total strong {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .fos-day-amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .fos-day-report-date { width: 180px; flex: 0 0 auto; margin-bottom: 0; }
+    .fos-day-report-date input { min-width: 0; }
+    #formDaily.finance-form {
+      display: flex;
+      flex-direction: column;
+      max-width: none;
+      grid-template-columns: none;
+    }
+    #deskDaily > .fos-card { position: relative; z-index: 40; }
+    #deskDaily > .fos-card > h3 { margin-bottom: 10px; font-size: 16px; }
+    .fos-daily-toolbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .fos-daily-date { width: 11.5rem; flex: 0 0 auto; margin-bottom: 0; }
+    .fos-daily-date input { min-width: 0; width: 100%; }
+    .fos-daily-suggest {
+      position: fixed;
+      z-index: 80;
+      right: auto;
+      max-height: 240px;
+    }
+    .fos-daily-suggest .fos-suggest-title { display: block; font-weight: 600; }
+    .fos-daily-suggest .fos-suggest-hint {
+      display: block;
+      margin-top: 2px;
+      color: var(--fos-text-secondary);
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .fos-daily-line-table {
+      width: 100%;
+      min-width: 0;
+      table-layout: fixed;
+    }
+    .fos-daily-line-table col.fos-daily-col-cat { width: 13%; }
+    .fos-daily-line-table col.fos-daily-col-name { width: 16%; }
+    .fos-daily-line-table col.fos-daily-col-amount { width: 11%; }
+    .fos-daily-line-table col.fos-daily-col-account { width: 20%; }
+    .fos-daily-line-table col.fos-daily-col-project { width: 18%; }
+    .fos-daily-line-table col.fos-daily-col-payee { width: 16%; }
+    .fos-daily-line-table col.fos-daily-col-act { width: 64px; }
+    .fos-daily-line-table th,
+    .fos-daily-line-table td {
+      padding: 6px;
+      vertical-align: middle;
+    }
+    .fos-daily-line-table th {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--fos-text);
+      white-space: normal;
+      line-height: 1.3;
+    }
+    .fos-daily-line-table input,
+    .fos-daily-line-table select {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 30px;
+      padding: 5px 6px;
+      border: 1px solid var(--fos-border-strong);
+      border-radius: var(--fos-radius-sm);
+      font-family: inherit;
+      font-size: 12px;
+      background: var(--fos-surface);
+      box-sizing: border-box;
+    }
+    .fos-daily-line-table select { padding-right: 20px; }
+    .fos-daily-line-table .fos-daily-actions {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .fos-daily-line-table .fos-purch-actions-wrap { justify-content: flex-end; }
+    #panel-parties .finance-party-roles {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 28px;
+      min-height: 40px;
+      margin: 0 0 8px;
+    }
+    #panel-parties .finance-party-roles .fos-checkbox {
+      margin: 0;
+      font-weight: 500;
+      color: var(--fos-text-primary);
+    }
+    #formPartyLink {
+      margin-top: 4px;
+      margin-bottom: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--fos-border);
+    }
+    #accountsHome > .fos-page-header,
+    #accountsHome > .fos-table-wrap {
+      background: var(--fos-surface);
+      border-left: 1px solid var(--fos-border);
+      border-right: 1px solid var(--fos-border);
+    }
+    #accountsHome > .fos-page-header {
+      margin: 0;
+      padding: 20px 24px 12px;
+      border-top: 1px solid var(--fos-border);
+      border-radius: var(--fos-radius) var(--fos-radius) 0 0;
+    }
+    #accountsHome > .fos-table-wrap {
+      padding: 0 24px 20px;
+      border-bottom: 1px solid var(--fos-border);
+      border-radius: 0 0 var(--fos-radius) var(--fos-radius);
+    }
+    #recentMovementsCard { margin-top: 16px; }
+    #accountRows tr[data-account],
+    #recentMovementRows tr[data-account] { cursor: pointer; }
+    @media (max-width: 1100px) {
+      #financeHub { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .finance-form,
+      .finance-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      #financeHub,
+      #financeKpis,
+      .finance-form,
+      .finance-form-row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+  <div class="fos-app">
+    <aside class="fos-sidebar">
+      <div class="fos-brand">
+        <div class="fos-brand-mark">
+          <div class="fos-brand-icon">FO</div>
+          <div class="fos-brand-text">
+            <strong data-i18n="app.name">FactoryOS V3</strong>
+            <span data-i18n="footer.gate">Gate 1 · Çekirdek iskelet</span>
+          </div>
+        </div>
+      </div>
+      <nav class="fos-nav" id="fosNav"></nav>
+      <div class="fos-sidebar-foot">FactoryOS V3</div>
+    </aside>
+    <div class="fos-main">
+      <header class="fos-topbar">
+        <div class="fos-topbar-start">
+          <button type="button" class="fos-sidebar-toggle" id="fosSidebarToggle" aria-label="Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="fos-breadcrumb"><span data-i18n="module.finance.name">Finans</span></div>
+          <span class="fos-badge-super" id="fosSuperBadge" hidden data-i18n="badge.super_admin">Süper Yönetim</span>
+        </div>
+        <div class="fos-topbar-actions" id="fosTopbarActions">
+          <div class="fos-lang" id="fosLangSwitcher"></div>
+          <div class="fos-shell-control fos-notify-wrap">
+            <button type="button" class="fos-notify-btn" id="fosNotifyBtn" aria-expanded="false" aria-haspopup="true" data-i18n-title="shell.notifications.title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="fos-notify-badge" id="fosNotifyBadge" hidden>0</span>
+            </button>
+            <div class="fos-dropdown fos-notify-panel" id="fosNotifyPanel" hidden role="menu">
+              <div class="fos-dropdown-header" data-i18n="shell.notifications.title">Bildirimler</div>
+              <p class="fos-dropdown-empty" data-i18n="shell.notifications.empty">Şu anda yeni bildirim yok</p>
+            </div>
+          </div>
+          <div class="fos-shell-control fos-user-menu-wrap">
+            <button type="button" class="fos-user-menu-trigger" id="fosUserMenuTrigger" aria-expanded="false" aria-haspopup="true">
+              <span class="fos-avatar" id="fosAvatar">--</span>
+              <span class="fos-user-menu-name" id="fosUserMenuName"></span>
+              <svg class="fos-user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="fos-dropdown fos-user-menu" id="fosUserMenu" hidden role="menu">
+              <button type="button" class="fos-dropdown-item" data-shell-action="profile" data-i18n="shell.user_menu.profile">Profilim</button>
+              <a href="/change-password.html" class="fos-dropdown-item" data-i18n="shell.user_menu.change_password">Şifre değiştir</a>
+              <button type="button" class="fos-dropdown-item" data-shell-action="notifications" data-i18n="shell.user_menu.notifications">Bildirimler</button>
+              <div class="fos-dropdown-divider"></div>
+              <button type="button" class="fos-dropdown-item fos-dropdown-item-danger" data-shell-action="logout" data-i18n="shell.user_menu.logout">Çıkış</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="fos-content">
+        <div class="fos-page-header">
+          <div>
+            <h1 data-i18n="module.finance.name">Finans</h1>
+            <p data-i18n="finance.subtitle">Kasa, banka ve yüklemeli kart bakiyeleri</p>
+          </div>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-i18n="common.refresh">Yenile</button>
+        </div>
+        <p id="financeAlert" class="fos-alert" hidden></p>
+        <div class="fos-tabs fos-tabs-scroll" role="tablist">
+          <button type="button" class="fos-tab active" data-tab="hub" data-perm="finance.hub.view" data-i18n="page.finance.hub">Finans</button>
+          <button type="button" class="fos-tab" data-tab="accounts" data-perm="finance.accounts.manage|finance.balances.view" data-i18n="page.finance.accounts">Hesaplar</button>
+          <button type="button" class="fos-tab" data-tab="money" data-perm="finance.transactions.create|finance.reversal.create|finance.refund.create|finance.lock.manage" data-i18n="page.finance.money">Ödeme İşlemleri</button>
+          <a class="fos-tab" href="/companies.html#customers" data-perm="companies.view|finance.parties.view|finance.parties.manage" data-i18n="page.finance.customers">Müşteriler</a>
+          <a class="fos-tab" href="/companies.html#suppliers" data-perm="companies.view|finance.parties.view|finance.parties.manage" data-i18n="page.finance.suppliers">Tedarikçiler</a>
+          <button type="button" class="fos-tab" data-tab="bills" data-perm="finance.bills.view|finance.bills.manage" data-i18n="page.finance.bills">Borç bilgileri</button>
+          <button type="button" class="fos-tab" data-tab="pay-requests" data-perm="finance.payments.request|finance.payment.approve|finance.payments.record" data-i18n="page.finance.pay_requests">Ödeme talepleri</button>
+          <button type="button" class="fos-tab" data-tab="payables" data-perm="finance.payables.view" data-i18n="page.finance.payables">Tedarikçi ekstresi</button>
+        </div>
+
+        <section class="fos-panel active" id="panel-hub">
+          <p class="fos-help" data-i18n="finance.note.not_pnl">Bu ekran kâr/zarar değildir. Toplam, aynı para birimindeki kasa, banka ve yüklenmiş kart bakiyeleridir.</p>
+          <div class="fos-kpi-grid" id="financeKpis"></div>
+          <div class="fos-hub-grid" id="financeHub"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-accounts">
+          <div id="accountsHome">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 data-i18n="page.finance.accounts">Hesaplar</h2>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnNewAccount" data-perm="finance.accounts.manage" data-i18n="finance.action.new_account">Hesap ekle</button>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="finance.col.code">Kod</th>
+                    <th data-i18n="finance.col.name">Ad</th>
+                    <th data-i18n="finance.col.type">Tür</th>
+                    <th data-i18n="finance.col.currency">Para</th>
+                    <th data-i18n="finance.col.class">Sınıf</th>
+                    <th data-i18n="finance.col.balance">Bakiye</th>
+                    <th data-i18n="finance.col.status">Durum</th>
+                    <th data-i18n="admin.table.actions">İşlemler</th>
+                  </tr>
+                </thead>
+                <tbody id="accountRows"></tbody>
+              </table>
+            </div>
+            <div class="fos-card fos-form-section" id="recentMovementsCard" data-perm="finance.balances.view">
+              <div class="fos-page-header fos-page-header-compact">
+                <h2 data-i18n="finance.movements.recent">Son hareketler</h2>
+              </div>
+              <div class="fos-table-wrap">
+                <table class="fos-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="finance.field.account">Hesap</th>
+                      <th data-i18n="finance.col.document">Belge</th>
+                      <th data-i18n="finance.col.type">Tür</th>
+                      <th data-i18n="finance.col.document_date">Belge tarihi</th>
+                      <th data-i18n="finance.col.occurred">Gerçekleşme</th>
+                      <th data-i18n="finance.col.posting">Kayıt tarihi</th>
+                      <th data-i18n="finance.col.direction">Yön</th>
+                      <th data-i18n="finance.col.amount">Tutar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recentMovementRows"></tbody>
+                </table>
+              </div>
+              <div class="fos-pagination" id="recentMovementPager"></div>
+            </div>
+          </div>
+          <div id="accountDetail" hidden>
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 id="accountDetailTitle"></h2>
+                <p class="fos-text-muted" id="accountDetailMeta"></p>
+              </div>
+              <button type="button" class="fos-btn fos-btn-secondary" id="accountBack" data-i18n="finance.account.back">Hesaplara dön</button>
+            </div>
+            <div class="fos-card fos-form-section">
+              <h3 data-i18n="finance.account.movements">Hesap hareketleri</h3>
+              <div class="fos-table-wrap">
+                <table class="fos-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="finance.col.document">Belge</th>
+                      <th data-i18n="finance.col.type">Tür</th>
+                      <th data-i18n="finance.col.document_date">Belge tarihi</th>
+                      <th data-i18n="finance.col.occurred">Gerçekleşme</th>
+                      <th data-i18n="finance.col.posting">Kayıt tarihi</th>
+                      <th data-i18n="finance.col.direction">Yön</th>
+                      <th data-i18n="finance.col.amount">Tutar</th>
+                    </tr>
+                  </thead>
+                  <tbody id="accountMovementRows"></tbody>
+                </table>
+              </div>
+              <div class="fos-pagination" id="accountMovementPager"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-opening">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="finance.tab.opening">Açılış</h3>
+            <p data-i18n="finance.note.opening">Sayılan bakiye, kesim tarihinde hesaba yazılır. Kart açılışı bankayı azaltmaz. Geçmiş yükleme yeniden oynatılmaz.</p>
+            <form id="formOpening" class="fos-form-stack"></form>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-money">
+          <div class="fos-tabs fos-desk-tabs" role="tablist">
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="move" data-perm="finance.transactions.create" data-i18n="finance.desk.move">Giriş ve virman</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="fx" data-perm="finance.transactions.create" data-i18n="finance.desk.fx">Kur çevirme</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="daily" data-perm="finance.transactions.create" data-i18n="finance.desk.daily">Günlük harcamalar</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="advance" data-perm="finance.transactions.create" data-i18n="finance.desk.advance">Personel avans</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="reversal" data-perm="finance.reversal.create" data-i18n="finance.desk.cancel">İptal iade</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="load" data-perm="finance.transactions.create" data-i18n="finance.tab.card_load">Karta yükleme</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="spend" data-perm="finance.transactions.create" data-i18n="finance.spend.title">Kart harcaması</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="refund" data-perm="finance.refund.create" data-i18n="finance.refund.title">Harcamaya bağlı iade</button>
+            <button type="button" class="fos-tab fos-desk-tab" data-desk="lock" data-perm="finance.lock.manage" data-i18n="page.finance.lock">Kayıt kilidi</button>
+          </div>
+          <div id="deskMove">
+            <div class="fos-card fos-form-section">
+              <p id="moneyNote" class="fos-help"></p>
+              <form id="formMoney" class="fos-form-stack"></form>
+            </div>
+          </div>
+          <div id="deskFx" hidden>
+            <div class="fos-card fos-form-section">
+              <p class="fos-help" data-i18n="finance.desk.note.fx">Banka veya kasadan çıkan tutar ile diğer kasaya giren net tutar ayrı para birimindedir. Komisyon yüzde olarak hedef taraftan düşülür ve kasaya girmez.</p>
+              <form id="formFx" class="fos-form-stack"></form>
+            </div>
+          </div>
+          <div id="deskDaily" hidden>
+            <div class="fos-card fos-form-section">
+              <h3 data-i18n="finance.expense.add">Harcama ekle</h3>
+              <p class="fos-help" data-i18n="finance.desk.note.daily">Tür seçilip satır eklenir. Satırlar kaydet denince kasadan çıkar. Kayıt tarihi bugündür.</p>
+              <form id="formDaily" class="fos-form-stack"></form>
+            </div>
+            <div class="fos-card fos-form-section" id="dayReportCard">
+              <div class="fos-company-list-bar">
+                <div class="fos-field fos-day-report-date">
+                  <label for="dayReportDate" data-i18n="finance.day.date">Gün</label>
+                  <input id="dayReportDate" type="date">
+                </div>
+                <div class="fos-page-header-actions">
+                  <button type="button" class="fos-btn fos-btn-secondary" id="btnDayReport" data-i18n="finance.day.show">Raporu göster</button>
+                  <button type="button" class="fos-btn fos-btn-primary" id="btnDayClose" data-perm="finance.day_close.manage" data-i18n="finance.day.close">Günü kapat</button>
+                </div>
+              </div>
+              <p id="dayReportStatus" class="fos-help"></p>
+              <div id="dayReportBody"></div>
+            </div>
+          </div>
+          <div id="deskAdvance" hidden>
+            <div class="fos-card fos-form-section">
+              <p class="fos-help" data-i18n="finance.desk.note.advance">Avans, seçilen personel için kasa veya banka hesabından çıkar. Gider yazılmaz. Bordro mahsubu bu ekranda yapılmaz.</p>
+              <form id="formAdvance" class="fos-form-stack"></form>
+            </div>
+            <div class="fos-card fos-form-section">
+              <h3 data-i18n="finance.advance.list">Verilen avanslar</h3>
+              <div class="fos-table-wrap">
+                <table class="fos-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="finance.col.document">Belge</th>
+                      <th data-i18n="finance.advance.employee">Personel</th>
+                      <th data-i18n="finance.field.occurred">Gerçekleşme</th>
+                      <th data-i18n="finance.field.account">Hesap</th>
+                      <th data-i18n="finance.col.amount">Tutar</th>
+                      <th data-i18n="finance.advance.deducted">Kesilen</th>
+                      <th data-i18n="finance.advance.remaining">Kalan</th>
+                      <th data-i18n="finance.advance.periods">Dönem</th>
+                      <th data-i18n="finance.col.status">Durum</th>
+                    </tr>
+                  </thead>
+                  <tbody id="advanceRows"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div id="deskReversal" hidden>
+            <div class="fos-card fos-form-section">
+              <p class="fos-help" data-i18n="finance.note.reversal">Seçilen günün belgesi tam tutarla geri alınır. Kısmi iptal yoktur. Açıklama zorunludur.</p>
+              <form id="formReversal" class="fos-form-stack"></form>
+            </div>
+          </div>
+          <div id="deskSpend" hidden>
+            <div class="fos-card fos-form-section" data-perm="finance.transactions.create">
+              <h3 data-i18n="finance.spend.title">Kart harcaması</h3>
+              <p data-i18n="finance.note.spend">Yalnız kart azalır. Bankadan ikinci çıkış ve otomatik yükleme yoktur.</p>
+              <form id="formSpend" class="fos-form-stack"></form>
+            </div>
+          </div>
+          <div id="deskRefund" hidden>
+            <div class="fos-card fos-form-section" data-perm="finance.refund.create">
+              <h3 data-i18n="finance.refund.title">Harcamaya bağlı iade</h3>
+              <p data-i18n="finance.note.refund">Kart artar, banka değişmez. Toplam iade kaynak harcamayı aşamaz.</p>
+              <form id="formRefund" class="fos-form-stack"></form>
+            </div>
+          </div>
+          <div id="deskLock" hidden>
+            <div class="fos-card fos-form-section">
+              <h3 data-i18n="finance.tab.lock">Kayıt tarihi kilidi</h3>
+              <p data-i18n="finance.note.lock">Kilit, belge tarihine değil kayıt tarihine bakar. Kilit günü ve daha eskiler reddedilir. Kilit bu pakette geri alınamaz.</p>
+              <p id="lockCurrent"></p>
+              <form id="formLock" class="fos-form-stack"></form>
+              <div class="fos-table-wrap">
+                <table class="fos-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="finance.col.when">Zaman</th>
+                      <th data-i18n="finance.col.previous">Önceki</th>
+                      <th data-i18n="finance.col.next">Yeni</th>
+                      <th data-i18n="finance.col.reason">Gerekçe</th>
+                      <th data-i18n="finance.col.user">Kullanıcı</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lockRows"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+        <section class="fos-panel" id="panel-bills">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="finance.tab.bills">Borç bilgileri</h3>
+            <p data-i18n="finance.note.bills">Tedarikçilere olan güncel kalan borçlar. Ödenmiş satır burada durmaz.</p>
+            <div class="fos-table-wrap"><table class="fos-table"><thead><tr>
+              <th data-i18n="finance.col.party">Tedarikçi</th>
+              <th data-i18n="finance.col.slip">Fiş</th>
+              <th data-i18n="finance.col.amount">Tutar</th>
+              <th data-i18n="finance.col.paid">Ödenen</th>
+              <th data-i18n="finance.col.open">Kalan</th>
+            </tr></thead><tbody id="billRows"></tbody></table></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-pay-requests">
+          <div class="fos-card fos-form-section">
+            <div class="fos-section-header">
+              <h3 data-i18n="finance.tab.pay_requests">Ödeme talepleri</h3>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnNewPayRequest" data-i18n="finance.action.new_pay_request">Yeni ödeme talep et</button>
+            </div>
+            <p data-i18n="finance.note.pay_requests">İK maaş talebi ve muhasebenin açtığı ödeme burada görünür. Satınalma ödemesi, tamamlanan fişin satırında yazılır.</p>
+            <p class="fos-field-hint" data-i18n="finance.approval.amount_rule">Onay tutarı yalnız son adımda kesinleşir. Ara adım talebi ödenebilir yapmaz.</p>
+            <form id="formPayRequest" class="fos-form-stack finance-form"></form>
+            <form id="formSupplierPayment" class="fos-form-stack finance-form"></form>
+            <form id="formHistoricalLink" class="fos-form-stack finance-form"></form>
+            <div class="fos-field"><label data-i18n="finance.col.reason">Gerekçe</label><input id="rejectReason"></div>
+            <div class="fos-table-wrap"><table class="fos-table"><thead><tr>
+              <th data-i18n="finance.col.source">Kaynak</th>
+              <th data-i18n="finance.col.document">Belge</th>
+              <th data-i18n="finance.col.party">Konu</th>
+              <th data-i18n="finance.col.amount">Tutar</th>
+              <th data-i18n="finance.col.status">Durum</th>
+              <th></th>
+            </tr></thead><tbody id="requestRows"></tbody></table></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-receivables">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="finance.tab.receivables">Müşteri alacakları</h3>
+            <p class="fos-panel-intro" data-i18n="finance.note.receivables">Kesinleşmiş alacak, sözleşme bedelinden ayrıdır. Taslak kasa girişi yazmaz. Genel para girişi ve transfer alacağı azaltmaz.</p>
+            <p id="receivableSetup" class="fos-alert" hidden></p>
+            <form id="formReceivable" class="finance-form"></form>
+            <form id="formCollection" class="finance-form"></form>
+            <form id="formCollectionLink" class="finance-form"></form>
+            <div class="fos-table-wrap"><table class="fos-table"><thead><tr>
+              <th data-i18n="finance.col.document">Belge</th>
+              <th data-i18n="finance.field.project">Proje</th>
+              <th data-i18n="finance.col.party">Müşteri</th>
+              <th data-i18n="finance.col.amount">Alacak</th>
+              <th data-i18n="finance.col.paid">Tahsil</th>
+              <th data-i18n="finance.col.open">Kalan</th>
+              <th data-i18n="finance.col.status">Durum</th>
+              <th></th>
+            </tr></thead><tbody id="receivableRows"></tbody></table></div>
+            <div class="fos-table-wrap"><table class="fos-table"><thead><tr>
+              <th data-i18n="finance.col.document">Tahsilat</th>
+              <th data-i18n="finance.col.party">Müşteri</th>
+              <th data-i18n="finance.field.account">Hesap</th>
+              <th data-i18n="finance.col.amount">Tutar</th>
+              <th data-i18n="finance.field.project">Proje dağılımı</th>
+            </tr></thead><tbody id="collectionRows"></tbody></table></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-payables">
+          <div class="fos-card fos-form-section">
+            <h3 data-i18n="finance.tab.payables">Tedarikçi ekstresi</h3>
+            <p data-i18n="finance.note.payables">Bu görünüm dönem kârı veya yasal bilanço değildir. Tutarlar para birimi bazındadır ve kasa bakiyesine eklenmez.</p>
+            <form id="formStatement" class="fos-form-stack finance-form"></form>
+            <div id="statementBody"></div>
+            <div class="fos-table-wrap"><table class="fos-table"><thead><tr>
+              <th data-i18n="finance.col.document">Belge</th>
+              <th data-i18n="finance.col.party">Cari</th>
+              <th data-i18n="finance.col.open">Kalan</th>
+              <th data-i18n="finance.col.due">Vade</th>
+              <th data-i18n="finance.col.status">Durum</th>
+            </tr></thead><tbody id="openItemRows"></tbody></table></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div class="fos-locale-toast" id="fosLocaleToast" hidden role="status"></div>
+  <div class="fos-modal-backdrop" id="entityEditModalBackdrop" hidden></div>
+  <div class="fos-modal" id="entityEditModal" hidden role="dialog" aria-labelledby="entityEditModalTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="entityEditModalTitle"></h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="entityEditModalClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="entityEditModalError" class="fos-alert fos-alert-error" hidden></p>
+      <div id="entityEditModalBody"></div>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="entityEditModalCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="entityEditModalSave" data-i18n="common.save">Kaydet</button>
+    </div>
+  </div>
+  <div class="fos-modal-overlay" id="fosProfileOverlay" hidden>
+    <div class="fos-modal fos-profile-placeholder" role="dialog" aria-labelledby="fosProfileTitle">
+      <h2 id="fosProfileTitle" data-i18n="shell.profile.placeholder_title">Profil</h2>
+      <p data-i18n="shell.profile.placeholder_body">Profil düzenleme yakında eklenecek.</p>
+      <button type="button" class="fos-btn fos-btn-secondary" id="fosProfileClose" data-i18n="common.close">Kapat</button>
+    </div>
+  </div>
+  <script type="module">
+    import { initI18n, t, applyTranslations } from '/packages/ui/js/i18n.js';
+    import { initAppShell, syncNavActiveFromLocation } from '/packages/ui/js/app-shell.js';
+    import { applyPermissionGate, hasPermission } from '/packages/ui/js/permission-gate.js';
+    import { formatMoney, parseMoneyInput } from '/packages/ui/js/money.js';
+    import { createEntityModalController } from '/packages/ui/js/entity-modal.js';
+    import { mountPayables } from '/js/finance-payables.js';
+    import { mountReceivables } from '/js/finance-receivables.js';
+
+    const TABS = ['hub', 'accounts', 'money', 'bills', 'pay-requests', 'payables'];
+    if ((location.hash || '').replace(/^#/, '') === 'parties') {
+      location.replace('/companies.html#customers');
+      await new Promise(() => {});
+    }
+    const DESK_HASH = { money: 'move', cash: 'move', transfer: 'move', 'card-load': 'load', fx: 'fx', daily: 'daily', advance: 'advance', reversal: 'reversal', 'card-spend': 'spend', refund: 'refund', lock: 'lock' };
+    let expenseProjects = [];
+    let expenseCatalog = { categories: [], people: [], recent: [] };
+    let employeeAdvances = [];
+    let cancelDocuments = [];
+    let dailyDraft = [];
+    let dailySeq = 1;
+    let moneyKind = 'in';
+    let collectionCustomers = [];
+    let collectionProjects = [];
+    let collectionContracts = [];
+    const attempts = new Map();
+    let accounts = [];
+    let recentPage = 1;
+    let accountPage = 1;
+    let documents = [];
+    let meta = { currencies: [], users: [], lockedThroughDate: null };
+    const modal = createEntityModalController();
+    let refreshPayables = async () => {};
+    let refreshReceivables = async () => {};
+
+    function esc(value) {
+      return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function today() {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function money(amount, code) {
+      try { return formatMoney(amount, code); } catch { return '—'; }
+    }
+
+    function typeLabel(type) {
+      return t(`finance.type.${type}`);
+    }
+
+    function docLabel(type) {
+      return t(`finance.doc.${type}`);
+    }
+
+    function showAlert(kind, text) {
+      const el = document.getElementById('financeAlert');
+      el.hidden = !text;
+      el.className = kind === 'error' ? 'fos-alert fos-alert-error' : (kind === 'ok' ? 'fos-alert fos-alert-success' : 'fos-alert');
+      el.textContent = text || '';
+    }
+
+    function errorText(data) {
+      const key = `finance.error.${data?.error || ''}`;
+      const label = t(key);
+      return label && label !== key ? label : (data?.message || t('finance.error.generic'));
+    }
+
+    async function api(method, path, body, idempotencyKey) {
+      const headers = { Accept: 'application/json' };
+      if (body != null) headers['Content-Type'] = 'application/json';
+      if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
+      const res = await fetch(path, {
+        method,
+        headers,
+        credentials: 'include',
+        body: body != null ? JSON.stringify(body) : undefined
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(errorText(data));
+        err.code = data.error;
+        throw err;
+      }
+      return data;
+    }
+
+    function keyFor(scope, payload) {
+      const raw = JSON.stringify(payload);
+      const prev = attempts.get(scope);
+      if (!prev || prev.raw !== raw) attempts.set(scope, { raw, key: crypto.randomUUID() });
+      return attempts.get(scope).key;
+    }
+
+    function clearKey(scope) {
+      attempts.delete(scope);
+    }
+
+    function hashView() {
+      const hash = (location.hash || '').replace(/^#/, '');
+      const account = /^account-(\d+)$/.exec(hash);
+      if (account) return { tab: 'accounts', accountId: Number(account[1]), hash };
+      if (hash === 'movements') return { tab: 'accounts', accountId: null, hash, desk: null };
+      if (Object.prototype.hasOwnProperty.call(DESK_HASH, hash)) {
+        return { tab: 'money', accountId: null, hash, desk: DESK_HASH[hash] };
+      }
+      return { tab: hash, accountId: null, hash, desk: null };
+    }
+
+    function kindForHash(hash) {
+      if (hash === 'transfer') return 'transfer';
+      if (hash === 'card-load') return 'load';
+      return 'in';
+    }
+
+    function dateText(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+      return match ? `${match[3]}.${match[2]}.${match[1]}` : '—';
+    }
+
+    function hashForDesk(desk, requested) {
+      if (desk === 'fx') return 'fx';
+      if (desk === 'daily') return 'daily';
+      if (desk === 'advance') return 'advance';
+      if (desk === 'reversal') return 'reversal';
+      if (desk === 'load') return 'card-load';
+      if (desk === 'spend') return 'card-spend';
+      if (desk === 'refund') return 'refund';
+      if (desk === 'lock') return 'lock';
+      if (requested === 'transfer') return 'transfer';
+      return 'money';
+    }
+
+    function visibleTab(tab) {
+      const button = document.querySelector(`.fos-tab[data-tab="${tab}"]`);
+      if (button && !button.hidden) return tab;
+      return [...document.querySelectorAll('.fos-tab:not(.fos-desk-tab)')].find((el) => !el.hidden)?.dataset.tab || 'hub';
+    }
+
+    function markTab(tab) {
+      document.querySelectorAll('.fos-tab:not(.fos-desk-tab)').forEach((el) => {
+        el.classList.toggle('active', !el.hidden && el.dataset.tab === tab);
+      });
+      document.querySelectorAll('.fos-panel').forEach((el) => {
+        el.classList.toggle('active', el.id === `panel-${tab}`);
+      });
+      syncNavActiveFromLocation();
+    }
+
+    function showAccountHome() {
+      document.getElementById('accountsHome').hidden = false;
+      document.getElementById('accountDetail').hidden = true;
+    }
+
+    function activateTab(tab) {
+      const requested = String(tab || '');
+      if (requested === 'parties' || (location.hash || '').replace(/^#/, '') === 'parties') {
+        location.replace('/companies.html#customers');
+        return;
+      }
+      if (requested === 'opening') {
+        if (!hasPermission('finance.opening.create')) {
+          markTab('accounts');
+          showAccountHome();
+          if ((location.hash || '') !== '#accounts') history.replaceState(null, '', '#accounts');
+          return;
+        }
+        markTab('opening');
+        document.querySelector('.fos-tab[data-tab="accounts"]')?.classList.add('active');
+        if ((location.hash || '') !== '#opening') history.replaceState(null, '', '#opening');
+        return;
+      }
+      const isDesk = Object.prototype.hasOwnProperty.call(DESK_HASH, requested);
+      const resolved = visibleTab(isDesk ? 'money' : requested);
+      markTab(resolved);
+      if (resolved === 'accounts') showAccountHome();
+      let nextHash = resolved === 'hub' ? '' : `#${resolved}`;
+      if (resolved === 'money') {
+        const desk = visibleDesk(DESK_HASH[requested] || 'move');
+        applyDesk(desk);
+        nextHash = `#${hashForDesk(desk, requested)}`;
+      }
+      if ((location.hash || '') !== nextHash) {
+        history.replaceState(null, '', nextHash || location.pathname);
+      }
+    }
+
+    function datesHtml(prefix) {
+      const day = today();
+      return `
+        <div class="fos-field"><label for="${prefix}DocumentDate">${esc(t('finance.field.document_date'))}</label><input id="${prefix}DocumentDate" type="date" value="${day}" required></div>
+        <div class="fos-field"><label for="${prefix}OccurredOn">${esc(t('finance.field.occurred'))}</label><input id="${prefix}OccurredOn" type="date" value="${day}" required></div>
+        <div class="fos-field"><label for="${prefix}PostingDate">${esc(t('finance.field.posting'))}</label><input id="${prefix}PostingDate" type="date" value="${day}" required></div>`;
+    }
+
+    function readDates(prefix) {
+      return {
+        documentDate: document.getElementById(`${prefix}DocumentDate`).value,
+        occurredOn: document.getElementById(`${prefix}OccurredOn`).value,
+        postingDate: document.getElementById(`${prefix}PostingDate`).value
+      };
+    }
+
+    function accountOptionLabel(item) {
+      const kind = t(item.accountType === 'bank' ? 'finance.type.bank' : (item.accountType === 'prepaid_card' ? 'finance.type.prepaid_card' : 'finance.type.cash'));
+      return `${kind}: ${item.code} — ${item.name} (${item.currencyCode})`;
+    }
+
+    function options(list, selected) {
+      return list.map((item) => `<option value="${item.id}"${Number(selected) === Number(item.id) ? ' selected' : ''}>${esc(accountOptionLabel(item))}</option>`).join('');
+    }
+
+    function renderAccountSelect(id, filter, selected) {
+      const rows = accounts.filter((row) => row.isActive && filter(row));
+      return `<select id="${id}" required><option value="">${esc(t('finance.field.choose'))}</option>${options(rows, selected)}</select>`;
+    }
+
+    async function loadMeta() {
+      try { meta = await api('GET', '/api/finance/meta'); } catch { meta = { currencies: [], users: [], lockedThroughDate: null }; }
+    }
+
+    async function loadDocuments() {
+      if (!hasPermission('finance.balances.view') && !hasPermission('finance.refund.create') && !hasPermission('finance.reversal.create')) {
+        documents = [];
+        return;
+      }
+      try {
+        documents = (await api('GET', '/api/finance/documents')).documents || [];
+      } catch {
+        documents = [];
+      }
+    }
+
+    async function loadAccounts() {
+      if (!hasPermission('finance.balances.view') && !hasPermission('finance.accounts.manage')) {
+        accounts = [];
+        return;
+      }
+      const data = await api('GET', '/api/finance/accounts');
+      accounts = data.accounts || [];
+    }
+
+    function renderHub(cards, groups) {
+      const hub = document.getElementById('financeHub');
+      hub.innerHTML = (cards || []).map((card) => `
+        <a class="fos-card fos-hub-card" href="/${esc(card.targetPath)}">
+          <div class="fos-hub-card-head">
+            <div class="fos-hub-icon">◆</div>
+            <h3>${esc(t(card.titleI18nKey))}</h3>
+          </div>
+          <p>${esc(t(card.descriptionI18nKey))}</p>
+        </a>`).join('');
+      const kpi = document.getElementById('financeKpis');
+      if (!hasPermission('finance.balances.view')) {
+        kpi.innerHTML = '';
+        return;
+      }
+      kpi.innerHTML = (groups || []).map((group) => `
+        <article class="fos-card fos-kpi">
+          <div class="fos-kpi-label">${esc(t('finance.total'))} ${esc(group.currencyCode)}</div>
+          <div class="fos-kpi-value finance-kpi-value">${esc(money(group.total, group.currencyCode))}</div>
+          <small class="finance-kpi-detail">${esc(t('finance.type.cash'))} ${esc(money(group.cash, group.currencyCode))} · ${esc(t('finance.type.bank'))} ${esc(money(group.bank, group.currencyCode))} · ${esc(t('finance.type.prepaid_card'))} ${esc(money(group.cards, group.currencyCode))}</small>
+        </article>`).join('');
+    }
+
+    function renderAccounts() {
+      document.getElementById('accountRows').innerHTML = accounts.map((row) => `
+        <tr data-account="${row.id}">
+          <td>${esc(row.code)}</td>
+          <td>${esc(row.name)}${row.cardLastFour ? ` ···· ${esc(row.cardLastFour)}` : ''}</td>
+          <td>${esc(typeLabel(row.accountType))}</td>
+          <td>${esc(row.currencyCode)}</td>
+          <td>${esc(row.classification ? t('finance.class.' + row.classification) : '—')}</td>
+          <td>${esc(money(row.balance, row.currencyCode))}</td>
+          <td>${esc(row.isActive ? t('finance.status.active') : t('finance.status.inactive'))}</td>
+          <td>
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-edit="${row.id}" data-perm="finance.accounts.manage">${esc(t('common.edit'))}</button>
+          </td>
+        </tr>`).join('') || `<tr><td colspan="8">${esc(t('finance.empty'))}</td></tr>`;
+      applyPermissionGate();
+    }
+
+    function movementCells(row, withAccount) {
+      const accountCell = withAccount
+        ? `<td>${esc(row.accountCode)} — ${esc(row.accountName)}</td>`
+        : '';
+      return `${accountCell}
+        <td>${esc(row.documentNo)}</td>
+        <td>${esc(docLabel(row.docType))}</td>
+        <td>${esc(row.documentDate)}</td>
+        <td>${esc(row.occurredOn)}</td>
+        <td>${esc(row.postingDate)}</td>
+        <td>${esc(t('finance.direction.' + row.direction))}</td>
+        <td>${esc(money(row.amount, row.currencyCode))}</td>`;
+    }
+
+    function pagerHtml(page, pages) {
+      if (pages <= 1) return '';
+      return `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>${esc(t('finance.pager.prev'))}</button>
+        <span class="fos-pagination-meta">${page} / ${pages}</span>
+        <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-page="${page + 1}" ${page >= pages ? 'disabled' : ''}>${esc(t('finance.pager.next'))}</button>`;
+    }
+
+    async function renderRecentMovements(page = recentPage) {
+      const body = document.getElementById('recentMovementRows');
+      const pager = document.getElementById('recentMovementPager');
+      if (!hasPermission('finance.balances.view')) {
+        body.innerHTML = '';
+        pager.innerHTML = '';
+        return;
+      }
+      const data = await api('GET', `/api/finance/movements?page=${page}`);
+      recentPage = data.page || 1;
+      const pages = Math.max(1, Math.ceil((data.total || 0) / (data.pageSize || 20)));
+      body.innerHTML = (data.movements || []).map((row) => `
+        <tr data-account="${row.accountId}">${movementCells(row, true)}</tr>`).join('')
+        || `<tr><td colspan="8">${esc(t('finance.empty'))}</td></tr>`;
+      pager.innerHTML = pagerHtml(recentPage, pages);
+    }
+
+    async function showAccountDetail(id, page = accountPage) {
+      const account = accountById(id);
+      markTab('accounts');
+      document.getElementById('accountsHome').hidden = true;
+      document.getElementById('accountDetail').hidden = false;
+      if ((location.hash || '') !== `#account-${id}`) {
+        history.replaceState(null, '', `#account-${id}`);
+      }
+      if (!account) {
+        document.getElementById('accountDetailTitle').textContent = t('finance.empty');
+        document.getElementById('accountDetailMeta').textContent = '';
+        document.getElementById('accountMovementRows').innerHTML = `<tr><td colspan="7">${esc(t('finance.empty'))}</td></tr>`;
+        document.getElementById('accountMovementPager').innerHTML = '';
+        return;
+      }
+      document.getElementById('accountDetailTitle').textContent = `${account.code} — ${account.name}`;
+      document.getElementById('accountDetailMeta').textContent = `${typeLabel(account.accountType)} · ${money(account.balance, account.currencyCode)}`;
+      if (!hasPermission('finance.balances.view')) {
+        document.getElementById('accountMovementRows').innerHTML = '';
+        document.getElementById('accountMovementPager').innerHTML = '';
+        return;
+      }
+      const data = await api('GET', `/api/finance/accounts/${id}/movements?page=${page}`);
+      accountPage = data.page || 1;
+      const pages = Math.max(1, Math.ceil((data.total || 0) / (data.pageSize || 20)));
+      document.getElementById('accountMovementRows').innerHTML = (data.movements || []).map((row) => `
+        <tr>${movementCells(row, false)}</tr>`).join('')
+        || `<tr><td colspan="7">${esc(t('finance.empty'))}</td></tr>`;
+      document.getElementById('accountMovementPager').innerHTML = pagerHtml(accountPage, pages);
+      applyTranslations();
+    }
+
+    function visibleDesk(desk) {
+      const button = document.querySelector(`.fos-desk-tab[data-desk="${desk}"]`);
+      if (button && !button.hidden) return desk;
+      const first = [...document.querySelectorAll('.fos-desk-tab')].find((el) => !el.hidden);
+      return first?.dataset.desk || 'move';
+    }
+
+    function applyDesk(desk) {
+      const move = document.getElementById('deskMove');
+      const fx = document.getElementById('deskFx');
+      const daily = document.getElementById('deskDaily');
+      const advance = document.getElementById('deskAdvance');
+      const reversal = document.getElementById('deskReversal');
+      const spend = document.getElementById('deskSpend');
+      const refund = document.getElementById('deskRefund');
+      const lock = document.getElementById('deskLock');
+      if (!move || !fx || !daily || !advance || !reversal || !spend || !refund || !lock) return;
+      move.hidden = desk !== 'move' && desk !== 'load';
+      fx.hidden = desk !== 'fx';
+      daily.hidden = desk !== 'daily';
+      advance.hidden = desk !== 'advance';
+      reversal.hidden = desk !== 'reversal';
+      spend.hidden = desk !== 'spend';
+      refund.hidden = desk !== 'refund';
+      lock.hidden = desk !== 'lock';
+      document.querySelectorAll('.fos-desk-tab').forEach((button) => {
+        button.classList.toggle('active', button.dataset.desk === desk);
+      });
+      const kindField = document.getElementById('moneyKind')?.closest('.fos-field');
+      if (kindField) kindField.hidden = desk === 'load';
+      if (desk === 'load') applyMoneyKind('load');
+      if (desk === 'move') {
+        const hash = (location.hash || '').replace(/^#/, '');
+        applyMoneyKind(hash === 'transfer' ? 'transfer' : 'in');
+      }
+      const dayInput = document.getElementById('dayReportDate');
+      if (dayInput && !dayInput.value) dayInput.value = today();
+      if (desk === 'daily') loadDayReport(false);
+    }
+
+    function refillFxAccounts(changed) {
+      const source = document.getElementById('fxSource');
+      const target = document.getElementById('fxTarget');
+      if (!source || !target) return;
+      let sourceId = source.value;
+      let targetId = target.value;
+      const pickedSource = accountById(sourceId);
+      const pickedTarget = accountById(targetId);
+      if (pickedSource && pickedTarget && (pickedSource.currencyCode === pickedTarget.currencyCode || sourceId === targetId)) {
+        if (changed === 'source') targetId = '';
+        else sourceId = '';
+      }
+      const sourceRows = accounts.filter(cashBankAccount);
+      const currentSource = accountById(sourceId);
+      const targetRows = accounts.filter((row) => cashBankAccount(row)
+        && (!currentSource || (row.currencyCode !== currentSource.currencyCode && Number(row.id) !== Number(currentSource.id))));
+      writeAccountOptions(source, sourceRows, sourceId);
+      writeAccountOptions(target, targetRows, targetId);
+    }
+
+    function syncFxMode() {
+      const rateMode = document.getElementById('fxMode')?.value === 'rate';
+      const netWrap = document.getElementById('fxNetWrap');
+      const rateWrap = document.getElementById('fxRateWrap');
+      const basisWrap = document.getElementById('fxBasisWrap');
+      if (netWrap) netWrap.hidden = rateMode;
+      if (rateWrap) rateWrap.hidden = !rateMode;
+      if (basisWrap) basisWrap.hidden = !rateMode;
+      const net = document.getElementById('fxNet');
+      const rate = document.getElementById('fxRate');
+      if (net) net.required = !rateMode;
+      if (rate) rate.required = rateMode;
+    }
+
+    async function refreshFxPreview() {
+      const hint = document.getElementById('fxPreview');
+      if (!hint) return;
+      const target = accountById(document.getElementById('fxTarget')?.value);
+      const mode = document.getElementById('fxMode')?.value;
+      const body = {
+        sourceAmount: document.getElementById('fxSourceAmount')?.value,
+        commissionPercent: document.getElementById('fxCommission')?.value
+      };
+      if (mode === 'rate') {
+        body.rate = document.getElementById('fxRate')?.value;
+        body.rateBasis = document.getElementById('fxRateBasis')?.value;
+      } else {
+        body.targetAmount = document.getElementById('fxNet')?.value;
+      }
+      if (!body.sourceAmount || !target || (mode === 'rate' ? !body.rate : !body.targetAmount)) {
+        hint.textContent = '';
+        return;
+      }
+      try {
+        const data = await api('POST', '/api/finance/fx-preview', body);
+        const quote = data.quote;
+        const net = money(quote.netTarget, target.currencyCode);
+        hint.textContent = quote.commissionAmount
+          ? t('finance.fx.preview', { net, commission: money(quote.commissionAmount, target.currencyCode) })
+          : t('finance.fx.preview_plain', { net });
+      } catch (err) {
+        hint.textContent = err.message;
+      }
+    }
+
+    function renderFxForm() {
+      const form = document.getElementById('formFx');
+      if (!form) return;
+      form.innerHTML = `
+        <div class="fos-field"><label for="fxSource">${esc(t('finance.fx.source'))}</label>${renderAccountSelect('fxSource', cashBankAccount)}</div>
+        <div class="fos-field"><label for="fxSourceAmount">${esc(t('finance.fx.source_amount'))}</label><input id="fxSourceAmount" required placeholder="0,00"></div>
+        <div class="fos-field"><label for="fxTarget">${esc(t('finance.fx.target'))}</label>${renderAccountSelect('fxTarget', cashBankAccount)}</div>
+        <div class="fos-field"><label for="fxMode">${esc(t('finance.fx.mode'))}</label>
+          <select id="fxMode">
+            <option value="net">${esc(t('finance.fx.mode.net'))}</option>
+            <option value="rate">${esc(t('finance.fx.mode.rate'))}</option>
+          </select>
+        </div>
+        <div class="fos-field" id="fxNetWrap"><label for="fxNet">${esc(t('finance.fx.net'))}</label><input id="fxNet" placeholder="0,00"></div>
+        <div class="fos-field" id="fxBasisWrap"><label for="fxRateBasis">${esc(t('finance.fx.rate_basis'))}</label>
+          <select id="fxRateBasis">
+            <option value="per_target">${esc(t('finance.fx.per_target'))}</option>
+            <option value="per_source">${esc(t('finance.fx.per_source'))}</option>
+          </select>
+        </div>
+        <div class="fos-field" id="fxRateWrap"><label for="fxRate">${esc(t('finance.fx.rate'))}</label><input id="fxRate" inputmode="decimal" placeholder="0,00"></div>
+        <div class="fos-field"><label for="fxCommission">${esc(t('finance.fx.commission'))}</label><input id="fxCommission" inputmode="decimal" placeholder="0,00"></div>
+        <p id="fxPreview" class="fos-help"></p>
+        ${datesHtml('fx')}
+        <div class="fos-field"><label for="fxReason">${esc(t('finance.field.description'))}</label><input id="fxReason"></div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.post'))}</button></div>`;
+      const preview = () => { refreshFxPreview().catch(() => {}); };
+      form.querySelector('#fxSource').addEventListener('change', () => { refillFxAccounts('source'); preview(); });
+      form.querySelector('#fxTarget').addEventListener('change', () => { refillFxAccounts('target'); preview(); });
+      form.querySelector('#fxMode').addEventListener('change', () => { syncFxMode(); preview(); });
+      ['fxSourceAmount', 'fxNet', 'fxRate', 'fxCommission', 'fxRateBasis'].forEach((id) => {
+        form.querySelector(`#${id}`).addEventListener('input', preview);
+        form.querySelector(`#${id}`).addEventListener('change', preview);
+      });
+      refillFxAccounts();
+      syncFxMode();
+    }
+
+    function foldText(value) {
+      return String(value || '').trim().toLocaleLowerCase('tr');
+    }
+
+    function showSuggest(list, items, onPick, anchor) {
+      if (!list) return;
+      if (!items.length) {
+        list.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      if (anchor) {
+        const box = anchor.getBoundingClientRect();
+        const width = Math.max(box.width, 260);
+        const left = Math.max(8, Math.min(box.left, window.innerWidth - width - 8));
+        list.style.left = `${left}px`;
+        list.style.top = `${box.bottom + 2}px`;
+        list.style.width = `${width}px`;
+        list.style.right = 'auto';
+      }
+      list.hidden = false;
+      list.innerHTML = items.map((item, index) => {
+        const hint = item.hint ? `<span class="fos-suggest-hint">${esc(item.hint)}</span>` : '';
+        return `<button type="button" class="fos-suggest-item" data-index="${index}"><span class="fos-suggest-title">${esc(item.label)}</span>${hint}</button>`;
+      }).join('');
+      list.querySelectorAll('button').forEach((button) => {
+        button.addEventListener('mousedown', (event) => {
+          event.preventDefault();
+          onPick(items[Number(button.dataset.index)]);
+          list.hidden = true;
+        });
+      });
+    }
+
+    function blankDailyLine(seed = {}) {
+      return {
+        id: dailySeq++,
+        categoryName: seed.categoryName || '',
+        categoryId: seed.categoryId || '',
+        expenseName: seed.expenseName || '',
+        amount: seed.amount || '',
+        accountId: seed.accountId || '',
+        projectId: seed.projectId || '',
+        payeeName: seed.payeeName || '',
+        employeeId: seed.employeeId || ''
+      };
+    }
+
+    function syncDailyDraft() {
+      const body = document.getElementById('dailyLines');
+      if (!body) return;
+      body.querySelectorAll('[data-line-id]').forEach((row) => {
+        const line = dailyDraft.find((item) => String(item.id) === row.dataset.lineId);
+        if (!line) return;
+        row.querySelectorAll('[data-f]').forEach((field) => { line[field.dataset.f] = field.value; });
+        const category = (expenseCatalog.categories || []).find((item) => String(item.id) === String(line.categoryId));
+        line.categoryName = category?.name || '';
+        const person = (expenseCatalog.people || []).find((item) => item.source === 'employee' && String(item.id) === String(line.employeeId));
+        line.payeeName = person?.name || '';
+        line.employeeId = person?.id || '';
+      });
+    }
+
+    function dailyCategoryOptions(selectedId, selectedName) {
+      const rows = expenseCatalog.categories || [];
+      const matched = rows.find((row) =>
+        String(row.id) === String(selectedId) || (!selectedId && foldText(row.name) === foldText(selectedName))
+      );
+      return `<option value="">${esc(t('finance.field.choose'))}</option>` + rows.map((row) =>
+        `<option value="${row.id}"${String(row.id) === String(matched?.id) ? ' selected' : ''}>${esc(row.name)}</option>`
+      ).join('');
+    }
+
+    function dailyAccountOptions(selected) {
+      const rows = accounts.filter((row) => row.isActive);
+      return `<option value="">${esc(t('finance.field.choose'))}</option>` + rows.map((item) =>
+        `<option value="${item.id}"${String(selected) === String(item.id) ? ' selected' : ''}>${esc(item.code)} — ${esc(item.name)} (${esc(item.currencyCode)})</option>`
+      ).join('');
+    }
+
+    function dailyPeopleOptions(selectedId, selectedName) {
+      const rows = (expenseCatalog.people || []).filter((row) => row.source === 'employee');
+      const matched = rows.find((row) =>
+        String(row.id) === String(selectedId) || (!selectedId && foldText(row.name) === foldText(selectedName))
+      );
+      return `<option value="">${esc(t('finance.field.choose'))}</option>` + rows.map((row) =>
+        `<option value="${row.id}"${String(row.id) === String(matched?.id) ? ' selected' : ''}>${esc(row.name)}</option>`
+      ).join('');
+    }
+
+    function projectOptions(selected) {
+      return `<option value="">${esc(t('finance.expense.factory_option'))}</option>` + expenseProjects.map((item) =>
+        `<option value="${item.id}"${String(selected) === String(item.id) ? ' selected' : ''}>${esc(item.code)} — ${esc(item.name)}</option>`
+      ).join('');
+    }
+
+    function paintDailyLines() {
+      const body = document.getElementById('dailyLines');
+      if (!body) return;
+      if (!dailyDraft.length) {
+        body.innerHTML = `<tr><td colspan="7">${esc(t('finance.expense.empty_lines'))}</td></tr>`;
+        return;
+      }
+      const copyIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      const trashIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z"/></svg>';
+      body.innerHTML = dailyDraft.map((line) => `<tr data-line-id="${line.id}">
+        <td><select data-f="categoryId" required>${dailyCategoryOptions(line.categoryId, line.categoryName)}</select></td>
+        <td class="fos-daily-name">
+          <input data-f="expenseName" value="${esc(line.expenseName)}" required autocomplete="off">
+          <div class="fos-suggest-list fos-daily-suggest" hidden></div>
+        </td>
+        <td><input data-f="amount" value="${esc(line.amount)}" placeholder="0,00" required></td>
+        <td><select data-f="accountId" required>${dailyAccountOptions(line.accountId)}</select></td>
+        <td><select data-f="projectId">${projectOptions(line.projectId)}</select></td>
+        <td><select data-f="employeeId">${dailyPeopleOptions(line.employeeId, line.payeeName)}</select></td>
+        <td class="fos-daily-actions">
+          <span class="fos-purch-actions-wrap">
+            <button type="button" class="fos-btn fos-btn-ghost fos-btn-icon" data-daily-action="copy" title="${esc(t('finance.expense.copy'))}" aria-label="${esc(t('finance.expense.copy'))}">${copyIcon}</button>
+            <button type="button" class="fos-btn fos-btn-ghost fos-btn-icon fos-btn-icon-danger" data-daily-action="remove" title="${esc(t('finance.expense.remove'))}" aria-label="${esc(t('finance.expense.remove'))}">${trashIcon}</button>
+          </span>
+        </td>
+      </tr>`).join('');
+      bindExpenseNameSuggests();
+    }
+
+    function expenseExampleItems(query) {
+      const q = foldText(query);
+      const seen = new Set();
+      const items = [];
+      for (const row of expenseCatalog.recent || []) {
+        const name = String(row.expenseName || '').trim();
+        if (!name) continue;
+        const key = foldText(name);
+        if (seen.has(key)) continue;
+        const hint = [row.categoryName, row.payeeName, row.projectCode].filter(Boolean).join(' · ');
+        const blob = foldText(`${name} ${hint}`);
+        if (q && !blob.includes(q)) continue;
+        seen.add(key);
+        items.push({ label: name, hint, row, create: false });
+        if (items.length >= 8) break;
+      }
+      const typed = String(query || '').trim();
+      if (typed && !seen.has(foldText(typed))) {
+        items.push({
+          label: t('finance.expense.name_new', { name: typed }),
+          hint: '',
+          row: null,
+          create: true,
+          typed
+        });
+      }
+      return items;
+    }
+
+    function rememberDraftName(line) {
+      const name = String(line.expenseName || '').trim();
+      if (!name) return;
+      const key = foldText(name);
+      const recent = expenseCatalog.recent || [];
+      const index = recent.findIndex((row) => foldText(row.expenseName) === key);
+      if (index >= 0 && recent[index].id) return;
+      const entry = {
+        expenseName: name,
+        categoryName: line.categoryName || '',
+        categoryId: line.categoryId || null,
+        payeeName: line.payeeName || '',
+        employeeId: line.employeeId || null,
+        accountId: line.accountId ? Number(line.accountId) : null,
+        projectId: line.projectId ? Number(line.projectId) : null,
+        projectCode: null,
+        projectName: null
+      };
+      if (index >= 0) {
+        const prev = recent[index];
+        recent[index] = {
+          ...prev,
+          categoryName: entry.categoryName || prev.categoryName,
+          categoryId: entry.categoryId || prev.categoryId,
+          payeeName: entry.payeeName || prev.payeeName,
+          employeeId: entry.employeeId || prev.employeeId,
+          accountId: entry.accountId || prev.accountId,
+          projectId: entry.projectId || prev.projectId
+        };
+        return;
+      }
+      expenseCatalog.recent = [entry, ...recent];
+    }
+
+    function bindExpenseNameSuggests() {
+      const body = document.getElementById('dailyLines');
+      if (!body) return;
+      body.querySelectorAll('[data-f="expenseName"]').forEach((input) => {
+        const list = input.parentElement.querySelector('.fos-suggest-list');
+        const paint = () => {
+          showSuggest(list, expenseExampleItems(input.value), (item) => {
+            const rowEl = input.closest('[data-line-id]');
+            syncDailyDraft();
+            const line = dailyDraft.find((entry) => String(entry.id) === rowEl?.dataset.lineId);
+            if (!line) return;
+            if (item.create) {
+              line.expenseName = item.typed;
+            } else {
+              const row = item.row;
+              line.expenseName = row.expenseName || '';
+              line.categoryId = row.categoryId || '';
+              line.categoryName = row.categoryName || '';
+              if (row.accountId) line.accountId = row.accountId;
+              line.projectId = row.projectId || '';
+              line.payeeName = row.payeeName || '';
+              line.employeeId = row.employeeId || '';
+            }
+            rememberDraftName(line);
+            paintDailyLines();
+          }, input);
+        };
+        input.addEventListener('input', paint);
+        input.addEventListener('focus', paint);
+        input.addEventListener('change', () => {
+          syncDailyDraft();
+          const rowEl = input.closest('[data-line-id]');
+          const line = dailyDraft.find((entry) => String(entry.id) === rowEl?.dataset.lineId);
+          if (line) rememberDraftName(line);
+        });
+      });
+    }
+
+    function addDailyLine(seed) {
+      syncDailyDraft();
+      dailyDraft.push(blankDailyLine(seed || {}));
+      paintDailyLines();
+    }
+
+    function bindDailySuggests(form) {
+      form.querySelector('.fos-table-wrap')?.addEventListener('scroll', () => {
+        form.querySelectorAll('.fos-suggest-list').forEach((list) => { list.hidden = true; });
+      });
+      form.querySelector('#btnDailyAdd').addEventListener('click', () => addDailyLine());
+      form.querySelector('#btnDailyNewCategory').addEventListener('click', openDailyCategory);
+      if (!form.dataset.dailyBound) {
+        form.dataset.dailyBound = '1';
+        window.addEventListener('scroll', (event) => {
+          if (event.target?.closest?.('.fos-suggest-list')) return;
+          form.querySelectorAll('.fos-suggest-list').forEach((list) => { list.hidden = true; });
+        }, true);
+        form.addEventListener('click', (event) => {
+          const button = event.target.closest('[data-daily-action]');
+          if (!button) return;
+          const row = button.closest('[data-line-id]');
+          if (!row) return;
+          syncDailyDraft();
+          const index = dailyDraft.findIndex((item) => String(item.id) === row.dataset.lineId);
+          if (index < 0) return;
+          if (button.dataset.dailyAction === 'remove') dailyDraft.splice(index, 1);
+          else dailyDraft.splice(index + 1, 0, blankDailyLine(dailyDraft[index]));
+          paintDailyLines();
+        });
+        form.addEventListener('focusout', () => {
+          setTimeout(() => {
+            form.querySelectorAll('.fos-suggest-list').forEach((list) => { list.hidden = true; });
+          }, 180);
+        });
+        form.addEventListener('submit', submitDailyLines);
+      }
+    }
+
+    function openDailyCategory() {
+      modal.open({
+        title: t('finance.expense.category_add'),
+        bodyHtml: `<div class="fos-field"><label for="newDailyCategory">${esc(t('finance.expense.category'))}</label><input id="newDailyCategory" required></div>`,
+        onSave: async () => {
+          const name = document.getElementById('newDailyCategory').value.trim();
+          const data = await api('POST', '/api/finance/expense-categories', { categoryName: name });
+          const created = data.category;
+          expenseCatalog.categories = [...(expenseCatalog.categories || []).filter((row) => row.id !== created.id), created]
+            .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+          syncDailyDraft();
+          paintDailyLines();
+        }
+      });
+    }
+
+    function renderDailyForm() {
+      const form = document.getElementById('formDaily');
+      if (!form) return;
+      const keptDate = form.querySelector('#dailyOccurred')?.value || today();
+      dailyDraft = [];
+      form.innerHTML = `
+        <div class="fos-daily-toolbar">
+          <div class="fos-field fos-daily-date">
+            <label for="dailyOccurred">${esc(t('finance.field.occurred'))}</label>
+            <input id="dailyOccurred" type="date" value="${esc(keptDate)}" required>
+          </div>
+          <div class="fos-page-header-actions">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnDailyNewCategory">${esc(t('finance.expense.category_add'))}</button>
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnDailyAdd">${esc(t('finance.expense.add'))}</button>
+          </div>
+        </div>
+        <div class="fos-table-wrap">
+          <table class="fos-table fos-table-compact fos-daily-line-table">
+            <colgroup>
+              <col class="fos-daily-col-cat">
+              <col class="fos-daily-col-name">
+              <col class="fos-daily-col-amount">
+              <col class="fos-daily-col-account">
+              <col class="fos-daily-col-project">
+              <col class="fos-daily-col-payee">
+              <col class="fos-daily-col-act">
+            </colgroup>
+            <thead><tr>
+              <th>${esc(t('finance.expense.category'))}</th>
+              <th>${esc(t('finance.expense.name'))}</th>
+              <th>${esc(t('finance.field.amount'))}</th>
+              <th>${esc(t('finance.field.account'))}</th>
+              <th>${esc(t('finance.field.project'))}</th>
+              <th>${esc(t('finance.expense.payee'))}</th>
+              <th></th>
+            </tr></thead>
+            <tbody id="dailyLines"></tbody>
+          </table>
+        </div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.post'))}</button></div>`;
+      paintDailyLines();
+      bindDailySuggests(form);
+    }
+
+    function renderAdvanceForm() {
+      const form = document.getElementById('formAdvance');
+      if (!form) return;
+      const keptDate = form.querySelector('#advanceOccurred')?.value || today();
+      const selectedEmployee = form.querySelector('#advanceEmployee')?.value || '';
+      const selectedAccount = form.querySelector('#advanceAccount')?.value || '';
+      const keptAmount = form.querySelector('#advanceAmount')?.value || '';
+      const keptNote = form.querySelector('#advanceNote')?.value || '';
+      const employees = (expenseCatalog.people || []).filter((row) => row.source === 'employee');
+      form.innerHTML = `
+        <div class="fos-field">
+          <label for="advanceOccurred">${esc(t('finance.field.occurred'))}</label>
+          <input id="advanceOccurred" type="date" value="${esc(keptDate)}" required>
+        </div>
+        <div class="fos-field">
+          <label for="advanceEmployee">${esc(t('finance.advance.employee'))}</label>
+          <select id="advanceEmployee" required>
+            <option value="">${esc(t('finance.field.choose'))}</option>
+            ${employees.map((row) => `<option value="${row.id}"${String(selectedEmployee) === String(row.id) ? ' selected' : ''}>${esc(row.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="fos-field">
+          <label for="advanceAccount">${esc(t('finance.field.account'))}</label>
+          ${renderAccountSelect('advanceAccount', (row) => row.accountType === 'cash' || row.accountType === 'bank', selectedAccount)}
+        </div>
+        <div class="fos-field">
+          <label for="advanceAmount">${esc(t('finance.field.amount'))}</label>
+          <input id="advanceAmount" value="${esc(keptAmount)}" placeholder="0,00" required>
+        </div>
+        <div class="fos-field">
+          <label for="advanceNote">${esc(t('finance.advance.note'))}</label>
+          <input id="advanceNote" value="${esc(keptNote)}" maxlength="500">
+        </div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.post'))}</button></div>`;
+      const body = document.getElementById('advanceRows');
+      if (!body) return;
+      body.innerHTML = employeeAdvances.length
+        ? employeeAdvances.map((row) => `<tr>
+            <td>${esc(row.documentNo)}</td>
+            <td>${esc(row.employeeName)}</td>
+            <td>${esc(dateText(row.occurredOn))}</td>
+            <td>${esc(row.accountCode)} — ${esc(row.accountName)}</td>
+            <td>${esc(money(row.amount, row.currencyCode))}</td>
+            <td>${esc(money(row.deducted, row.currencyCode))}</td>
+            <td>${esc(money(row.remaining, row.currencyCode))}</td>
+            <td>${esc((row.periods || []).map((part) => `${String(part.monthKey || '').slice(5, 7)}.${String(part.monthKey || '').slice(0, 4)} ${money(part.amount, part.currencyCode)}`).join(' · '))}</td>
+            <td>${esc(row.reversed ? t('finance.advance.reversed') : t('finance.advance.open'))}${row.note ? ` · ${esc(row.note)}` : ''}</td>
+          </tr>`).join('')
+        : `<tr><td colspan="9">${esc(t('finance.advance.empty'))}</td></tr>`;
+    }
+
+    function cancelSourceOptions(selected) {
+      const rows = cancelDocuments.filter((row) => row.docType !== 'reversal' && !row.reversedById);
+      return `<option value="">${esc(t('finance.field.choose'))}</option>` + rows.map((row) =>
+        `<option value="${row.id}"${String(selected) === String(row.id) ? ' selected' : ''}>${esc(row.documentNo)} · ${esc(docLabel(row.docType))} · ${esc(money(row.amount, row.currencyCode))}</option>`
+      ).join('');
+    }
+
+    function renderReversalForm() {
+      const form = document.getElementById('formReversal');
+      if (!form) return;
+      const keptDate = form.querySelector('#reversalDocumentDate')?.value || today();
+      const keptSource = form.querySelector('#reversalSource')?.value || '';
+      const keptReason = form.querySelector('#reversalReason')?.value || '';
+      form.innerHTML = `
+        <div class="fos-field">
+          <label for="reversalDocumentDate">${esc(t('finance.field.document_date'))}</label>
+          <input id="reversalDocumentDate" type="date" value="${esc(keptDate)}" required>
+        </div>
+        <div class="fos-field">
+          <label for="reversalSource">${esc(t('finance.field.source'))}</label>
+          <select id="reversalSource" required>${cancelSourceOptions(keptSource)}</select>
+        </div>
+        <div class="fos-field">
+          <label for="reversalReason">${esc(t('finance.cancel.reason'))}</label>
+          <input id="reversalReason" value="${esc(keptReason)}" required maxlength="500">
+        </div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.reverse'))}</button></div>`;
+      form.querySelector('#reversalDocumentDate').addEventListener('change', async () => {
+        const day = form.querySelector('#reversalDocumentDate').value;
+        const select = form.querySelector('#reversalSource');
+        if (!select) return;
+        if (!day) {
+          cancelDocuments = [];
+          select.innerHTML = cancelSourceOptions('');
+          return;
+        }
+        try {
+          cancelDocuments = (await api('GET', `/api/finance/documents?date=${encodeURIComponent(day)}`)).documents || [];
+        } catch (err) {
+          cancelDocuments = [];
+          showAlert('error', err.message);
+        }
+        select.innerHTML = cancelSourceOptions('');
+      });
+    }
+
+    async function submitDailyLines(event) {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        syncDailyDraft();
+        if (!dailyDraft.length) throw new Error(t('finance.expense.lines_required'));
+        const lines = dailyDraft.map((line) => {
+          return {
+            accountId: Number(line.accountId),
+            amount: line.amount,
+            categoryId: Number(line.categoryId) || null,
+            categoryName: line.categoryName,
+            expenseName: line.expenseName,
+            payeeName: line.payeeName,
+            employeeId: Number(line.employeeId) || null,
+            projectId: Number(line.projectId) || null
+          };
+        });
+        const payload = {
+          occurredOn: document.getElementById('dailyOccurred').value,
+          lines
+        };
+        const key = keyFor('daily', payload);
+        const result = await api('POST', '/api/finance/daily-expenses', payload, key);
+        clearKey('daily');
+        showAlert('ok', t('finance.expense.saved', { count: result.count || lines.length }));
+        const active = document.querySelector('.fos-tab.active')?.dataset.tab || 'hub';
+        const current = hashView();
+        await refreshAll();
+        activateTab(active === 'money' ? (current.hash || 'money') : active);
+      } catch (err) {
+        showAlert('error', err.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function displayDate(value) {
+      const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!match) return String(value || '');
+      return `${match[3]}.${match[2]}.${match[1]}`;
+    }
+
+    function lineType(line) {
+      if (line.docType === 'daily_expense' && line.categoryName) return line.categoryName;
+      return docLabel(line.docType);
+    }
+
+    function lineDetail(line) {
+      const shown = new Set([lineType(line).trim().toLocaleLowerCase('tr')]);
+      const parts = [];
+      const push = (value) => {
+        const text = String(value || '').trim();
+        if (!text) return;
+        const key = text.toLocaleLowerCase('tr');
+        if (shown.has(key)) return;
+        shown.add(key);
+        parts.push(text);
+      };
+      if (line.docType !== 'daily_expense') {
+        if (line.categoryName) push(line.categoryName);
+        else if (line.category) push(t(`finance.expense.${line.category}`));
+      }
+      push(line.expenseName);
+      push(line.payeeName);
+      if (line.scope === 'project') push(t('finance.expense.project'));
+      if (line.scope === 'factory') push(t('finance.expense.factory'));
+      if (line.projectCode) push(`${line.projectCode}${line.projectName ? ` — ${line.projectName}` : ''}`);
+      push(line.reason);
+      return parts.join(' · ');
+    }
+
+    function renderDayReport(report) {
+      const status = document.getElementById('dayReportStatus');
+      const body = document.getElementById('dayReportBody');
+      if (!status || !body) return;
+      if (!report) {
+        status.textContent = '';
+        body.innerHTML = '';
+        return;
+      }
+      const summary = t('finance.day.summary', { date: displayDate(report.date), count: report.accounts.length });
+      status.textContent = report.closed
+        ? `${t('finance.day.closed')} ${summary}`
+        : summary;
+      const accounts = sortDayAccounts(report.accounts);
+      if (!accounts.length) {
+        body.innerHTML = `<p class="fos-help">${esc(t('finance.day.empty'))}</p>`;
+        return;
+      }
+      body.innerHTML = `<div class="fos-day-list">${accounts.map((account) => {
+        const rows = account.lines.length
+          ? account.lines.map((line) => `<tr>
+            <td>${esc(line.documentNo)}</td>
+            <td>${esc(lineType(line))}</td>
+            <td>${esc(line.direction === 'in' ? t('finance.day.in') : (line.direction === 'out' ? t('finance.day.out') : t('finance.fx.commission_line')))}</td>
+            <td class="fos-day-amount">${esc(money(line.amount, line.currencyCode))}</td>
+            <td>${esc(lineDetail(line))}</td>
+          </tr>`).join('')
+          : '';
+        const table = rows
+          ? `<div class="fos-table-wrap"><table class="fos-table"><thead><tr>
+          <th>${esc(t('finance.col.document'))}</th>
+          <th>${esc(t('finance.col.type'))}</th>
+          <th>${esc(t('finance.col.direction'))}</th>
+          <th class="fos-day-amount">${esc(t('finance.col.amount'))}</th>
+          <th>${esc(t('finance.field.description'))}</th>
+        </tr></thead><tbody>${rows}</tbody></table></div>`
+          : `<p class="fos-help">${esc(t('finance.day.empty'))}</p>`;
+        return `<section class="fos-day-account" data-account-id="${esc(account.id)}">
+        <div class="fos-day-account-head">
+          <button type="button" class="fos-day-drag" draggable="true" aria-label="${esc(t('finance.day.reorder'))}" title="${esc(t('finance.day.reorder'))}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>
+          </button>
+          <h3>${esc(account.name)}</h3>
+          <span class="fos-day-currency">${esc(account.currencyCode)}</span>
+          <div class="fos-day-totals">
+            <div class="fos-day-total"><span>${esc(t('finance.day.opening'))}</span><strong>${esc(money(account.opening, account.currencyCode))}</strong></div>
+            <div class="fos-day-total"><span>${esc(t('finance.day.in'))}</span><strong>${esc(money(account.inbound, account.currencyCode))}</strong></div>
+            <div class="fos-day-total"><span>${esc(t('finance.day.out'))}</span><strong>${esc(money(account.outbound, account.currencyCode))}</strong></div>
+            <div class="fos-day-total"><span>${esc(t('finance.day.closing'))}</span><strong>${esc(money(account.closing, account.currencyCode))}</strong></div>
+          </div>
+        </div>
+        ${table}
+      </section>`;
+      }).join('')}</div>`;
+      bindDayReorder(body.querySelector('.fos-day-list'));
+    }
+
+    function sortDayAccounts(accounts) {
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('fos.day.accountOrder') || '[]'); } catch { saved = []; }
+      const rank = new Map((Array.isArray(saved) ? saved : []).map((id, index) => [Number(id), index]));
+      return accounts.slice().sort((left, right) => {
+        const leftRank = rank.has(Number(left.id)) ? rank.get(Number(left.id)) : 100000;
+        const rightRank = rank.has(Number(right.id)) ? rank.get(Number(right.id)) : 100000;
+        return leftRank - rightRank || Number(left.id) - Number(right.id);
+      });
+    }
+
+    function bindDayReorder(list) {
+      if (!list) return;
+      let dragged = null;
+      list.querySelectorAll('.fos-day-account').forEach((card) => {
+        const handle = card.querySelector('.fos-day-drag');
+        handle.addEventListener('dragstart', (event) => {
+          dragged = card;
+          card.classList.add('is-dragging');
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', card.dataset.accountId || '');
+        });
+        handle.addEventListener('dragend', () => {
+          card.classList.remove('is-dragging');
+          dragged = null;
+          const ids = [...list.querySelectorAll('.fos-day-account')].map((item) => Number(item.dataset.accountId));
+          localStorage.setItem('fos.day.accountOrder', JSON.stringify(ids));
+        });
+        card.addEventListener('dragover', (event) => {
+          if (!dragged || dragged === card) return;
+          event.preventDefault();
+          const box = card.getBoundingClientRect();
+          const placeAfter = event.clientY > box.top + box.height / 2;
+          list.insertBefore(dragged, placeAfter ? card.nextSibling : card);
+        });
+      });
+    }
+
+    async function loadDayReport(scroll) {
+      const input = document.getElementById('dayReportDate');
+      const status = document.getElementById('dayReportStatus');
+      if (input && !input.value) input.value = today();
+      const date = input?.value;
+      if (!date) return;
+      document.querySelectorAll('#formDaily .fos-suggest-list').forEach((list) => { list.hidden = true; });
+      try {
+        const data = await api('GET', `/api/finance/day-report?date=${encodeURIComponent(date)}`);
+        renderDayReport(data.report);
+        if (scroll) document.getElementById('dayReportBody')?.scrollIntoView({ block: 'nearest' });
+      } catch (err) {
+        if (status) status.textContent = err.message;
+        showAlert('error', err.message);
+      }
+    }
+
+    function renderForms() {
+      document.getElementById('formOpening').innerHTML = `
+        ${fieldAccount('openingAccount', () => true)}
+        <div class="fos-field"><label for="openingAmount">${esc(t('finance.field.amount'))}</label><input id="openingAmount" required placeholder="0,00"></div>
+        ${datesHtml('opening')}
+        <div class="fos-field"><label for="openingNote">${esc(t('finance.field.reconciliation'))}</label><textarea id="openingNote" required></textarea></div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.post'))}</button></div>`;
+      renderMoneyForm();
+      renderFxForm();
+      renderDailyForm();
+      renderAdvanceForm();
+      renderReversalForm();
+      document.getElementById('formSpend').innerHTML = `
+        ${fieldAccount('spendCard', (row) => row.accountType === 'prepaid_card')}
+        <div class="fos-field"><label for="spendAmount">${esc(t('finance.field.amount'))}</label><input id="spendAmount" required placeholder="0,00"></div>
+        ${datesHtml('spend')}
+        <div class="fos-field"><label for="spendReason">${esc(t('finance.field.reason'))}</label><input id="spendReason"></div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.post'))}</button></div>`;
+      document.getElementById('formRefund').innerHTML = `
+        <div class="fos-field"><label for="refundSource">${esc(t('finance.field.source'))}</label><select id="refundSource" required>${docOptions((row) => row.docType === 'card_spend' && !row.reversedById)}</select></div>
+        <div class="fos-field"><label for="refundAmount">${esc(t('finance.field.amount'))}</label><input id="refundAmount" required placeholder="0,00"></div>
+        ${datesHtml('refund')}
+        <div class="fos-field"><label for="refundReason">${esc(t('finance.field.reason'))}</label><input id="refundReason" required></div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.post'))}</button></div>`;
+      document.getElementById('formLock').innerHTML = `
+        <div class="fos-field"><label for="lockDate">${esc(t('finance.field.lock_date'))}</label><input id="lockDate" type="date" required></div>
+        <div class="fos-field"><label for="lockReason">${esc(t('finance.field.reason'))}</label><input id="lockReason" required></div>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('common.save'))}</button></div>`;
+      document.querySelectorAll(
+        '#formOpening, #formMoney, #formFx, #formAdvance, #formSpend, #formRefund, #formReversal, #formLock'
+      ).forEach((form) => form.classList.add('finance-form'));
+    }
+
+    function cashBankAccount(row) {
+      return Boolean(row && row.isActive && (row.accountType === 'cash' || row.accountType === 'bank'));
+    }
+
+    function writeAccountOptions(select, rows, preferred) {
+      const keep = rows.some((row) => String(row.id) === String(preferred)) ? preferred : '';
+      select.innerHTML = `<option value="">${esc(t('finance.field.choose'))}</option>${options(rows, keep)}`;
+      select.value = keep || '';
+    }
+
+    function canCollect() {
+      return hasPermission('projects.payments.manage');
+    }
+
+    function moneyInSource() {
+      return document.getElementById('moneyInMode')?.value || '';
+    }
+
+    function isCollection() {
+      return moneyKind === 'in' && canCollect() && moneyInSource() === 'collection';
+    }
+
+    function currentRate() {
+      if (meta.localCurrency && meta.localCurrency === meta.reportingCurrency) return 1;
+      const rate = Number(meta.todayRate);
+      return Number.isFinite(rate) && rate > 0 ? rate : null;
+    }
+
+    function selectedContract() {
+      const id = document.getElementById('moneyContract')?.value;
+      return collectionContracts.find((row) => String(row.id) === String(id)) || null;
+    }
+
+    function selectedLine() {
+      const contract = selectedContract();
+      const id = document.getElementById('moneyLine')?.value;
+      return contract?.lines?.find((line) => String(line.id) === String(id)) || null;
+    }
+
+    function fillSelect(select, rows, selected, textOf) {
+      if (!select) return;
+      const keep = rows.some((row) => String(row.id) === String(selected)) ? String(selected) : '';
+      select.innerHTML = `<option value="">${esc(t('finance.field.choose'))}</option>${rows.map((row) =>
+        `<option value="${row.id}"${String(row.id) === keep ? ' selected' : ''}>${esc(textOf(row))}</option>`
+      ).join('')}`;
+      select.value = keep;
+    }
+
+    function fillLineSelect() {
+      const select = document.getElementById('moneyLine');
+      const lines = selectedContract()?.lines || [];
+      const preferred = lines.length === 1 ? lines[0].id : select?.value;
+      fillSelect(select, lines, preferred, (line) => `${line.name} · ${line.currency} · ${money(line.remainingCurrency, line.currency)}`);
+    }
+
+    async function loadCollectionCustomers() {
+      const data = await api('GET', '/api/finance/collection-sources');
+      collectionCustomers = data.customers || [];
+      fillSelect(
+        document.getElementById('moneyCustomer'),
+        collectionCustomers,
+        document.getElementById('moneyCustomer')?.value,
+        (row) => `${row.code} — ${row.name}`
+      );
+    }
+
+    async function loadCollectionProjects() {
+      const customerId = document.getElementById('moneyCustomer')?.value || '';
+      collectionProjects = [];
+      collectionContracts = [];
+      fillSelect(document.getElementById('moneyProject'), [], '', () => '');
+      fillSelect(document.getElementById('moneyContract'), [], '', () => '');
+      fillLineSelect();
+      if (!customerId) {
+        const projectHint = document.getElementById('moneyProjectHint');
+        const contractHint = document.getElementById('moneyContractHint');
+        if (projectHint) projectHint.textContent = '';
+        if (contractHint) contractHint.textContent = '';
+        updateMoneyPreview();
+        return;
+      }
+      const data = await api('GET', `/api/finance/collection-sources?customerId=${encodeURIComponent(customerId)}`);
+      collectionProjects = data.projects || [];
+      fillSelect(document.getElementById('moneyProject'), collectionProjects, '', (row) => `${row.code} — ${row.name}`);
+      const projectHint = document.getElementById('moneyProjectHint');
+      if (projectHint) projectHint.textContent = collectionProjects.length ? '' : t('finance.money.collection.no_project');
+      updateMoneyPreview();
+    }
+
+    async function loadCollectionContracts() {
+      const customerId = document.getElementById('moneyCustomer')?.value || '';
+      const projectId = document.getElementById('moneyProject')?.value || '';
+      collectionContracts = [];
+      fillSelect(document.getElementById('moneyContract'), [], '', () => '');
+      fillLineSelect();
+      if (!customerId || !projectId) {
+        const contractHint = document.getElementById('moneyContractHint');
+        if (contractHint) contractHint.textContent = '';
+        updateMoneyPreview();
+        return;
+      }
+      const data = await api('GET', `/api/finance/collection-sources?customerId=${encodeURIComponent(customerId)}&projectId=${encodeURIComponent(projectId)}`);
+      collectionContracts = data.contracts || [];
+      fillSelect(document.getElementById('moneyContract'), collectionContracts, '', (row) => row.contractNo);
+      fillLineSelect();
+      const contractHint = document.getElementById('moneyContractHint');
+      if (contractHint) contractHint.textContent = collectionContracts.length ? '' : t('finance.money.collection.no_contract');
+      updateMoneyPreview();
+    }
+
+    function renderMoneyForm() {
+      const form = document.getElementById('formMoney');
+      if (!form) return;
+      form.innerHTML = `
+        <div class="finance-form-row">
+          <div class="fos-field">
+            <label for="moneyKind">${esc(t('finance.field.kind'))}</label>
+            <select id="moneyKind">
+              <option value="in">${esc(t('finance.money.kind.in'))}</option>
+              <option value="transfer">${esc(t('finance.money.kind.transfer'))}</option>
+              <option value="load" hidden>${esc(t('finance.money.kind.load'))}</option>
+            </select>
+          </div>
+          <div class="fos-field" id="moneyInModeWrap">
+            <label for="moneyInMode">${esc(t('finance.money.in.mode'))}</label>
+            <select id="moneyInMode">
+              <option value="">${esc(t('finance.field.choose'))}</option>
+              ${canCollect() ? `<option value="collection">${esc(t('finance.money.in.collection'))}</option>` : ''}
+              <option value="debt">${esc(t('finance.money.in.debt'))}</option>
+              <option value="investment">${esc(t('finance.money.in.investment'))}</option>
+            </select>
+          </div>
+          <div class="fos-field" id="moneyCustomerWrap">
+            <label for="moneyCustomer">${esc(t('finance.field.customer'))}</label>
+            <select id="moneyCustomer"></select>
+          </div>
+        </div>
+        <div class="finance-form-row" id="moneyCollectionRow">
+          <div class="fos-field" id="moneyProjectWrap">
+            <label for="moneyProject">${esc(t('finance.field.project'))}</label>
+            <select id="moneyProject"></select>
+            <p class="fos-field-hint" id="moneyProjectHint"></p>
+          </div>
+          <div class="fos-field" id="moneyContractWrap">
+            <label for="moneyContract">${esc(t('finance.field.contract'))}</label>
+            <select id="moneyContract"></select>
+            <p class="fos-field-hint" id="moneyContractHint"></p>
+          </div>
+          <div class="fos-field" id="moneyLineWrap">
+            <label for="moneyLine">${esc(t('finance.field.contract_line'))}</label>
+            <select id="moneyLine"></select>
+          </div>
+        </div>
+        <div class="finance-form-row">
+          <div class="fos-field" id="moneySourceWrap">
+            <label for="moneySource" id="moneySourceLabel">${esc(t('finance.money.source.cash'))}</label>
+            <select id="moneySource"></select>
+            <p class="fos-field-hint" id="moneySourceBalance"></p>
+          </div>
+          <div class="fos-field" id="moneyTargetKindWrap">
+            <label for="moneyTargetKind">${esc(t('finance.money.target.kind'))}</label>
+            <select id="moneyTargetKind">
+              <option value="">${esc(t('finance.field.choose'))}</option>
+              <option value="cash">${esc(t('finance.type.cash'))}</option>
+              <option value="bank">${esc(t('finance.type.bank'))}</option>
+            </select>
+          </div>
+          <div class="fos-field" id="moneyTargetWrap">
+            <label for="moneyTarget" id="moneyTargetLabel">${esc(t('finance.money.target.cash'))}</label>
+            <select id="moneyTarget"></select>
+            <p class="fos-field-hint" id="moneyTargetBalance"></p>
+          </div>
+          <div class="fos-field"><label for="moneyAmount">${esc(t('finance.field.amount'))}</label><input id="moneyAmount" required placeholder="0,00"></div>
+          <div class="fos-field" id="moneyRateWrap">
+            <label for="moneyRate">${esc(t('finance.money.collection.rate'))}</label>
+            <input id="moneyRate" readonly class="fos-input-readonly">
+            <p class="fos-field-hint" id="moneyRateHint"></p>
+          </div>
+        </div>
+        <div id="moneyPreview" hidden>
+          <p id="moneyEquivalent" class="fos-field-hint"></p>
+          <p id="moneyContractShare" class="fos-field-hint"></p>
+        </div>
+        <div class="finance-form-row" id="moneyPairRow" hidden>
+          <div class="fos-field" id="moneyAccountPairWrap">
+            <label for="moneyPairQuote">${esc(t('finance.money.collection.account_pair'))}</label>
+            <select id="moneyPairQuote"></select>
+            <input id="moneyPairRate" inputmode="decimal" placeholder="0,00">
+          </div>
+          <div class="fos-field" id="moneyLinePairWrap">
+            <label for="moneyLinePairRate">${esc(t('finance.money.collection.line_pair'))}</label>
+            <input id="moneyLinePairRate" inputmode="decimal" placeholder="0,00">
+            <p class="fos-field-hint" id="moneyLinePairHint"></p>
+          </div>
+        </div>
+        <div class="finance-form-row">${datesHtml('money')}</div>
+        <div class="fos-field"><label for="moneyReason">${esc(t('finance.field.description'))}</label><input id="moneyReason"></div>
+        <p id="moneyEffect" class="fos-help"></p>
+        <div class="fos-form-actions"><button class="fos-btn fos-btn-primary" type="submit">${esc(t('finance.action.post'))}</button></div>`;
+      form.querySelector('#moneyKind').addEventListener('change', () => {
+        clearKey('money');
+        const kind = form.querySelector('#moneyKind').value;
+        applyMoneyKind(kind);
+        const nextHash = kind === 'transfer' ? '#transfer' : (kind === 'load' ? '#card-load' : '#money');
+        if ((location.hash || '') !== nextHash) history.replaceState(null, '', nextHash);
+        syncNavActiveFromLocation();
+      });
+      form.querySelector('#moneyInMode').addEventListener('change', () => {
+        clearKey('money');
+        syncMoneyInExtras();
+        updateMoneyPreview();
+      });
+      form.querySelector('#moneyCustomer').addEventListener('change', () => {
+        clearKey('money');
+        loadCollectionProjects().catch((err) => showAlert('error', err.message));
+      });
+      form.querySelector('#moneyProject').addEventListener('change', () => {
+        clearKey('money');
+        loadCollectionContracts().catch((err) => showAlert('error', err.message));
+      });
+      form.querySelector('#moneyContract').addEventListener('change', () => {
+        clearKey('money');
+        fillLineSelect();
+        updateMoneyPreview();
+      });
+      form.querySelector('#moneyLine').addEventListener('change', updateMoneyPreview);
+      form.querySelector('#moneyTargetKind').addEventListener('change', () => {
+        clearKey('money');
+        refillMoneyAccounts('target');
+        updateMoneyPreview();
+      });
+      form.querySelector('#moneyPairRate').addEventListener('input', updateMoneyPreview);
+      form.querySelector('#moneyPairQuote').addEventListener('change', updateMoneyPreview);
+      form.querySelector('#moneyLinePairRate').addEventListener('input', updateMoneyPreview);
+      form.querySelector('#moneySource').addEventListener('change', () => {
+        refillMoneyAccounts('source');
+        updateMoneyPreview();
+      });
+      form.querySelector('#moneyTarget').addEventListener('change', () => {
+        refillMoneyAccounts('target');
+        updateMoneyPreview();
+      });
+      form.querySelector('#moneyAmount').addEventListener('input', updateMoneyPreview);
+      form.querySelector('#moneyAmount').addEventListener('blur', () => {
+        const input = document.getElementById('moneyAmount');
+        const value = parseMoneyInput(input.value);
+        if (!Number.isFinite(value)) return;
+        input.value = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+        updateMoneyPreview();
+      });
+      const view = hashView();
+      if (view.desk === 'load' || view.desk === 'move') applyMoneyKind(kindForHash(view.hash));
+    }
+
+    function applyMoneyKind(kind) {
+      moneyKind = ['in', 'out', 'transfer', 'load'].includes(kind) ? kind : 'in';
+      const kindSelect = document.getElementById('moneyKind');
+      const sourceWrap = document.getElementById('moneySourceWrap');
+      const targetWrap = document.getElementById('moneyTargetWrap');
+      const source = document.getElementById('moneySource');
+      const target = document.getElementById('moneyTarget');
+      if (!kindSelect || !source || !target) return;
+      kindSelect.value = moneyKind;
+      const showSource = moneyKind !== 'in';
+      const showTarget = moneyKind !== 'out';
+      sourceWrap.hidden = !showSource;
+      targetWrap.hidden = !showTarget;
+      source.required = showSource;
+      target.required = showTarget;
+      const previousSource = source.value;
+      const previousTarget = target.value;
+      if (!showSource) source.value = '';
+      if (!showTarget) target.value = '';
+      if (moneyKind === 'out' && !source.value && cashBankAccount(accountById(previousTarget))) source.value = previousTarget;
+      if (moneyKind === 'in' && !target.value && cashBankAccount(accountById(previousSource))) target.value = previousSource;
+      document.getElementById('moneySourceLabel').textContent = t(moneyKind === 'load' ? 'finance.money.source.bank' : 'finance.money.source.cash');
+      document.getElementById('moneyTargetLabel').textContent = t(
+        moneyKind === 'load' ? 'finance.money.target.card' : (moneyKind === 'in' ? 'finance.money.target.account' : 'finance.money.target.cash')
+      );
+      const kindWrap = document.getElementById('moneyTargetKindWrap');
+      const targetKindSelect = document.getElementById('moneyTargetKind');
+      if (kindWrap && targetKindSelect) {
+        kindWrap.hidden = true;
+        targetKindSelect.required = false;
+        targetKindSelect.value = '';
+      }
+      syncMoneyInExtras();
+      refillMoneyAccounts();
+      updateMoneyPreview();
+    }
+
+    function syncMoneyInExtras() {
+      const modeWrap = document.getElementById('moneyInModeWrap');
+      const mode = document.getElementById('moneyInMode');
+      if (modeWrap) modeWrap.hidden = moneyKind !== 'in';
+      if (mode) mode.required = moneyKind === 'in';
+      if (moneyKind !== 'in' && mode) mode.value = '';
+      const show = isCollection();
+      const collectionRow = document.getElementById('moneyCollectionRow');
+      if (collectionRow) collectionRow.hidden = !show;
+      ['moneyCustomerWrap', 'moneyProjectWrap', 'moneyContractWrap', 'moneyLineWrap', 'moneyRateWrap'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = !show;
+      });
+      ['moneyCustomer', 'moneyProject', 'moneyContract', 'moneyLine'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.required = show;
+      });
+      if (!show) {
+        const equivalent = document.getElementById('moneyEquivalent');
+        const share = document.getElementById('moneyContractShare');
+        const accountPair = document.getElementById('moneyAccountPairWrap');
+        const linePair = document.getElementById('moneyLinePairWrap');
+        if (equivalent) equivalent.hidden = true;
+        if (share) share.hidden = true;
+        if (accountPair) accountPair.hidden = true;
+        if (linePair) linePair.hidden = true;
+        return;
+      }
+      fillSelect(
+        document.getElementById('moneyCustomer'),
+        collectionCustomers,
+        document.getElementById('moneyCustomer')?.value,
+        (row) => `${row.code} — ${row.name}`
+      );
+      fillSelect(
+        document.getElementById('moneyProject'),
+        collectionProjects,
+        document.getElementById('moneyProject')?.value,
+        (row) => `${row.code} — ${row.name}`
+      );
+      fillSelect(
+        document.getElementById('moneyContract'),
+        collectionContracts,
+        document.getElementById('moneyContract')?.value,
+        (row) => row.contractNo
+      );
+      fillLineSelect();
+      if (!collectionCustomers.length) {
+        loadCollectionCustomers().catch((err) => showAlert('error', err.message));
+      }
+    }
+
+    function updateCollectionPreview(account) {
+      const equivalent = document.getElementById('moneyEquivalent');
+      const share = document.getElementById('moneyContractShare');
+      const rateInput = document.getElementById('moneyRate');
+      const rateHint = document.getElementById('moneyRateHint');
+      const accountPair = document.getElementById('moneyAccountPairWrap');
+      const linePair = document.getElementById('moneyLinePairWrap');
+      const show = isCollection();
+      if (equivalent) equivalent.hidden = !show;
+      if (share) share.hidden = !show;
+      const preview = document.getElementById('moneyPreview');
+      const pairRow = document.getElementById('moneyPairRow');
+      if (!show) {
+        if (preview) preview.hidden = true;
+        if (pairRow) pairRow.hidden = true;
+        return;
+      }
+      const rate = currentRate();
+      if (rateInput) rateInput.value = rate == null ? '' : String(rate);
+      if (rateHint) {
+        rateHint.textContent = rate == null
+          ? (meta.todayRateError || t('finance.money.collection.rate_missing'))
+          : t('finance.money.collection.rate_line', {
+            reporting: meta.reportingCurrency || '',
+            rate,
+            local: meta.localCurrency || ''
+          });
+      }
+      const currency = account?.currencyCode || '';
+      const local = meta.localCurrency;
+      const reporting = meta.reportingCurrency;
+      const accountThird = Boolean(currency) && currency !== local && currency !== reporting;
+      const line = selectedLine();
+      const lineThird = Boolean(line) && line.currency !== currency && line.currency !== local && line.currency !== reporting;
+      if (accountPair) accountPair.hidden = !accountThird;
+      if (linePair) linePair.hidden = !lineThird;
+      const quote = document.getElementById('moneyPairQuote');
+      if (quote && accountThird && !quote.options.length) {
+        quote.innerHTML = [local, reporting].filter(Boolean).map((code) => `<option value="${esc(code)}">${esc(code)}</option>`).join('');
+      }
+      const lineHint = document.getElementById('moneyLinePairHint');
+      if (lineHint && lineThird) {
+        lineHint.textContent = t('finance.money.collection.line_pair_hint', { base: currency, quote: line.currency });
+      }
+      const amount = parseMoneyInput(document.getElementById('moneyAmount')?.value);
+      const spot = previewSpot(amount, currency, accountThird);
+      if (equivalent) {
+        const code = reporting || '';
+        const label = code === 'USD' ? t('finance.money.collection.usd') : t('finance.money.collection.equivalent', { code });
+        equivalent.textContent = spot ? `${label}: ${money(spot.reporting, code)}` : label;
+      }
+      const closed = previewClosed(amount, currency, line, spot, lineThird);
+      const contractShare = previewContractShare(line, closed);
+      if (share) {
+        share.hidden = contractShare == null;
+        share.textContent = contractShare == null
+          ? ''
+          : t('finance.money.collection.contract_share', { amount: money(contractShare, reporting || '') });
+      }
+      if (preview) preview.hidden = (!equivalent || equivalent.hidden) && (!share || share.hidden);
+      if (pairRow) pairRow.hidden = (!accountPair || accountPair.hidden) && (!linePair || linePair.hidden);
+    }
+
+    function previewSpot(amount, currency, accountThird) {
+      const local = meta.localCurrency;
+      const reporting = meta.reportingCurrency;
+      const rate = currentRate();
+      if (!(amount > 0) || !local || !reporting || rate == null || !currency) return null;
+      if (currency === local) {
+        return { local: amount, reporting: local === reporting ? amount : amount / rate };
+      }
+      if (currency === reporting) {
+        return { reporting: amount, local: local === reporting ? amount : amount * rate };
+      }
+      if (!accountThird) return null;
+      const pairRate = parseMoneyInput(document.getElementById('moneyPairRate')?.value);
+      const quote = document.getElementById('moneyPairQuote')?.value;
+      if (!(pairRate > 0) || (quote !== local && quote !== reporting)) return null;
+      if (quote === local) {
+        const amountLocal = amount * pairRate;
+        return { local: amountLocal, reporting: local === reporting ? amountLocal : amountLocal / rate };
+      }
+      const amountReporting = amount * pairRate;
+      return { reporting: amountReporting, local: local === reporting ? amountReporting : amountReporting * rate };
+    }
+
+    function previewClosed(amount, currency, line, spot, lineThird) {
+      if (!(amount > 0) || !line || !currency) return null;
+      if (line.currency === currency) return amount;
+      if (!spot) return null;
+      if (line.currency === meta.localCurrency) return spot.local;
+      if (line.currency === meta.reportingCurrency) return spot.reporting;
+      if (!lineThird) return null;
+      const pairRate = parseMoneyInput(document.getElementById('moneyLinePairRate')?.value);
+      if (!(pairRate > 0)) return null;
+      return amount * pairRate;
+    }
+
+    function previewContractShare(line, closed) {
+      if (!line || closed == null || !(closed > 0)) return null;
+      const base = Number(line.amount);
+      const locked = Number(line.amountReportingLocked);
+      const previousClosed = Number(line.closedAmount || 0);
+      const previousAllocated = Number(line.allocatedReporting || 0);
+      if (!Number.isFinite(base) || base < 0 || !Number.isFinite(locked)) return null;
+      if (Math.abs(previousClosed + closed - base) <= 0.000001) return locked - previousAllocated;
+      if (base === 0) return null;
+      return locked * (closed / base);
+    }
+
+    function refillMoneyAccounts(changed) {
+      const source = document.getElementById('moneySource');
+      const target = document.getElementById('moneyTarget');
+      if (!source || !target) return;
+      let sourceId = source.value;
+      let targetId = target.value;
+      const sourceAccount = accountById(sourceId);
+      const targetAccount = accountById(targetId);
+      const targetKind = document.getElementById('moneyTargetKind')?.value || '';
+      if (moneyKind === 'in' || moneyKind === 'out') {
+        if (sourceAccount && !cashBankAccount(sourceAccount)) sourceId = '';
+        if (targetAccount && (!cashBankAccount(targetAccount) || (moneyKind === 'in' && targetKind && targetAccount.accountType !== targetKind))) targetId = '';
+      } else if (moneyKind === 'transfer' && sourceAccount && targetAccount) {
+        const conflict = sourceId === targetId || sourceAccount.currencyCode !== targetAccount.currencyCode
+          || !cashBankAccount(sourceAccount) || !cashBankAccount(targetAccount);
+        if (conflict) {
+          if (changed === 'source') targetId = '';
+          else sourceId = '';
+        }
+      } else if (moneyKind === 'load') {
+        const bankOk = sourceAccount && sourceAccount.accountType === 'bank';
+        const cardOk = targetAccount && targetAccount.accountType === 'prepaid_card';
+        if (sourceAccount && !bankOk) sourceId = '';
+        if (targetAccount && !cardOk) targetId = '';
+        const bank = accountById(sourceId);
+        const card = accountById(targetId);
+        if (bank && card && (bank.currencyCode !== card.currencyCode
+          || (card.fundingBankAccountId != null && Number(card.fundingBankAccountId) !== Number(bank.id)))) {
+          if (changed === 'source') targetId = '';
+          else sourceId = '';
+        }
+      }
+      const pickedSource = accountById(sourceId);
+      const pickedTarget = accountById(targetId);
+      let sourceRows = [];
+      let targetRows = [];
+      if (moneyKind === 'in') {
+        targetRows = accounts.filter(cashBankAccount);
+      } else if (moneyKind === 'out') {
+        sourceRows = accounts.filter(cashBankAccount);
+      } else if (moneyKind === 'transfer') {
+        sourceRows = accounts.filter((row) => cashBankAccount(row)
+          && (!pickedTarget || (row.currencyCode === pickedTarget.currencyCode && Number(row.id) !== Number(pickedTarget.id))));
+        targetRows = accounts.filter((row) => cashBankAccount(row)
+          && (!pickedSource || (row.currencyCode === pickedSource.currencyCode && Number(row.id) !== Number(pickedSource.id))));
+      } else {
+        const bank = pickedSource && pickedSource.accountType === 'bank' ? pickedSource : null;
+        const card = pickedTarget && pickedTarget.accountType === 'prepaid_card' ? pickedTarget : null;
+        sourceRows = accounts.filter((row) => row.isActive && row.accountType === 'bank'
+          && (!card || ((card.fundingBankAccountId == null || Number(row.id) === Number(card.fundingBankAccountId))
+            && row.currencyCode === card.currencyCode)));
+        targetRows = accounts.filter((row) => row.isActive && row.accountType === 'prepaid_card'
+          && (!bank || ((row.fundingBankAccountId == null || Number(row.fundingBankAccountId) === Number(bank.id))
+            && row.currencyCode === bank.currencyCode)));
+      }
+      writeAccountOptions(source, sourceRows, sourceId);
+      writeAccountOptions(target, targetRows, targetId);
+    }
+
+    function moneyAmountText(account) {
+      if (!account) return '';
+      const parsed = parseMoneyInput(document.getElementById('moneyAmount').value);
+      if (!Number.isFinite(parsed)) return '';
+      return money(parsed, account.currencyCode);
+    }
+
+    function updateMoneyPreview() {
+      const note = document.getElementById('moneyNote');
+      const effect = document.getElementById('moneyEffect');
+      const source = accountById(document.getElementById('moneySource')?.value);
+      const target = accountById(document.getElementById('moneyTarget')?.value);
+      const sourceBalance = document.getElementById('moneySourceBalance');
+      const targetBalance = document.getElementById('moneyTargetBalance');
+      const inNote = moneyInSource() === 'debt'
+        ? 'finance.money.note.debt'
+        : (moneyInSource() === 'investment' ? 'finance.money.note.investment' : 'finance.money.note.in');
+      if (note) note.textContent = t(isCollection() ? 'finance.money.note.collection' : (moneyKind === 'in' ? inNote : `finance.money.note.${moneyKind}`));
+      if (sourceBalance) {
+        sourceBalance.textContent = source
+          ? t('finance.money.balance', { amount: money(source.balance, source.currencyCode) })
+          : '';
+      }
+      if (targetBalance) {
+        targetBalance.textContent = target
+          ? t('finance.money.balance', { amount: money(target.balance, target.currencyCode) })
+          : '';
+      }
+      if (!effect) return;
+      updateCollectionPreview(target);
+      if (moneyKind === 'in') {
+        const amount = moneyAmountText(target);
+        effect.textContent = amount ? t('finance.money.effect.in', { account: target.name, amount }) : '';
+        return;
+      }
+      if (moneyKind === 'out') {
+        const amount = moneyAmountText(source);
+        effect.textContent = amount ? t('finance.money.effect.out', { account: source.name, amount }) : '';
+        return;
+      }
+      const amount = moneyAmountText(source || target);
+      effect.textContent = source && target && amount
+        ? t('finance.money.effect.pair', { source: source.name, target: target.name, amount })
+        : '';
+    }
+
+    function fieldAccount(id, filter) {
+      return `<div class="fos-field"><label for="${id}">${esc(t('finance.field.account'))}</label>${renderAccountSelect(id, filter)}</div>`;
+    }
+
+    function docOptions(filter) {
+      const rows = documents.filter(filter);
+      return `<option value="">${esc(t('finance.field.choose'))}</option>` + rows.map((row) =>
+        `<option value="${row.id}">${esc(row.documentNo)} · ${esc(docLabel(row.docType))} · ${esc(money(row.amount, row.currencyCode))}</option>`
+      ).join('');
+    }
+
+    function accountById(id) {
+      return accounts.find((row) => Number(row.id) === Number(id));
+    }
+
+    function resultText(result) {
+      const lines = (result.balances || []).map((row) => `${row.code}: ${money(row.balance, row.currency || result.document.currencyCode)}`);
+      const replay = result.replay ? ` ${t('finance.replay')}` : '';
+      return `${result.document.documentNo}${replay}. ${lines.join(' · ')}`;
+    }
+
+    async function refreshAll() {
+      showAlert('', '');
+      await loadMeta();
+      await loadAccounts();
+      await loadDocuments();
+      if (hasPermission('finance.transactions.create')) {
+        try { expenseProjects = (await api('GET', '/api/finance/expense-projects')).projects || []; }
+        catch { expenseProjects = []; }
+        try { expenseCatalog = await api('GET', '/api/finance/expense-catalog'); }
+        catch { expenseCatalog = { categories: [], people: [], recent: [] }; }
+        try { employeeAdvances = (await api('GET', '/api/finance/employee-advances')).advances || []; }
+        catch { employeeAdvances = []; }
+      }
+      if (hasPermission('finance.reversal.create')) {
+        const day = document.getElementById('reversalDocumentDate')?.value || today();
+        try {
+          cancelDocuments = (await api('GET', `/api/finance/documents?date=${encodeURIComponent(day)}`)).documents || [];
+        } catch {
+          cancelDocuments = [];
+        }
+      } else {
+        cancelDocuments = [];
+      }
+      let cards = [];
+      let groups = null;
+      if (hasPermission('finance.hub.view')) {
+        try { cards = (await api('GET', '/api/finance/hub')).cards || []; } catch { cards = []; }
+      }
+      if (hasPermission('finance.balances.view')) {
+        try { groups = (await api('GET', '/api/finance/summary')).groups || []; } catch { groups = null; }
+      }
+      renderHub(cards, groups);
+      renderAccounts();
+      renderForms();
+      const view = hashView();
+      if (view.accountId) await showAccountDetail(view.accountId, accountPage);
+      else await renderRecentMovements(recentPage);
+      await renderLock();
+      await refreshPayables();
+      await refreshReceivables();
+      applyTranslations();
+      applyPermissionGate();
+      const desk = hashView().desk;
+      if (desk) applyDesk(desk);
+    }
+
+    async function renderLock() {
+      if (!hasPermission('finance.lock.manage') && !hasPermission('finance.balances.view')) return;
+      try {
+        const data = await api('GET', '/api/finance/lock');
+        document.getElementById('lockCurrent').textContent = `${t('finance.lock.current')}: ${data.lockedThroughDate || t('finance.lock.none')}`;
+        document.getElementById('lockRows').innerHTML = (data.events || []).map((row) => `
+          <tr>
+            <td>${esc(row.createdAt ? new Date(row.createdAt).toLocaleString() : '')}</td>
+            <td>${esc(row.previousDate || '—')}</td>
+            <td>${esc(row.newDate)}</td>
+            <td>${esc(row.reason)}</td>
+            <td>${esc(row.changedByName || '—')}</td>
+          </tr>`).join('');
+      } catch {
+        /* lock görünümü yetkisi yoksa boş kalır */
+      }
+    }
+
+    function onSubmit(formId, scope, runner) {
+      document.getElementById(formId).addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = event.currentTarget.querySelector('button[type="submit"]');
+        button.disabled = true;
+        try {
+          const payload = runner();
+          const key = keyFor(scope, payload);
+          const result = await api('POST', payload.path, payload.body, key);
+          clearKey(scope);
+          showAlert('ok', resultText(result));
+          const active = document.querySelector('.fos-tab.active')?.dataset.tab || 'hub';
+          const current = hashView();
+          await refreshAll();
+          activateTab(active === 'money' ? (current.hash || 'money') : active);
+        } catch (err) {
+          showAlert('error', err.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+
+    function accountForm(row) {
+      const currencies = meta.currencies.map((item) => `<option value="${esc(item.code)}"${row?.currencyCode === item.code ? ' selected' : ''}>${esc(item.code)}</option>`).join('');
+      const users = `<option value="">—</option>` + meta.users.map((item) => `<option value="${item.id}"${Number(row?.responsibleUserId) === Number(item.id) ? ' selected' : ''}>${esc(item.fullName)}</option>`).join('');
+      const locked = Boolean(row?.hasMovements);
+      return `
+        <div class="fos-form-stack">
+          <div class="fos-field"><label>${esc(t('finance.field.name'))}</label><input id="accName" value="${esc(row?.name || '')}" required></div>
+          <div class="fos-field"><label>${esc(t('finance.field.type'))}</label>
+            <select id="accType" ${locked ? 'disabled' : ''}>
+              <option value="cash"${row?.accountType === 'cash' ? ' selected' : ''}>${esc(t('finance.type.cash'))}</option>
+              <option value="bank"${row?.accountType === 'bank' ? ' selected' : ''}>${esc(t('finance.type.bank'))}</option>
+              <option value="prepaid_card"${row?.accountType === 'prepaid_card' ? ' selected' : ''}>${esc(t('finance.type.prepaid_card'))}</option>
+            </select>
+          </div>
+          <div class="fos-field"><label>${esc(t('finance.field.currency'))}</label><select id="accCurrency" ${locked ? 'disabled' : ''}>${currencies}</select></div>
+          <div class="fos-field"><label>${esc(t('finance.field.class'))}</label>
+            <select id="accClass">
+              <option value="">—</option>
+              <option value="official"${row?.classification === 'official' ? ' selected' : ''}>${esc(t('finance.class.official'))}</option>
+              <option value="informal"${row?.classification === 'informal' ? ' selected' : ''}>${esc(t('finance.class.informal'))}</option>
+            </select>
+          </div>
+          <div class="fos-field"><label>${esc(t('finance.field.responsible'))}</label><select id="accUser">${users}</select></div>
+          <div class="fos-field" id="accLastWrap"><label>${esc(t('finance.field.last_four'))}</label><input id="accLast" maxlength="4" value="${esc(row?.cardLastFour || '')}" ${locked ? '' : ''}></div>
+          <div class="fos-field"><label>${esc(t('finance.field.description'))}</label><textarea id="accDescription">${esc(row?.description || '')}</textarea></div>
+          <div class="fos-field"><label><input id="accActive" type="checkbox" ${row?.isActive !== false ? 'checked' : ''}> ${esc(t('finance.status.active'))}</label></div>
+          <p id="accCardNote">${esc(t('finance.note.card_v1'))}</p>
+        </div>`;
+    }
+
+    function openAccount(row) {
+      modal.open({
+        title: row ? t('finance.action.edit_account') : t('finance.action.new_account'),
+        bodyHtml: accountForm(row),
+        onSave: async () => {
+          const type = document.getElementById('accType').value;
+          const payload = {
+            name: document.getElementById('accName').value,
+            accountType: type,
+            currencyCode: document.getElementById('accCurrency').value,
+            classification: document.getElementById('accClass').value || null,
+            responsibleUserId: document.getElementById('accUser').value || null,
+            cardLastFour: type === 'prepaid_card' ? document.getElementById('accLast').value : null,
+            description: document.getElementById('accDescription').value,
+            isActive: document.getElementById('accActive').checked
+          };
+          if (row) await api('PATCH', `/api/finance/accounts/${row.id}`, payload);
+          else await api('POST', '/api/finance/accounts', payload);
+          await refreshAll();
+          activateTab('accounts');
+        }
+      });
+      const toggle = () => {
+        const card = document.getElementById('accType').value === 'prepaid_card';
+        document.getElementById('accLastWrap').hidden = !card;
+        document.getElementById('accCardNote').hidden = !card;
+      };
+      document.getElementById('accType').addEventListener('change', toggle);
+      toggle();
+    }
+
+    await initI18n('/locales');
+    try {
+      await initAppShell();
+    } catch {
+      window.location.href = '/login.html';
+    }
+
+    document.querySelectorAll('.fos-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        if (tab.hidden) return;
+        if (tab.dataset.desk) {
+          const hash = { move: 'money', fx: 'fx', daily: 'daily', advance: 'advance', reversal: 'reversal', load: 'card-load', spend: 'card-spend', refund: 'refund', lock: 'lock' }[tab.dataset.desk];
+          activateTab(hash);
+          return;
+        }
+        if (!tab.dataset.tab) return;
+        activateTab(tab.dataset.tab);
+      });
+    });
+    window.addEventListener('hashchange', () => {
+      const view = hashView();
+      if (view.accountId) {
+        showAccountDetail(view.accountId, 1).catch((err) => showAlert('error', err.message));
+        return;
+      }
+      activateTab(view.tab === 'money' ? view.hash : view.tab);
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', () => refreshAll().catch((err) => showAlert('error', err.message)));
+    document.getElementById('btnNewAccount').addEventListener('click', () => openAccount(null));
+    document.getElementById('accountBack').addEventListener('click', () => activateTab('accounts'));
+    document.getElementById('accountRows').addEventListener('click', (event) => {
+      const edit = event.target.closest('[data-edit]');
+      if (edit) {
+        openAccount(accountById(edit.dataset.edit));
+        return;
+      }
+      const row = event.target.closest('[data-account]');
+      if (!row || !hasPermission('finance.balances.view')) return;
+      accountPage = 1;
+      showAccountDetail(Number(row.dataset.account), 1).catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('recentMovementRows').addEventListener('click', (event) => {
+      const row = event.target.closest('[data-account]');
+      if (!row) return;
+      accountPage = 1;
+      showAccountDetail(Number(row.dataset.account), 1).catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('recentMovementPager').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-page]');
+      if (!button || button.disabled) return;
+      renderRecentMovements(Number(button.dataset.page)).catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('accountMovementPager').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-page]');
+      if (!button || button.disabled) return;
+      const view = hashView();
+      if (!view.accountId) return;
+      showAccountDetail(view.accountId, Number(button.dataset.page)).catch((err) => showAlert('error', err.message));
+    });
+
+    onSubmit('formOpening', 'opening', () => ({
+      path: '/api/finance/openings',
+      body: {
+        accountId: Number(document.getElementById('openingAccount').value),
+        amount: document.getElementById('openingAmount').value,
+        reconciliationNote: document.getElementById('openingNote').value,
+        ...readDates('opening')
+      }
+    }));
+    onSubmit('formFx', 'fx', () => {
+      const mode = document.getElementById('fxMode').value;
+      const body = {
+        fromAccountId: Number(document.getElementById('fxSource').value),
+        toAccountId: Number(document.getElementById('fxTarget').value),
+        sourceAmount: document.getElementById('fxSourceAmount').value,
+        commissionPercent: document.getElementById('fxCommission').value,
+        reason: document.getElementById('fxReason').value,
+        ...readDates('fx')
+      };
+      if (mode === 'rate') {
+        body.rate = document.getElementById('fxRate').value;
+        body.rateBasis = document.getElementById('fxRateBasis').value;
+      } else {
+        body.targetAmount = document.getElementById('fxNet').value;
+      }
+      return { path: '/api/finance/fx-exchanges', body };
+    });
+    document.getElementById('btnDayReport').addEventListener('click', () => {
+      loadDayReport(true);
+    });
+    document.getElementById('btnDayClose').addEventListener('click', async () => {
+      const button = document.getElementById('btnDayClose');
+      button.disabled = true;
+      try {
+        const result = await api('POST', '/api/finance/day-close', {
+          date: document.getElementById('dayReportDate').value
+        });
+        showAlert('ok', t('finance.day.notified', { count: result.notifiedCount }));
+        renderDayReport(result.report);
+      } catch (err) {
+        showAlert('error', err.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    onSubmit('formMoney', 'money', () => {
+      const kind = document.getElementById('moneyKind').value;
+      const amount = document.getElementById('moneyAmount').value;
+      const reason = document.getElementById('moneyReason').value;
+      const dates = readDates('money');
+      if (kind === 'in' && isCollection()) {
+        const rate = currentRate();
+        if (rate == null) throw new Error(meta.todayRateError || t('finance.money.collection.rate_missing'));
+        const customerId = Number(document.getElementById('moneyCustomer').value);
+        const projectId = Number(document.getElementById('moneyProject').value);
+        const contractId = Number(document.getElementById('moneyContract').value);
+        const lineId = Number(document.getElementById('moneyLine').value);
+        const accountId = Number(document.getElementById('moneyTarget').value);
+        if (!customerId || !projectId || !contractId || !lineId || !accountId) {
+          throw new Error(t('finance.money.collection.incomplete'));
+        }
+        const account = accountById(accountId);
+        const currency = account?.currencyCode || '';
+        const body = {
+          customerId,
+          projectId,
+          contractId,
+          lineId,
+          accountId,
+          amount,
+          reason,
+          ...dates,
+          fxLocalPerReporting: rate
+        };
+        if (currency && currency !== meta.localCurrency && currency !== meta.reportingCurrency) {
+          const pairRate = parseMoneyInput(document.getElementById('moneyPairRate').value);
+          if (!(pairRate > 0)) throw new Error(t('finance.money.collection.pair_required'));
+          body.pair = { base: currency, quote: document.getElementById('moneyPairQuote').value, rate: pairRate };
+        }
+        const line = selectedLine();
+        if (line && line.currency !== currency && line.currency !== meta.localCurrency && line.currency !== meta.reportingCurrency) {
+          const lineRate = parseMoneyInput(document.getElementById('moneyLinePairRate').value);
+          if (!(lineRate > 0)) throw new Error(t('finance.money.collection.pair_required'));
+          body.linePair = { rate: lineRate };
+        }
+        return { path: '/api/finance/customer-collections', body };
+      }
+      if (kind === 'in') {
+        const inflowSource = moneyInSource();
+        if (inflowSource !== 'debt' && inflowSource !== 'investment') {
+          throw new Error(t('finance.money.in.choose'));
+        }
+        return {
+          path: '/api/finance/cash-in',
+          body: {
+            accountId: Number(document.getElementById('moneyTarget').value),
+            amount,
+            reason,
+            inflowSource,
+            ...dates
+          }
+        };
+      }
+      if (kind === 'out') {
+        return {
+          path: '/api/finance/cash-out',
+          body: { accountId: Number(document.getElementById('moneySource').value), amount, reason, ...dates }
+        };
+      }
+      if (kind === 'transfer') {
+        const fromAccountId = Number(document.getElementById('moneySource').value);
+        const toAccountId = Number(document.getElementById('moneyTarget').value);
+        if (!fromAccountId || !toAccountId || fromAccountId === toAccountId) {
+          throw new Error(t('finance.money.same_account'));
+        }
+        return {
+          path: '/api/finance/transfers',
+          body: { fromAccountId, toAccountId, amount, reason, ...dates }
+        };
+      }
+      return {
+        path: '/api/finance/card-loads',
+        body: {
+          bankAccountId: Number(document.getElementById('moneySource').value),
+          cardAccountId: Number(document.getElementById('moneyTarget').value),
+          amount,
+          reason,
+          ...dates
+        }
+      };
+    });
+    onSubmit('formSpend', 'spend', () => ({
+      path: '/api/finance/card-spends',
+      body: {
+        cardAccountId: Number(document.getElementById('spendCard').value),
+        amount: document.getElementById('spendAmount').value,
+        reason: document.getElementById('spendReason').value,
+        ...readDates('spend')
+      }
+    }));
+    onSubmit('formAdvance', 'advance', () => ({
+      path: '/api/finance/employee-advances',
+      body: {
+        occurredOn: document.getElementById('advanceOccurred').value,
+        employeeId: Number(document.getElementById('advanceEmployee').value),
+        accountId: Number(document.getElementById('advanceAccount').value),
+        amount: document.getElementById('advanceAmount').value,
+        note: document.getElementById('advanceNote').value
+      }
+    }));
+    onSubmit('formRefund', 'refund', () => ({
+      path: '/api/finance/card-refunds',
+      body: {
+        sourceDocumentId: Number(document.getElementById('refundSource').value),
+        amount: document.getElementById('refundAmount').value,
+        reason: document.getElementById('refundReason').value,
+        ...readDates('refund')
+      }
+    }));
+    onSubmit('formReversal', 'reversal', () => {
+      const day = document.getElementById('reversalDocumentDate').value;
+      return {
+        path: '/api/finance/reversals',
+        body: {
+          sourceDocumentId: Number(document.getElementById('reversalSource').value),
+          reason: document.getElementById('reversalReason').value,
+          documentDate: day,
+          occurredOn: day,
+          postingDate: today()
+        }
+      };
+    });
+    document.getElementById('formLock').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      try {
+        await api('PUT', '/api/finance/lock', {
+          lockedThroughDate: document.getElementById('lockDate').value,
+          reason: document.getElementById('lockReason').value
+        });
+        showAlert('ok', t('finance.lock.saved'));
+        await refreshAll();
+        activateTab('lock');
+      } catch (err) {
+        showAlert('error', err.message);
+      }
+    });
+
+    refreshPayables = mountPayables({
+      api, t, esc, money, today, showAlert, hasPermission, applyPermissionGate, applyTranslations
+    });
+    refreshReceivables = mountReceivables({
+      api, t, esc, money, today, showAlert, hasPermission
+    });
+    await refreshAll();
+    const opening = hashView();
+    if (opening.accountId) markTab('accounts');
+    else activateTab(opening.tab === 'money' ? opening.hash : opening.tab);
+  </script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+---
+description: Sidebar accordion alt menü — her modül registry sayfalarından
+globs: modules/**/module.manifest.json,backend/services/adminRegistryService.js,packages/ui/js/app-shell.js
+alwaysApply: true
+---
+
+# Sidebar alt menü kuralı (NAV-ACC)
+
+**Global kural:** Her aktif modülün sidebar accordion altında **tüm alt sayfaları** görünür ve **boş dönmez**.
+
+## Boş menü yasağı (NAV-ACC-01)
+
+- Açılan accordion gövdesinde **en az 1 linkli alt sayfa** olmalı.
+- Her alt öğe: geçerli `href` (`path` → `/dosya.html` veya `/dosya.html#sekme`) + görünür `nameI18nKey` metni.
+- Ham i18n key, boş `<span>` veya `href="#"` / `href=""` **yasak**.
+- İzin / `is_active` / `is_visible` nedeniyle sayfa yoksa modül grubu API'de hiç dönmez; yarım/boş accordion render edilmez.
+- `items[]` yalnızca hub değil — accordion yedek gruplama için **tüm izinli sayfalar** `items` içinde de bulunur.
+
+## Kaynak
+
+- `erp_pages` — `module.manifest.json` içindeki `pages[]`
+- `/api/nav` → `groups[].pages[]` (birincil) + `items[]` (tüm sayfalar, geriye uyum)
+- Hardcoded menü **yasak**
+
+## Manifest zorunluluğu
+
+Her modül ekranı için ayrı `pageKey`:
+
+| Tür | path örneği | showInNav |
+|-----|-------------|-----------|
+| Hub | `admin.html` | `true` (veya hub flag) |
+| Alt ekran | `admin.html#users`, `projects.html#list` | `false` |
+
+- `is_active: true`, `is_visible: true`
+- `requiredPermissions` + isteğe bağlı `permissionMode` (`any` / `all`)
+- `sortOrder` sidebar sırası
+- `nameI18nKey`: `page.{module}.{screen}` — dört dilde `locales/*.json`
+
+Kayıt: `npm run modules:register -- --module=X`
+
+## UI (`app-shell.js`)
+
+- Accordion tüm `groups[].pages` render eder (`navPagesForGroup` — path zorunlu).
+- Modül başlığı **hub linki** (`fos-nav-group-hub-link`); chevron ile aç/kapa (`fos-nav-group-toggle`).
+- Alt öğeler `<a href>` ile tam sayfa/hash navigasyonu (`/dosya.html#sekme`).
+- Aktif sayfa **URL path + hash** ile eşleşir (`syncNavActiveFromLocation`).
+- `renderNavGroups` sonrası `applyTranslations()` + `syncNavActiveFromLocation()` çağrılır.
+- `hashchange` / `popstate` → `syncNavActiveFromLocation()` (global, zorunlu).
+
+## Aktif menü senkronu (NAV-ACC-02)
+
+- Hash’li sayfa (`stock.html#brands`, `admin.html#users`) açıkken yalnızca o alt menü öğesi `active` olur; hub **aktif görünmez**.
+- Sekme tıklanınca `location.hash` güncellenir ve `syncNavActiveFromLocation()` çağrılır.
+- Manifest `path`: hub `modül.html`, alt ekran `modül.html#sekme` — ayrı `pageKey` zorunlu.
+- Karantina / eski dosya yolu (`stock-brands.html` vb.) nav’da **yasak**; `modules:register` ile güncelle.
+
+## Referans
+
+- Admin: `modules/admin/module.manifest.json` (9 sayfa)
+- Projeler: hub + list
+- Test: `npm run test:gate3-shell-accordion`

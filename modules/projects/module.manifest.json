@@ -1,0 +1,152 @@
+{
+  "moduleKey": "projects",
+  "manifestVersion": "1.0.0",
+  "nameI18nKey": "module.projects.name",
+  "icon": "projects",
+  "sortOrder": 20,
+  "defaultActive": true,
+  "defaultVisible": true,
+  "dependencies": [],
+  "permissions": [
+    { "permKey": "module.projects", "name": "Projeler modülü", "moduleKey": "projects" },
+    { "permKey": "projects.hub.view", "name": "Proje hub", "moduleKey": "projects" },
+    { "permKey": "projects.view", "name": "Proje görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.create", "name": "Proje oluşturma", "moduleKey": "projects" },
+    { "permKey": "projects.edit", "name": "Proje düzenleme", "moduleKey": "projects" },
+    { "permKey": "projects.archive", "name": "Proje arşivleme", "moduleKey": "projects" },
+    { "permKey": "projects.status.change", "name": "Proje durum değiştirme", "moduleKey": "projects" },
+    { "permKey": "projects.overview.view", "name": "Proje genel bakış", "moduleKey": "projects" },
+    { "permKey": "projects.contracts.view", "name": "Proje sözleşmeleri görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.contracts.manage", "name": "Proje sözleşmesi ekleme / düzenleme / belge", "moduleKey": "projects" },
+    { "permKey": "projects.supply.view", "name": "Proje satınalma / stok görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.labor.view", "name": "Proje işçilik görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.expenses.view", "name": "Proje genel gider görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.progress.view", "name": "Proje ilerlemesi görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.payments.view", "name": "Proje tahsilatları görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.payments.manage", "name": "Proje tahsilatı ekleme / belge", "moduleKey": "projects" },
+    { "permKey": "projects.finance.view", "name": "Proje finans özeti görüntüleme", "moduleKey": "projects" },
+    { "permKey": "projects.finance.print", "name": "Proje finans özeti PDF indirme", "moduleKey": "projects" }
+    ,{ "permKey": "projects.quotes.view", "name": "Fiyat teklifleri görüntüleme", "moduleKey": "projects" }
+    ,{ "permKey": "projects.quotes.manage", "name": "Fiyat teklifi oluşturma ve revize etme", "moduleKey": "projects" }
+    ,{ "permKey": "projects.quotes.convert", "name": "Fiyat teklifini projeye dönüştürme", "moduleKey": "projects" }
+  ],
+  "pages": [
+    {
+      "pageKey": "projects.hub",
+      "path": "projects.html",
+      "nameI18nKey": "page.projects.hub",
+      "icon": "projects",
+      "requiredPermissions": ["module.projects", "projects.hub.view"],
+      "permissionMode": "all",
+      "showInNav": true,
+      "sortOrder": 1,
+      "cards": [
+        {
+          "cardKey": "projects.card.list",
+          "titleI18nKey": "projects.card.list.title",
+          "descriptionI18nKey": "projects.card.list.desc",
+          "targetPath": "projects.html#list",
+          "requiredPermissions": ["projects.view"],
+          "sortOrder": 1
+        },
+        {
+          "cardKey": "projects.card.finance",
+          "titleI18nKey": "projects.card.finance.title",
+          "descriptionI18nKey": "projects.card.finance.desc",
+          "targetPath": "projects.html#finance",
+          "requiredPermissions": ["projects.view", "projects.finance.view"],
+          "permissionMode": "all",
+          "sortOrder": 2
+        },
+        {
+          "cardKey": "projects.card.quotes",
+          "titleI18nKey": "projects.quotes.title",
+          "descriptionI18nKey": "projects.quotes.desc",
+          "targetPath": "projects.html#quotes",
+          "requiredPermissions": ["projects.view", "projects.quotes.view"],
+          "permissionMode": "all",
+          "sortOrder": 3
+        }
+      ],
+      "actions": [
+        {
+          "actionKey": "projects.action.refresh",
+          "labelI18nKey": "common.refresh",
+          "actionType": "button",
+          "requiredPermissions": ["projects.hub.view"],
+          "sortOrder": 1
+        }
+      ]
+    },
+    {
+      "pageKey": "projects.list",
+      "path": "projects.html#list",
+      "nameI18nKey": "page.projects.list",
+      "icon": "projects",
+      "requiredPermissions": ["projects.view", "module.projects"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 2,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "projects.companies",
+      "path": "companies.html",
+      "nameI18nKey": "page.projects.companies",
+      "icon": "projects",
+      "requiredPermissions": ["companies.view", "projects.view", "projects.create"],
+      "permissionMode": "any",
+      "showInNav": false,
+      "isActive": false,
+      "isVisible": false,
+      "sortOrder": 4,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "projects.finance",
+      "path": "projects.html#finance",
+      "nameI18nKey": "page.projects.finance",
+      "icon": "projects",
+      "requiredPermissions": ["module.projects", "projects.view", "projects.finance.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 3,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "projects.expenses",
+      "path": "projects.html#expenses",
+      "nameI18nKey": "page.projects.expenses",
+      "icon": "projects",
+      "requiredPermissions": ["module.projects", "projects.view", "projects.expenses.view"],
+      "permissionMode": "all",
+      "isActive": false,
+      "isVisible": false,
+      "showInNav": false,
+      "sortOrder": 4,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "projects.quotes",
+      "path": "projects.html#quotes",
+      "nameI18nKey": "page.projects.quotes",
+      "icon": "projects",
+      "requiredPermissions": ["module.projects", "projects.view", "projects.quotes.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 5,
+      "cards": [],
+      "actions": []
+    }
+  ]
+}

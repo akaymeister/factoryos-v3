@@ -1,0 +1,18 @@
+---
+description: Para hesap 6 hane, gösterim her para biriminde 2 hane
+alwaysApply: true
+---
+
+# Para formatı (kesin)
+
+Hesap ve saklama virgülden sonra **6 hane**. Ekranda her para birimi **2 hane** gösterir.
+
+Gösterim tek biçimdir. Binlik ayraç nokta, ondalık ayraç virgül, kod sonda:
+
+- `4.000.000,00 UZS`
+- `5.000,00 TRY`
+- `1.200,00 USD`
+
+Para birimine göre 0 hane veya sembol öneki kullanılmaz. Kod, adminde kayıtlı para birimi kodudur.
+
+Tek kaynak: `packages/ui/js/money.js` ve `backend/utils/money.js` içindeki `formatMoney`. Modül kendi para formatını yazmaz.

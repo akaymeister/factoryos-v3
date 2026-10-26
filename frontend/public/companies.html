@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Müşteriler ve Tedarikçiler</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+  <div class="fos-app">
+    <aside class="fos-sidebar">
+      <div class="fos-brand">
+        <div class="fos-brand-mark">
+          <div class="fos-brand-icon">FO</div>
+          <div class="fos-brand-text">
+            <strong data-i18n="app.name">FactoryOS V3</strong>
+            <span data-i18n="footer.gate">Gate 1 · Çekirdek iskelet</span>
+          </div>
+        </div>
+      </div>
+      <nav class="fos-nav" id="fosNav"></nav>
+      <div class="fos-sidebar-foot">FactoryOS V3</div>
+    </aside>
+    <div class="fos-main">
+      <header class="fos-topbar">
+        <div class="fos-topbar-start">
+          <button type="button" class="fos-sidebar-toggle" id="fosSidebarToggle" aria-label="Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="fos-breadcrumb"><strong data-i18n="module.finance.name">Finans</strong></div>
+          <span class="fos-badge-super" id="fosSuperBadge" hidden data-i18n="badge.super_admin">Süper Yönetim</span>
+        </div>
+        <div class="fos-topbar-actions" id="fosTopbarActions">
+          <div class="fos-lang" id="fosLangSwitcher"></div>
+          <div class="fos-shell-control fos-notify-wrap">
+            <button type="button" class="fos-notify-btn" id="fosNotifyBtn" aria-expanded="false" aria-haspopup="true" data-i18n-title="shell.notifications.title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="fos-notify-badge" id="fosNotifyBadge" hidden>0</span>
+            </button>
+            <div class="fos-dropdown fos-notify-panel" id="fosNotifyPanel" hidden role="menu">
+              <div class="fos-dropdown-header" data-i18n="shell.notifications.title">Bildirimler</div>
+              <p class="fos-dropdown-empty" data-i18n="shell.notifications.empty">Şu anda yeni bildirim yok</p>
+            </div>
+          </div>
+          <div class="fos-shell-control fos-user-menu-wrap">
+            <button type="button" class="fos-user-menu-trigger" id="fosUserMenuTrigger" aria-expanded="false" aria-haspopup="true">
+              <span class="fos-avatar" id="fosAvatar">--</span>
+              <span class="fos-user-menu-name" id="fosUserMenuName"></span>
+              <svg class="fos-user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="fos-dropdown fos-user-menu" id="fosUserMenu" hidden role="menu">
+              <button type="button" class="fos-dropdown-item" data-shell-action="profile" data-i18n="shell.user_menu.profile">Profilim</button>
+              <a href="/change-password.html" class="fos-dropdown-item" data-i18n="shell.user_menu.change_password">Şifre değiştir</a>
+              <button type="button" class="fos-dropdown-item" data-shell-action="notifications" data-i18n="shell.user_menu.notifications">Bildirimler</button>
+              <div class="fos-dropdown-divider"></div>
+              <button type="button" class="fos-dropdown-item fos-dropdown-item-danger" data-shell-action="logout" data-i18n="shell.user_menu.logout">Çıkış</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="fos-content">
+        <div class="fos-page-header">
+          <div>
+            <h1 id="companyTitle" data-i18n="page.finance.customers">Müşteriler</h1>
+            <p data-i18n="companies.subtitle">Projeler, satın alma ve finans aynı firma kaydını kullanır</p>
+          </div>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-i18n="common.refresh">Yenile</button>
+        </div>
+        <p id="companyAlert" class="fos-alert" hidden></p>
+        <div class="fos-tabs fos-tabs-scroll" role="tablist">
+          <a class="fos-tab" href="/finance.html" data-perm="finance.hub.view" data-i18n="page.finance.hub">Finans</a>
+          <a class="fos-tab" href="/finance.html#accounts" data-perm="finance.accounts.manage|finance.balances.view" data-i18n="page.finance.accounts">Hesaplar</a>
+          <a class="fos-tab" href="/finance.html#opening" data-perm="finance.opening.create" data-i18n="page.finance.opening">Açılış</a>
+          <a class="fos-tab" href="/finance.html#money" data-perm="finance.transactions.create|finance.reversal.create|finance.refund.create|finance.lock.manage" data-i18n="page.finance.money">Ödeme İşlemleri</a>
+          <a class="fos-tab" href="/companies.html#customers" data-company-tab="customer" data-perm="companies.view|finance.parties.view|finance.parties.manage" data-i18n="page.finance.customers">Müşteriler</a>
+          <a class="fos-tab" href="/companies.html#suppliers" data-company-tab="supplier" data-perm="companies.view|finance.parties.view|finance.parties.manage" data-i18n="page.finance.suppliers">Tedarikçiler</a>
+          <a class="fos-tab" href="/finance.html#bills" data-perm="finance.bills.view|finance.bills.manage" data-i18n="page.finance.bills">Borç bilgileri</a>
+          <a class="fos-tab" href="/finance.html#pay-requests" data-perm="finance.payments.request|finance.payment.approve|finance.payments.record" data-i18n="page.finance.pay_requests">Ödeme talepleri</a>
+          <a class="fos-tab" href="/finance.html#payables" data-perm="finance.payables.view" data-i18n="page.finance.payables">Tedarikçi ekstresi</a>
+        </div>
+        <section class="fos-panel active" id="panel-list">
+          <div class="fos-card fos-form-section">
+            <div class="fos-company-list-bar">
+              <form id="companyFilters" class="fos-company-filters">
+                <div class="fos-field fos-company-filter-search">
+                  <label for="companySearch" data-i18n="companies.field.search">Kod veya ad</label>
+                  <input id="companySearch" autocomplete="off" />
+                </div>
+                <div class="fos-field fos-company-filter-status">
+                  <label for="companyActive" data-i18n="finance.col.status">Durum</label>
+                  <select id="companyActive">
+                    <option value="all" data-i18n="companies.filter.all">Tümü</option>
+                    <option value="1" data-i18n="companies.filter.active">Aktif</option>
+                    <option value="0" data-i18n="companies.filter.inactive">Pasif</option>
+                  </select>
+                </div>
+              </form>
+              <div class="fos-page-header-actions">
+                <button type="button" class="fos-btn fos-btn-primary" id="btnAddCustomer" data-company-add="customer" data-i18n="companies.action.add_customer">Müşteri ekle</button>
+                <button type="button" class="fos-btn fos-btn-primary" id="btnAddSupplier" data-company-add="supplier" data-i18n="companies.action.add_supplier">Tedarikçi ekle</button>
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table">
+                <thead>
+                  <tr id="companyHead"></tr>
+                </thead>
+                <tbody id="companyRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <section class="fos-panel" id="panel-work" hidden>
+          <div class="fos-card fos-form-section">
+            <form id="workAreaForm" class="fos-company-list-bar">
+              <div class="fos-field fos-work-area-name">
+                <label for="workAreaName" data-i18n="companies.work.name">Çalışma alanı</label>
+                <input id="workAreaName" maxlength="160" autocomplete="off" required>
+              </div>
+              <div class="fos-page-header-actions">
+                <button type="submit" class="fos-btn fos-btn-primary" id="btnAddWorkArea" data-perm="companies.create|finance.parties.manage|purchasing.orders.process|module.purchasing" data-i18n="companies.work.add">Ekle</button>
+              </div>
+            </form>
+            <div class="fos-table-wrap">
+              <table class="fos-table">
+                <thead>
+                  <tr><th data-i18n="companies.work.name">Çalışma alanı</th></tr>
+                </thead>
+                <tbody id="workAreaRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <section class="fos-panel" id="panel-company" hidden>
+          <div class="fos-card fos-form-section">
+            <div class="fos-company-list-bar">
+              <button type="button" class="fos-btn fos-btn-secondary" id="btnCompanyBack" data-i18n="companies.action.back">Listeye dön</button>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnAddCurrent" data-i18n="companies.action.add_customer">Müşteri ekle</button>
+            </div>
+            <h3 id="companyDetailTitle"></h3>
+            <div id="companyDetail"></div>
+          </div>
+        </section>
+        <section class="fos-panel" id="panel-match" hidden>
+          <div class="fos-card fos-form-section">
+            <p class="fos-form-actions">
+              <button type="button" class="fos-btn fos-btn-secondary" id="btnMatchBack" data-i18n="companies.action.back">Listeye dön</button>
+            </p>
+            <p class="fos-help" data-i18n="companies.note.no_merge">Aynı adlar kendiliğinden birleşmez.</p>
+            <div id="matchBody"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div class="fos-locale-toast" id="fosLocaleToast" hidden role="status"></div>
+  <div class="fos-modal-backdrop" id="entityEditModalBackdrop" hidden></div>
+  <div class="fos-modal" id="entityEditModal" hidden role="dialog" aria-labelledby="entityEditModalTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="entityEditModalTitle"></h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="entityEditModalClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="entityEditModalError" class="fos-alert fos-alert-error" hidden></p>
+      <div id="entityEditModalBody"></div>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="entityEditModalCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="entityEditModalSave" data-i18n="common.save">Kaydet</button>
+    </div>
+  </div>
+  <div class="fos-modal-overlay" id="fosProfileOverlay" hidden>
+    <div class="fos-modal fos-profile-placeholder" role="dialog" aria-labelledby="fosProfileTitle">
+      <h2 id="fosProfileTitle" data-i18n="shell.profile.placeholder_title">Profil</h2>
+      <p data-i18n="shell.profile.placeholder_body">Profil düzenleme yakında eklenecek.</p>
+      <button type="button" class="fos-btn fos-btn-secondary" id="fosProfileClose" data-i18n="common.close">Kapat</button>
+    </div>
+  </div>
+  <script type="module">
+    import { initI18n, t, applyTranslations } from '/packages/ui/js/i18n.js';
+    import { initAppShell, syncNavActiveFromLocation } from '/packages/ui/js/app-shell.js';
+    import { applyPermissionGate, hasPermission } from '/packages/ui/js/permission-gate.js';
+    import { formatMoney } from '/packages/ui/js/money.js';
+    import { createEntityModalController } from '/packages/ui/js/entity-modal.js';
+
+    await initI18n('/locales');
+    try {
+      await initAppShell();
+    } catch (err) {
+      console.error(err);
+      window.location.href = '/login.html';
+    }
+    applyPermissionGate();
+    const modal = createEntityModalController();
+    const state = { role: 'customer', view: 'list', companies: [], summaries: {}, countries: [], workAreas: [] };
+
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function showAlert(kind, message) {
+      const el = document.getElementById('companyAlert');
+      el.className = kind === 'error' ? 'fos-alert fos-alert-error' : 'fos-alert';
+      el.textContent = message;
+      el.hidden = !message;
+    }
+
+    async function fetchJson(url, options) {
+      const res = await fetch(url, { credentials: 'include', ...options });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function rolesOf(row) {
+      return [row.isCustomer ? t('companies.field.customer') : '', row.isSupplier ? t('companies.field.supplier') : ''].filter(Boolean).join(', ');
+    }
+
+    function companyOptions(selected) {
+      return `<option value="">${esc(t('finance.field.choose'))}</option>${state.companies.map((row) =>
+        `<option value="${row.id}"${Number(selected) === row.id ? ' selected' : ''}>${esc(row.code)} — ${esc(row.name)}</option>`
+      ).join('')}`;
+    }
+
+    function dayText(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value || ''));
+      return match ? `${match[3]}.${match[2]}.${match[1]}` : '—';
+    }
+
+    function moneyText(amount, currencyCode) {
+      try {
+        return formatMoney(amount, currencyCode);
+      } catch {
+        return `${amount} ${currencyCode}`;
+      }
+    }
+
+    function moneyCell(field) {
+      if (!field || field.restricted) return `<span class="fos-text-muted">${esc(t('companies.amount.restricted'))}</span>`;
+      if (field.schemaPending || field.amounts == null) return `<span class="fos-text-muted">${esc(t('companies.amount.pending'))}</span>`;
+      if (!field.amounts.length) return esc(t('companies.amount.none'));
+      return field.amounts.map((row) => esc(moneyText(row.amount, row.currencyCode))).join('<br>');
+    }
+
+    function syncAddButtons() {
+      const customer = state.role === 'customer';
+      document.querySelectorAll('[data-company-add]').forEach((button) => {
+        const show = state.role !== 'work' && (button.dataset.companyAdd === 'customer') === customer;
+        button.hidden = !show;
+        if (show) button.removeAttribute('aria-hidden');
+        else button.setAttribute('aria-hidden', 'true');
+      });
+      const current = document.getElementById('btnAddCurrent');
+      if (!current) return;
+      const key = state.role === 'supplier' ? 'companies.action.add_supplier' : 'companies.action.add_customer';
+      current.dataset.i18n = key;
+      current.textContent = t(key);
+      current.hidden = false;
+      current.removeAttribute('aria-hidden');
+    }
+
+    function showSave(visible) {
+      const save = document.getElementById('entityEditModalSave');
+      if (save) save.hidden = !visible;
+    }
+
+    async function ensureCountries() {
+      if (state.countries.length) return;
+      const data = await fetchJson('/api/companies/countries');
+      state.countries = data.countries || [];
+    }
+
+    function countryOptions(selected) {
+      const code = selected || '';
+      const rows = state.countries.slice();
+      if (code && !rows.some((row) => row.code === code)) rows.push({ code, name: code });
+      const options = [`<option value="">${esc(t('finance.field.choose'))}</option>`];
+      for (const row of rows) {
+        options.push(`<option value="${esc(row.code)}"${row.code === code ? ' selected' : ''}>${esc(row.name)}</option>`);
+      }
+      return options.join('');
+    }
+
+    function workAreaFields(row) {
+      const selectedId = Number(row?.workAreas?.[0]?.id || 0);
+      const options = [`<option value="">${esc(t('finance.field.choose'))}</option>`];
+      for (const area of state.workAreas) {
+        options.push(`<option value="${area.id}"${Number(area.id) === selectedId ? ' selected' : ''}>${esc(area.name)}</option>`);
+      }
+      return `<div class="fos-field"><label for="coWorkArea">${esc(t('companies.work.title'))}</label><select id="coWorkArea">${options.join('')}</select></div>`;
+    }
+
+    async function ensureWorkAreas() {
+      const data = await fetchJson('/api/companies/work-areas');
+      state.workAreas = data.workAreas || [];
+    }
+
+    function formFields(row) {
+      return `
+        <div class="fos-company-form">
+          <div class="fos-field">
+            <label for="coName">${esc(t('finance.col.name'))}</label>
+            <input id="coName" value="${esc(row?.name || '')}" required maxlength="255" autocomplete="organization">
+          </div>
+          <div class="fos-field">
+            <label for="coCountry">${esc(t('finance.field.country'))}</label>
+            <select id="coCountry">${countryOptions(row?.countryCode || '')}</select>
+          </div>
+          <div class="fos-field">
+            <label for="coContact">${esc(t('companies.field.contact'))}</label>
+            <input id="coContact" value="${esc(row?.contactName || '')}" autocomplete="name">
+          </div>
+          <div class="fos-field">
+            <label for="coPhone">${esc(t('companies.field.phone'))}</label>
+            <input id="coPhone" value="${esc(row?.phone || '')}" autocomplete="tel" inputmode="tel">
+          </div>
+          <div class="fos-field">
+            <label for="coEmail">${esc(t('companies.field.email'))}</label>
+            <input id="coEmail" type="email" value="${esc(row?.email || '')}" autocomplete="email" inputmode="email">
+          </div>
+          ${state.role === 'supplier' ? '' : `<div class="fos-field">
+            <label for="coTerm">${esc(t('companies.field.term'))}</label>
+            <input id="coTerm" type="number" min="0" inputmode="numeric" value="${row?.defaultTermDays ?? ''}">
+          </div>`}
+          ${state.role === 'supplier' ? workAreaFields(row) : ''}
+          ${row ? `<div class="fos-field fos-company-active"><label for="coActive">${esc(t('finance.col.status'))}</label><input id="coActive" type="checkbox"${row.isActive ? ' checked' : ''}></div>` : ''}
+        </div>`;
+    }
+
+    function readForm(existing) {
+      const body = {
+        name: document.getElementById('coName').value,
+        countryCode: document.getElementById('coCountry').value,
+        contactName: document.getElementById('coContact').value,
+        phone: document.getElementById('coPhone').value,
+        email: document.getElementById('coEmail').value
+      };
+      const term = document.getElementById('coTerm');
+      if (term) body.defaultTermDays = term.value;
+      if (state.role === 'supplier') {
+        const area = document.getElementById('coWorkArea');
+        body.workAreaIds = area?.value ? [Number(area.value)] : [];
+      }
+      if (existing) body.isActive = document.getElementById('coActive').checked;
+      else {
+        body.isCustomer = state.role === 'customer';
+        body.isSupplier = state.role === 'supplier';
+      }
+      return body;
+    }
+
+    function summaryOf(id) {
+      return state.summaries[id] || state.summaries[String(id)] || {};
+    }
+
+    function renderHead() {
+      const customer = state.role === 'customer';
+      const heads = customer
+        ? ['finance.col.code', 'finance.col.name', 'companies.col.contract', 'companies.col.collected', 'companies.col.open_receivable', 'admin.table.actions']
+        : ['finance.col.code', 'finance.col.name', 'companies.col.posted_purchase', 'companies.col.paid', 'companies.col.remaining', 'admin.table.actions'];
+      document.getElementById('companyHead').innerHTML = heads.map((key) => `<th data-i18n="${key}">${esc(t(key))}</th>`).join('');
+    }
+
+    async function loadList() {
+      const q = document.getElementById('companySearch').value.trim();
+      const active = document.getElementById('companyActive').value;
+      const [data, summary] = await Promise.all([
+        fetchJson(`/api/companies?role=${encodeURIComponent(state.role)}&active=${encodeURIComponent(active)}&q=${encodeURIComponent(q)}`),
+        fetchJson(`/api/companies/summaries?role=${encodeURIComponent(state.role)}`)
+      ]);
+      state.companies = data.companies || [];
+      state.summaries = summary.rows || {};
+      renderHead();
+      const canEdit = hasPermission('companies.update') || hasPermission('finance.parties.manage');
+      document.getElementById('companyRows').innerHTML = state.companies.map((row) => {
+        const money = summaryOf(row.id);
+        const figures = state.role === 'customer'
+          ? [moneyCell(money.contracts), moneyCell(money.collected), moneyCell(money.openReceivable)]
+          : [moneyCell(money.postedBills), moneyCell(money.paid), moneyCell(money.remaining)];
+        return `
+        <tr data-company="${row.id}">
+          <td>${esc(row.code)}</td>
+          <td>${esc(row.name)}${state.role === 'supplier' && row.workAreas?.length ? `<div class="fos-text-muted">${esc(row.workAreas.map((area) => area.name).join(', '))}</div>` : ''}</td>
+          ${figures.map((cell) => `<td>${cell}</td>`).join('')}
+          <td>
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-detail="${row.id}">${esc(t('companies.action.detail'))}</button>
+            ${canEdit ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-edit="${row.id}">${esc(t('companies.action.edit'))}</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('') || `<tr><td colspan="6">${esc(t('companies.match.empty'))}</td></tr>`;
+      applyTranslations();
+      syncAddButtons();
+    }
+
+    function section(title, rows, render) {
+      return `<h3>${esc(title)}</h3>${rows.length ? rows.map(render).join('') : `<p class="fos-text-muted">${esc(t('companies.match.empty'))}</p>`}`;
+    }
+
+    async function loadMatch() {
+      const data = await fetchJson('/api/companies/match-preview');
+      const all = await fetchJson('/api/companies?role=all&active=all');
+      state.companies = all.companies || [];
+      const body = document.getElementById('matchBody');
+      body.innerHTML = [
+        section(t('companies.match.linked'), data.linkedSuppliers || [], (row) =>
+          `<p>${esc(row.companyCode)} — ${esc(row.companyName)} · ${esc(row.legacySupplierCode)}</p>`),
+        section(t('companies.match.unlinked'), data.unlinkedSuppliers || [], (row) => `
+          <div class="fos-card">
+            <p>${esc(row.legacySupplierCode)} — ${esc(row.supplierName)}</p>
+            <div class="fos-field"><label>${esc(t('companies.field.search'))}</label><select data-supplier-party="${row.purchaseSupplierId}">${companyOptions()}</select></div>
+            <div class="fos-field"><label>${esc(t('companies.field.reason'))}</label><input data-supplier-reason="${row.purchaseSupplierId}" /></div>
+            <p class="fos-form-actions">
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-link-supplier="${row.purchaseSupplierId}">${esc(t('companies.action.link'))}</button>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-create-supplier="${row.purchaseSupplierId}">${esc(t('companies.action.create_from'))}</button>
+              <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" data-leave="purchase_supplier" data-subject="${row.purchaseSupplierId}">${esc(t('companies.action.leave'))}</button>
+            </p>
+          </div>`),
+        section(t('companies.match.projects'), data.projectsWithoutCustomer || [], (row) => `
+          <div class="fos-card">
+            <p>${esc(row.projectCode)} — ${esc(row.customerName || row.projectName)}</p>
+            <div class="fos-field"><label>${esc(t('companies.field.search'))}</label><select data-project-party="${row.projectId}">${companyOptions()}</select></div>
+            <div class="fos-field"><label>${esc(t('companies.field.reason'))}</label><input data-project-reason="${row.projectId}" /></div>
+            <p class="fos-form-actions">
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-link-project="${row.projectId}">${esc(t('companies.action.link'))}</button>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-create-project="${row.projectId}">${esc(t('companies.action.create_from'))}</button>
+              <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" data-leave="project" data-subject="${row.projectId}">${esc(t('companies.action.leave'))}</button>
+            </p>
+          </div>`),
+        section(t('companies.match.identity'), data.identityCandidates || [], () => ''),
+        section(t('companies.match.names'), data.nameSuggestions || [], (row) =>
+          `<p>${esc(row.label)} → ${esc(row.companyCode)} ${esc(row.companyName)}</p>`),
+        section(t('companies.match.conflicts'), data.conflicts || [], (row) =>
+          `<p>${esc(row.legacySupplierCode)} · ${esc(row.documentNo)}</p>`),
+        section(t('companies.match.left'), data.leftUnmatched || [], (row) =>
+          `<p>${esc(row.subjectType)} ${esc(row.subjectId)} — ${esc(row.reason)}</p>`)
+      ].join('');
+      applyTranslations();
+    }
+
+    function showList() {
+      state.view = 'list';
+      document.getElementById('panel-list').hidden = false;
+      document.getElementById('panel-list').classList.add('active');
+      document.getElementById('panel-company').hidden = true;
+      document.getElementById('panel-company').classList.remove('active');
+      document.getElementById('panel-match').hidden = true;
+      document.getElementById('panel-match').classList.remove('active');
+      document.getElementById('panel-work').hidden = true;
+      document.getElementById('panel-work').classList.remove('active');
+      syncAddButtons();
+    }
+
+    function showWork() {
+      state.view = 'work';
+      document.getElementById('panel-list').hidden = true;
+      document.getElementById('panel-list').classList.remove('active');
+      document.getElementById('panel-company').hidden = true;
+      document.getElementById('panel-company').classList.remove('active');
+      document.getElementById('panel-match').hidden = true;
+      document.getElementById('panel-match').classList.remove('active');
+      document.getElementById('panel-work').hidden = false;
+      document.getElementById('panel-work').classList.add('active');
+      syncAddButtons();
+    }
+
+    function renderWorkAreas() {
+      const body = document.getElementById('workAreaRows');
+      if (!body) return;
+      body.innerHTML = state.workAreas.map((area) => `<tr><td>${esc(area.name)}</td></tr>`).join('')
+        || `<tr><td>${esc(t('companies.work.empty'))}</td></tr>`;
+    }
+
+    async function loadWorkAreas() {
+      await ensureWorkAreas();
+      renderWorkAreas();
+      applyTranslations();
+    }
+
+    function showCompany() {
+      state.view = 'company';
+      document.getElementById('panel-list').hidden = true;
+      document.getElementById('panel-list').classList.remove('active');
+      document.getElementById('panel-match').hidden = true;
+      document.getElementById('panel-match').classList.remove('active');
+      document.getElementById('panel-work').hidden = true;
+      document.getElementById('panel-work').classList.remove('active');
+      document.getElementById('panel-company').hidden = false;
+      document.getElementById('panel-company').classList.add('active');
+      syncAddButtons();
+    }
+
+    function showMatch() {
+      state.view = 'match';
+      document.getElementById('panel-list').hidden = true;
+      document.getElementById('panel-list').classList.remove('active');
+      document.getElementById('panel-work').hidden = true;
+      document.getElementById('panel-work').classList.remove('active');
+      document.getElementById('panel-match').hidden = false;
+      document.getElementById('panel-match').classList.add('active');
+      syncAddButtons();
+    }
+
+    async function openCreate() {
+      await ensureCountries();
+      if (state.role === 'supplier') await ensureWorkAreas();
+      showSave(true);
+      modal.open({
+        title: t(state.role === 'customer' ? 'companies.action.add_customer' : 'companies.action.add_supplier'),
+        modalClass: 'fos-modal-company',
+        bodyHtml: formFields(null),
+        onSave: async () => {
+          await fetchJson('/api/companies', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(readForm(false))
+          });
+          await loadList();
+        }
+      });
+    }
+
+    function docLink(href, label) {
+      return `<a class="fos-company-doc" href="${href}">${esc(label || '—')}</a>`;
+    }
+
+    function detailTable(title, section, columns, cells) {
+      if (!section || section.restricted) {
+        return `<h3>${esc(title)}</h3><p class="fos-text-muted">${esc(t('companies.amount.restricted'))}</p>`;
+      }
+      if (section.schemaPending) {
+        return `<h3>${esc(title)}</h3><p class="fos-text-muted">${esc(t('companies.amount.pending'))}</p>`;
+      }
+      const rows = section.rows || [];
+      if (!rows.length) {
+        return `<h3>${esc(title)}</h3><p class="fos-text-muted">${esc(t('companies.amount.none'))}</p>`;
+      }
+      const head = columns.map((key) => `<th>${esc(t(key))}</th>`).join('');
+      const body = rows.map((item) => `<tr>${cells(item)}</tr>`).join('');
+      return `<h3>${esc(title)}</h3><div class="fos-table-wrap"><table class="fos-table fos-table-compact"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+
+    async function openDetail(row) {
+      const data = await fetchJson(`/api/companies/${row.id}/position?side=${encodeURIComponent(state.role)}`);
+      const body = state.role === 'customer'
+        ? [
+          detailTable(t('companies.detail.projects'), data.projects, ['finance.col.code', 'finance.col.name'], (item) =>
+            `<td>${docLink(`/projects.html?project=${item.id}#overview`, item.code)}</td><td>${esc(item.name || '—')}</td>`),
+          detailTable(t('companies.detail.contracts'), data.contracts, ['finance.col.code', 'finance.col.document', 'finance.col.document_date', 'companies.col.signed', 'companies.col.confirmed', 'companies.col.line_collected', 'companies.col.line_remaining', 'companies.col.overpayment'], (item) =>
+            `<td>${docLink(`/projects.html?project=${item.projectId}#overview`, item.projectCode)}</td><td>${esc(item.contractNo || '—')}</td><td>${esc(dayText(item.signedOn))}</td><td>${esc(moneyText(item.amount, item.currencyCode))}</td><td>${item.confirmedAmount == null ? '—' : esc(moneyText(item.confirmedAmount, item.currencyCode))}</td><td>${esc(moneyText(item.collected, item.currencyCode))}</td><td>${esc(moneyText(item.remaining, item.currencyCode))}</td><td>${esc(moneyText(item.overpayment, item.currencyCode))}</td>`),
+          detailTable(t('companies.detail.receivables'), data.receivables, ['finance.col.document', 'finance.col.code', 'finance.col.posting', 'finance.col.amount', 'finance.col.paid', 'finance.col.open'], (item) =>
+            `<td>${esc(item.documentNo || '—')}</td><td>${esc(item.projectCode || '—')}</td><td>${esc(dayText(item.postingDate))}</td><td>${esc(moneyText(item.amount, item.currencyCode))}</td><td>${esc(moneyText(item.collected, item.currencyCode))}</td><td>${esc(moneyText(item.openAmount, item.currencyCode))}</td>`),
+          detailTable(t('companies.detail.collections'), data.collections, ['finance.col.document_date', 'finance.col.code', 'finance.col.document', 'finance.col.amount'], (item) =>
+            `<td>${esc(dayText(item.receivedOn))}</td><td>${docLink(`/projects.html?project=${item.projectId}#payments`, item.projectCode)}</td><td>${esc(item.contractNo || '—')}</td><td>${esc(moneyText(item.amount, item.currencyCode))}</td>`)
+        ].join('')
+        : [
+          detailTable(t('companies.detail.bills'), data.bills, ['finance.col.document', 'finance.col.slip', 'finance.col.amount', 'finance.col.paid', 'finance.col.open'], (item) =>
+            `<td>${docLink('/finance.html#bills', item.documentNo)}</td><td>${esc(item.description || '—')}</td><td>${esc(moneyText(item.amount, item.currencyCode))}</td><td>${esc(moneyText(item.paid, item.currencyCode))}</td><td>${esc(moneyText(item.openAmount, item.currencyCode))}</td>`),
+          detailTable(t('companies.detail.payments'), data.payments, ['finance.col.document', 'finance.col.slip', 'finance.col.amount'], (item) =>
+            `<td>${docLink('/finance.html#payables', item.paymentNo || item.eventNo)}</td><td>${esc(item.billDescription || item.billNo || '—')}</td><td>${esc(moneyText(item.amount, item.currencyCode))}</td>`)
+        ].join('');
+      document.getElementById('companyDetailTitle').textContent = `${row.code} — ${row.name}`;
+      document.getElementById('companyDetail').innerHTML = `<p class="fos-help">${esc(t('companies.period.all_time'))}</p>${body}`;
+      const url = new URL(location.href);
+      url.searchParams.set('party', String(row.id));
+      history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      showCompany();
+      applyTranslations();
+    }
+
+    function pageHash(role) {
+      if (role === 'supplier') return '#suppliers';
+      if (role === 'work') return '#work-areas';
+      return '#customers';
+    }
+
+    function roleFromHash() {
+      const hash = (location.hash || '').replace(/^#/, '');
+      if (hash === 'suppliers') return 'supplier';
+      if (hash === 'work-areas') return 'work';
+      return 'customer';
+    }
+
+    async function selectSide(role, push) {
+      state.role = role === 'supplier' || role === 'work' ? role : 'customer';
+      if (state.role === 'work') showWork();
+      else showList();
+      document.querySelectorAll('[data-company-tab]').forEach((el) => {
+        el.classList.toggle('active', el.dataset.companyTab === (state.role === 'work' ? 'work' : state.role));
+      });
+      const title = document.getElementById('companyTitle');
+      if (title) {
+        title.dataset.i18n = state.role === 'work'
+          ? 'page.finance.work_areas'
+          : (state.role === 'supplier' ? 'page.finance.suppliers' : 'page.finance.customers');
+        title.textContent = t(title.dataset.i18n);
+      }
+      const hash = pageHash(state.role);
+      if ((location.hash || '') !== hash) {
+        if (push) history.pushState(null, '', hash);
+        else history.replaceState(null, '', hash);
+      }
+      syncNavActiveFromLocation();
+      if (state.role === 'work') {
+        await loadWorkAreas();
+        return;
+      }
+      await loadList();
+      const partyId = Number(new URLSearchParams(location.search).get('party'));
+      if (partyId) {
+        const row = state.companies.find((item) => item.id === partyId);
+        if (row) await openDetail(row);
+      }
+    }
+
+    document.getElementById('btnRefresh').addEventListener('click', async () => {
+      try {
+        if (state.view === 'match') await loadMatch();
+        else if (state.role === 'work') await loadWorkAreas();
+        else await loadList();
+        showAlert('', '');
+      } catch (err) {
+        showAlert('error', err.message);
+      }
+    });
+    document.getElementById('companyFilters').addEventListener('submit', (event) => event.preventDefault());
+    document.getElementById('companySearch').addEventListener('change', () => document.getElementById('btnRefresh').click());
+    document.getElementById('companyActive').addEventListener('change', () => document.getElementById('btnRefresh').click());
+    document.querySelectorAll('[data-company-tab]').forEach((button) => {
+      button.addEventListener('click', (event) => {
+        if (button.hidden) return;
+        event.preventDefault();
+        selectSide(button.dataset.companyTab, true).catch((err) => showAlert('error', err.message));
+      });
+    });
+    document.getElementById('btnCompanyBack').addEventListener('click', () => {
+      const url = new URL(location.href);
+      url.searchParams.delete('party');
+      history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      showList();
+    });
+    document.getElementById('btnMatchBack').addEventListener('click', () => {
+      selectSide(state.role, false).catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('btnAddCustomer').addEventListener('click', () => {
+      openCreate().catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('btnAddCurrent').addEventListener('click', () => {
+      openCreate().catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('btnAddSupplier').addEventListener('click', () => {
+      openCreate().catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('companyRows').addEventListener('click', (event) => {
+      const edit = event.target.closest('[data-edit]');
+      if (edit) {
+        const row = state.companies.find((item) => item.id === Number(edit.dataset.edit));
+        if (!row) return;
+        Promise.all([ensureCountries(), state.role === 'supplier' ? ensureWorkAreas() : null]).then(() => {
+          showSave(true);
+          modal.open({
+            title: t('companies.action.edit'),
+            modalClass: 'fos-modal-company',
+            bodyHtml: formFields(row),
+            onSave: async () => {
+              await fetchJson(`/api/companies/${row.id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(readForm(true))
+              });
+              await loadList();
+            }
+          });
+        }).catch((err) => showAlert('error', err.message));
+        return;
+      }
+      const detail = event.target.closest('[data-detail]') || event.target.closest('[data-company]');
+      if (!detail) return;
+      const id = Number(detail.dataset.detail || detail.dataset.company);
+      const row = state.companies.find((item) => item.id === id);
+      if (!row) return;
+      openDetail(row).catch((err) => showAlert('error', err.message));
+    });
+    document.getElementById('matchBody').addEventListener('click', async (event) => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      try {
+        if (button.dataset.linkSupplier) {
+          const id = button.dataset.linkSupplier;
+          await fetchJson('/api/companies/match/link-supplier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              partyId: Number(document.querySelector(`[data-supplier-party="${id}"]`).value),
+              purchaseSupplierId: Number(id),
+              reason: document.querySelector(`[data-supplier-reason="${id}"]`).value
+            })
+          });
+        } else if (button.dataset.createSupplier) {
+          const id = button.dataset.createSupplier;
+          await fetchJson('/api/companies/match/create-supplier', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              purchaseSupplierId: Number(id),
+              reason: document.querySelector(`[data-supplier-reason="${id}"]`).value
+            })
+          });
+        } else if (button.dataset.linkProject) {
+          const id = button.dataset.linkProject;
+          await fetchJson('/api/companies/match/link-project', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              partyId: Number(document.querySelector(`[data-project-party="${id}"]`).value),
+              projectId: Number(id),
+              reason: document.querySelector(`[data-project-reason="${id}"]`).value
+            })
+          });
+        } else if (button.dataset.createProject) {
+          const id = button.dataset.createProject;
+          await fetchJson('/api/companies/match/create-project', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              projectId: Number(id),
+              reason: document.querySelector(`[data-project-reason="${id}"]`).value
+            })
+          });
+        } else if (button.dataset.leave) {
+          const id = button.dataset.subject;
+          const reason = document.querySelector(`[data-${button.dataset.leave === 'project' ? 'project' : 'supplier'}-reason="${id}"]`)?.value;
+          await fetchJson('/api/companies/match/leave', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ subjectType: button.dataset.leave, subjectId: Number(id), reason })
+          });
+        } else {
+          return;
+        }
+        showAlert('', '');
+        await loadMatch();
+      } catch (err) {
+        showAlert('error', err.message);
+      }
+    });
+
+    document.getElementById('workAreaForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const input = document.getElementById('workAreaName');
+      try {
+        await fetchJson('/api/companies/work-areas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: input.value })
+        });
+        input.value = '';
+        showAlert('', '');
+        await loadWorkAreas();
+      } catch (err) {
+        showAlert('error', err.message);
+      }
+    });
+    window.addEventListener('hashchange', () => {
+      const next = roleFromHash();
+      if (state.view === 'match' || next !== state.role) {
+        selectSide(next, false).catch((err) => showAlert('error', err.message));
+      } else {
+        syncNavActiveFromLocation();
+      }
+    });
+    try {
+      await selectSide(roleFromHash(), false);
+    } catch (err) {
+      showAlert('error', err.message);
+    }
+    syncNavActiveFromLocation();
+  </script>
+</body>
+</html>

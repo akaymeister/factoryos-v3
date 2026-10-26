@@ -1,0 +1,36 @@
+---
+description: Onaylı modül sayfa UI modeli — projects.html ve admin.html referans
+globs: frontend/public/**/*.html,packages/ui/**/*
+alwaysApply: true
+---
+
+# Onaylı modül sayfa modeli (UI-REF)
+
+**Referans (onaylı):** `frontend/public/projects.html`, `frontend/public/admin.html`  
+**Spec:** `docs/v3-spec/02-approved-module-hub-page-model.md`
+
+Yeni modül sayfası yazarken bu model dışına çıkma.
+
+## Zorunlu iskelet
+
+1. **AppShell** — standart `fos-app` / sidebar `#fosNav` / topbar (`initAppShell`, `applyPermissionGate`)
+2. **Breadcrumb** — `module.{key}.name` veya modül başlık i18n (sayfa özel başlık değil)
+3. **Page header** — `fos-page-header`: `h1` + `subtitle` + sağda `common.refresh` (`fos-btn-secondary`)
+4. **Sekmeler** — `fos-tabs` + `fos-tab` (`data-tab`, `data-perm`); hash veya panel geçişi
+5. **Hub panel** — `section.fos-panel#panel-hub`: `fos-hub-grid` (registry kartları) + isteğe bağlı `fos-kpi-grid`
+6. **Alt paneller** — `section.fos-panel` + `fos-card fos-form-section`; liste için `fos-table-wrap`
+7. **Modal** — create/edit/onay: `entityEditModal` + `createEntityModalController` (`packages/ui/js/entity-modal.js`)
+8. **i18n** — hardcoded metin yok; dinamik render sonrası `applyTranslations()`
+9. **İzin** — `data-perm` + API gate; `confirm()` yasak
+
+## Yasak
+
+- Özel sidebar/topbar layout veya farklı CSS framework
+- Inline `style=`
+- Hub dışı sayfada farklı görsel dil
+- Registry/manifest dışı menü veya kart
+- Stok veya başka modül için onaysız alternatif tasarım
+
+## Modül hub şablonu
+
+Hub sayfası = tek HTML dosyası, sekmeli paneller (projects/admin gibi). Alt sayfalar ayrı dosya ise aynı header/card/table/modal kalıbını kullan.

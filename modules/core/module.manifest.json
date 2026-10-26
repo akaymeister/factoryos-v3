@@ -1,0 +1,27 @@
+{
+  "moduleKey": "core",
+  "manifestVersion": "1.0.0",
+  "nameI18nKey": "module.core.name",
+  "icon": "home",
+  "sortOrder": 0,
+  "defaultActive": true,
+  "defaultVisible": true,
+  "dependencies": [],
+  "permissions": [
+    { "permKey": "module.core", "name": "Çekirdek modül", "moduleKey": "core" },
+    { "permKey": "core.home.view", "name": "Ana sayfa", "moduleKey": "core" }
+  ],
+  "pages": [
+    {
+      "pageKey": "home.hub",
+      "path": "home.html",
+      "nameI18nKey": "page.home.hub",
+      "icon": "home",
+      "requiredPermissions": ["core.home.view", "module.core"],
+      "showInNav": true,
+      "sortOrder": 0,
+      "cards": [],
+      "actions": []
+    }
+  ]
+}

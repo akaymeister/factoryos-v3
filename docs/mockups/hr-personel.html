@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3 — Personel özlük dosyası</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../packages/ui/css/shell.css" />
+  <style>
+    .fos-breadcrumb a { color: var(--fos-text-secondary); text-decoration: none; }
+    .fos-breadcrumb a:hover { color: var(--fos-primary); }
+    a.fos-nav-subitem { color: inherit; text-decoration: none; }
+    .fos-btn:focus-visible,
+    .fos-tab:focus-visible,
+    .fos-breadcrumb a:focus-visible,
+    a.fos-nav-subitem:focus-visible,
+    .hr-lab select:focus-visible,
+    .hr-lab input:focus-visible {
+      outline: 2px solid var(--fos-primary);
+      outline-offset: 2px;
+    }
+    .fos-field textarea:focus {
+      outline: none;
+      border-color: var(--fos-primary);
+      box-shadow: 0 0 0 3px var(--fos-primary-muted);
+    }
+    .hr-lab {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      margin-bottom: 16px;
+      padding: 8px 12px;
+      border: 1px dashed var(--fos-border-strong);
+      border-radius: var(--fos-radius-sm);
+      color: var(--fos-text-secondary);
+      font-size: 12px;
+    }
+    .hr-lab strong { color: var(--fos-text); font-weight: 600; }
+    .hr-lab label { display: inline-flex; align-items: center; gap: 6px; }
+    .hr-lab select { font: inherit; padding: 4px 8px; border: 1px solid var(--fos-border-strong); border-radius: var(--fos-radius-sm); background: var(--fos-surface); color: var(--fos-text); }
+    .hr-profile {
+      display: flex;
+      align-items: center;
+      gap: 16px 28px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .hr-profile-person { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1 1 260px; }
+    .hr-photo {
+      width: 104px;
+      height: 104px;
+      border-radius: var(--fos-radius);
+      border: 1px solid var(--fos-border-strong);
+      object-fit: cover;
+      object-position: var(--hr-photo-pos, 50% 40%);
+      background: var(--fos-primary-muted);
+      color: var(--fos-primary);
+      font-size: 24px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    img.hr-photo { display: block; }
+    .hr-photo-fallback { display: grid; place-items: center; }
+    .hr-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .hr-name { margin: 0; font-size: 23px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+    .hr-role { margin: 4px 0 0; color: var(--fos-text-secondary); font-size: 13px; font-weight: 500; }
+    .hr-summary-meta { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 0 0 0 auto; }
+    .hr-summary-meta div { display: grid; gap: 2px; }
+    .hr-summary-meta dt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--fos-text-secondary); }
+    .hr-summary-meta dd { margin: 0; font-size: 13px; font-weight: 500; }
+    .hr-layout { display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 16px; align-items: start; }
+    .hr-main, .hr-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .hr-fields, .hr-modal-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+    .hr-fields .fos-field, .hr-modal-fields .fos-field { margin-bottom: 0; }
+    .hr-span { grid-column: 1 / -1; }
+    .hr-block.fos-form-section h3, .hr-modal-fields + h3, .hr-modal h3 { border-bottom: none; padding-bottom: 0; margin: 16px 0 12px; font-size: 14px; }
+    .hr-modal h3:first-child { margin-top: 0; }
+    .hr-value { font-size: 14px; font-weight: 500; min-height: 20px; word-break: break-word; }
+    .hr-leave-num { font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+    .hr-leave-unit { margin: 4px 0 10px; color: var(--fos-text-secondary); font-size: 13px; }
+    .hr-leave-meta, .hr-doc-counts { color: var(--fos-text-secondary); font-size: 13px; font-weight: 500; }
+    .hr-doc-counts { display: grid; gap: 4px; margin: 0; }
+    .hr-bar { height: 6px; border-radius: 999px; background: var(--fos-border); overflow: hidden; margin: 10px 0 8px; }
+    .hr-bar > span { display: block; height: 100%; width: var(--hr-progress, 0%); background: var(--fos-primary); }
+    .hr-activity { list-style: none; margin: 0; }
+    .hr-activity li { position: relative; padding: 0 0 14px 16px; }
+    .hr-activity li:last-child { padding-bottom: 0; }
+    .hr-activity li::before { content: ""; position: absolute; left: 0; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--fos-primary); }
+    .hr-activity li::after { content: ""; position: absolute; left: 3px; top: 14px; bottom: 0; width: 1px; background: var(--fos-border-strong); }
+    .hr-activity li:last-child::after { content: none; }
+    .hr-activity strong { display: block; font-size: 13px; font-weight: 600; }
+    .hr-activity span { display: block; margin-top: 2px; font-size: 12px; color: var(--fos-text-secondary); }
+    .hr-fit .fos-table { min-width: 0; }
+    .hr-fit td, .hr-fit th { white-space: normal; }
+    .hr-note { border: 1px solid var(--fos-border); background: var(--fos-bg); color: var(--fos-text); }
+    .hr-sheet { width: min(100%, 1040px); max-width: 1040px; margin-left: auto; margin-right: auto; align-self: center; container-name: hr-sheet; container-type: inline-size; }
+    .hr-file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .hr-photo-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+    .hr-photo-tools .fos-field-hint { flex-basis: 100%; margin: 0; }
+    .hr-pos { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fos-text-secondary); }
+    .hr-pos input { width: 88px; accent-color: var(--fos-primary); }
+    .hr-pos input:focus-visible { outline: 2px solid var(--fos-primary); outline-offset: 2px; }
+    .hr-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    @container hr-sheet (max-width: 700px) {
+      .hr-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .hr-photo { width: 80px; height: 80px; font-size: 20px; }
+      .hr-modal-fields, .hr-fields { grid-template-columns: 1fr; }
+      .hr-summary-meta { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="fos-app">
+    <aside class="fos-sidebar">
+      <div class="fos-brand">
+        <div class="fos-brand-mark">
+          <div class="fos-brand-icon">FO</div>
+          <div class="fos-brand-text">
+            <strong>FactoryOS V3</strong>
+            <span>Önizleme</span>
+          </div>
+        </div>
+      </div>
+      <nav class="fos-nav" aria-label="Önizleme menüsü">
+        <div class="fos-nav-group is-open">
+          <div class="fos-nav-group-trigger">
+            <span class="fos-nav-group-hub-link active"><span>İnsan Kaynakları</span></span>
+          </div>
+          <div class="fos-nav-group-body">
+            <a class="fos-nav-subitem" href="hr-preview.html"><span>Personeller</span></a>
+            <span class="fos-nav-subitem active"><span>Özlük dosyası</span></span>
+          </div>
+        </div>
+      </nav>
+      <div class="fos-sidebar-foot">Programa bağlı değil</div>
+    </aside>
+    <div class="fos-main">
+      <header class="fos-topbar">
+        <div class="fos-topbar-start">
+          <div class="fos-breadcrumb">
+            <a href="hr-preview.html">Personeller</a>
+            <span>/</span>
+            <strong>Özlük dosyası</strong>
+          </div>
+        </div>
+      </header>
+      <main class="fos-content hr-sheet">
+        <div class="hr-lab">
+          <strong>Önizleme kontrolü</strong>
+          <label><input type="checkbox" id="wagePerm" checked /> Ücret yetkisi</label>
+          <label>Yerel para <select id="moneyLocal" aria-label="Önizleme yerel para birimi"></select></label>
+          <label>Rapor para <select id="moneyReporting" aria-label="Önizleme rapor para birimi"></select></label>
+        </div>
+        <div class="fos-page-header">
+          <div>
+            <h1>Personel özlük dosyası</h1>
+            <p>Çalışan bilgileri, belgeler ve çalışma kayıtları</p>
+          </div>
+          <div class="fos-page-header-actions">
+            <button type="button" class="fos-btn fos-btn-secondary" id="btnPassive">Pasif yap</button>
+            <button type="button" class="fos-btn fos-btn-primary" id="btnEdit">Bilgileri düzenle</button>
+          </div>
+        </div>
+
+        <section class="fos-card hr-profile" aria-label="Personel özeti">
+          <div class="hr-profile-person">
+            <img class="hr-photo" id="photoImg" alt="" width="104" height="104" />
+            <span class="hr-photo hr-photo-fallback" id="photoFallback" hidden></span>
+            <div>
+              <div class="hr-name-row">
+                <h2 class="hr-name" id="sumName"></h2>
+                <span class="fos-badge" id="statusBadge"></span>
+              </div>
+              <p class="hr-role" id="sumRole"></p>
+            </div>
+          </div>
+          <dl class="hr-summary-meta">
+            <div><dt>Sicil</dt><dd id="sumSicil"></dd></div>
+            <div><dt>İşe giriş</dt><dd id="sumHire"></dd></div>
+            <div><dt>İşten çıkış</dt><dd id="sumExit"></dd></div>
+            <div><dt>Lokasyon</dt><dd id="sumLoc"></dd></div>
+          </dl>
+        </section>
+        <p id="exitNote" class="fos-alert hr-note" hidden></p>
+
+        <div class="fos-tabs fos-tabs-scroll" role="tablist" aria-label="Özlük bölümleri">
+          <button type="button" class="fos-tab active" id="tab-genel" role="tab" aria-selected="true" aria-controls="panel-genel" data-tab="genel">Genel bilgiler</button>
+          <button type="button" class="fos-tab" id="tab-ucret" role="tab" aria-selected="false" aria-controls="panel-ucret" data-tab="ucret" tabindex="-1">Ücret bilgileri</button>
+          <button type="button" class="fos-tab" id="tab-belgeler" role="tab" aria-selected="false" aria-controls="panel-belgeler" data-tab="belgeler" tabindex="-1">Belgeler</button>
+          <button type="button" class="fos-tab" id="tab-izin" role="tab" aria-selected="false" aria-controls="panel-izin" data-tab="izin" tabindex="-1">İzin kayıtları</button>
+          <button type="button" class="fos-tab" id="tab-calisma" role="tab" aria-selected="false" aria-controls="panel-calisma" data-tab="calisma" tabindex="-1">Çalışma bilgileri</button>
+        </div>
+
+        <section class="fos-panel active" id="panel-genel" role="tabpanel" aria-labelledby="tab-genel">
+          <div class="hr-layout">
+            <div class="hr-main">
+              <section class="fos-card fos-form-section hr-block"><h3>Kimlik bilgileri</h3><div class="hr-fields" id="viewIdentity"></div></section>
+              <section class="fos-card fos-form-section hr-block"><h3>Departman / Pozisyon</h3><div class="hr-fields" id="viewOrg"></div></section>
+              <section class="fos-card fos-form-section hr-block"><h3>Adres</h3><div class="hr-fields" id="viewAddress"></div></section>
+              <section class="fos-card fos-form-section hr-block"><h3>Telegram</h3><div class="hr-fields" id="viewTelegram"></div></section>
+            </div>
+            <aside class="hr-side">
+              <section class="fos-card fos-form-section hr-block">
+                <h3>Dosya durumu</h3>
+                <div class="hr-value" id="docCount"></div>
+                <div class="hr-bar" id="docBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Tamamlanan belge oranı"><span></span></div>
+                <p class="hr-doc-counts" id="docCounts"></p>
+              </section>
+              <section class="fos-card fos-form-section hr-block">
+                <h3>İzin özeti</h3>
+                <div class="hr-leave-num" id="leaveRemain"></div>
+                <p class="hr-leave-unit">kalan yıllık izin</p>
+                <div class="hr-leave-meta"><span id="leaveTotal"></span> · <span id="leaveUsed"></span></div>
+              </section>
+              <section class="fos-card fos-form-section hr-block">
+                <h3>Son hareketler</h3>
+                <ul class="hr-activity" id="activityList"></ul>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-ucret" role="tabpanel" aria-labelledby="tab-ucret">
+          <section class="fos-card fos-form-section hr-block" id="wageLocked" hidden>
+            <h3>Aylık ücret bilgileri</h3>
+            <p class="fos-field-hint">Bu bölüm yetkilidir. Ücret tutarları görüntülenmiyor.</p>
+          </section>
+          <section class="fos-card fos-form-section hr-block" id="wageOpen">
+            <h3>Aylık ücret bilgileri</h3>
+            <p class="fos-field-hint" id="wageHint"></p>
+            <div class="fos-table-wrap hr-fit">
+              <table class="fos-table">
+                <thead><tr><th>Kalem</th><th>Tutar</th></tr></thead>
+                <tbody id="wageBody"></tbody>
+              </table>
+            </div>
+            <h3>Ücret değişiklikleri</h3>
+            <div class="fos-table-wrap hr-fit">
+              <table class="fos-table">
+                <thead><tr><th>Tarih</th><th>Açıklama</th><th>Toplam (rapor)</th></tr></thead>
+                <tbody id="wageHistory"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="fos-panel" id="panel-belgeler" role="tabpanel" aria-labelledby="tab-belgeler">
+          <section class="fos-card fos-form-section hr-block">
+            <h3>Belgeler</h3>
+            <p id="docNote" class="fos-alert hr-note" hidden></p>
+            <div class="fos-table-wrap hr-fit">
+              <table class="fos-table">
+                <thead><tr><th>Belge adı</th><th>Güncelleme tarihi</th><th>Durum</th><th>İşlem</th></tr></thead>
+                <tbody id="docBody"></tbody>
+              </table>
+            </div>
+            <input class="hr-file-input" id="docFile" type="file" tabindex="-1" aria-hidden="true" />
+          </section>
+        </section>
+
+        <section class="fos-panel" id="panel-izin" role="tabpanel" aria-labelledby="tab-izin">
+          <section class="fos-card fos-form-section hr-block">
+            <h3>İzin kayıtları</h3>
+            <div class="fos-table-wrap hr-fit">
+              <table class="fos-table">
+                <thead><tr><th>İzin türü</th><th>Tarih aralığı</th><th>Gün</th><th>Durum</th></tr></thead>
+                <tbody id="leaveBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="fos-panel" id="panel-calisma" role="tabpanel" aria-labelledby="tab-calisma">
+          <div class="hr-main">
+            <section class="fos-card fos-form-section hr-block">
+              <h3>Çalışma bilgileri</h3>
+              <div class="hr-fields" id="viewWork"></div>
+            </section>
+            <section class="fos-card fos-form-section hr-block">
+              <h3>Zimmet kayıtları</h3>
+              <div class="fos-table-wrap hr-fit">
+                <table class="fos-table">
+                  <thead><tr><th>Ekipman</th><th>Zimmet no</th><th>Veriliş tarihi</th></tr></thead>
+                  <tbody>
+                    <tr><td>Dizüstü bilgisayar</td><td class="mono">ZIM-014</td><td>01.02.2026</td></tr>
+                    <tr><td>Koruyucu ayakkabı</td><td class="mono">ZIM-088</td><td>01.01.2026</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="fos-modal-backdrop" id="personBackdrop" hidden></div>
+  <div class="fos-modal fos-modal-xxl hr-modal" id="personModal" hidden role="dialog" aria-modal="true" aria-labelledby="personModalTitle">
+    <div class="fos-modal-header">
+      <h2 id="personModalTitle">Personel bilgileri</h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="personClose">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="formError" class="fos-alert fos-alert-error" hidden></p>
+      <p class="fos-field-hint">Kayıt yalnızca bu oturumda tutulur, sunucuya yazılmaz.</p>
+      <div class="hr-profile-person">
+        <img class="hr-photo" id="draftImg" alt="" width="104" height="104" />
+        <span class="hr-photo hr-photo-fallback" id="draftFallback" hidden></span>
+        <div class="hr-photo-tools">
+          <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnPhotoUpload">Fotoğraf yükle</button>
+          <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnPhotoChange" hidden>Değiştir</button>
+          <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="btnPhotoRemove" hidden>Kaldır</button>
+          <label class="hr-pos" id="posX" hidden>Yatay <input id="photoX" type="range" min="0" max="100" value="50" aria-label="Fotoğraf yatay konumu" /></label>
+          <label class="hr-pos" id="posY" hidden>Dikey <input id="photoY" type="range" min="0" max="100" value="40" aria-label="Fotoğraf dikey konumu" /></label>
+          <p class="fos-field-hint">Önizleme kayda geçmez. İptal önceki fotoğrafı geri getirir.</p>
+        </div>
+      </div>
+      <input class="hr-file-input" id="photoFile" type="file" accept="image/*" tabindex="-1" aria-hidden="true" />
+      <h3>Kimlik bilgileri</h3>
+      <div class="hr-modal-fields">
+        <div class="fos-field"><label for="fName">Ad soyad</label><input id="fName" autocomplete="name" /></div>
+        <div class="fos-field"><label for="fIdType">Kimlik türü</label>
+          <select id="fIdType"><option>Pasaport</option><option>ID karta</option></select>
+        </div>
+        <div class="fos-field"><label for="fIdNo">Kimlik numarası</label><input id="fIdNo" autocomplete="off" /></div>
+        <div class="fos-field"><label for="fBirth">Doğum tarihi</label><input id="fBirth" type="date" /></div>
+        <div class="fos-field"><label for="fGender">Cinsiyet</label><select id="fGender"><option value=""></option><option>Erkek</option><option>Kadın</option></select></div>
+        <div class="fos-field"><label for="fMarital">Medeni hal</label><select id="fMarital"><option value=""></option><option>Evli</option><option>Bekâr</option></select></div>
+        <div class="fos-field"><label for="fPhone">Telefon</label><input id="fPhone" type="tel" /></div>
+        <div class="fos-field"><label for="fEmail">E-posta</label><input id="fEmail" type="email" placeholder="Zorunlu değil" /></div>
+      </div>
+      <h3>Departman / Pozisyon</h3>
+      <div class="hr-modal-fields">
+        <div class="fos-field"><label for="fDept">Departman</label><select id="fDept"></select></div>
+        <div class="fos-field"><label for="fPos">Pozisyon</label><select id="fPos"></select></div>
+        <div class="fos-field"><label for="fHire">İşe giriş tarihi</label><input id="fHire" type="date" /></div>
+        <div class="fos-field"><label for="fExit">İşten çıkış tarihi</label><input id="fExit" type="date" /></div>
+        <div class="fos-field"><label for="fSystem">Çalışma sistemi</label><select id="fSystem"><option>Tam zamanlı</option><option>Kısmi zamanlı</option></select></div>
+        <div class="fos-field"><label for="fShift">Vardiya</label><select id="fShift"><option>Gündüz</option><option>Vardiya A</option></select></div>
+      </div>
+      <h3>Adres</h3>
+      <div class="hr-modal-fields">
+        <div class="fos-field"><label for="fCountry">Ülke</label><input id="fCountry" /></div>
+        <div class="fos-field"><label for="fRegion">Bölge</label><input id="fRegion" /></div>
+        <div class="fos-field"><label for="fCity">Şehir</label><input id="fCity" /></div>
+        <div class="fos-field hr-span"><label for="fAddress">Adres</label><textarea id="fAddress" rows="2"></textarea></div>
+      </div>
+      <h3>Telegram</h3>
+      <div class="hr-modal-fields">
+        <div class="fos-field"><label class="hr-check"><input id="fTelegram" type="checkbox" /> Telegram bildirimi</label></div>
+        <div class="fos-field"><label>Bağlantı</label><div class="hr-value" id="fTelegramState">Bağlı değil</div></div>
+        <div class="fos-field hr-span" id="fTelegramUserWrap"><label for="fTelegramUser">Kullanıcı adı</label><input id="fTelegramUser" placeholder="@kullanici" /></div>
+      </div>
+      <div id="wageForm">
+        <h3>Aylık ücret bilgileri</h3>
+        <div class="hr-modal-fields">
+          <div class="fos-field hr-span"><label for="fPlan">Maaş kombinasyonu</label>
+            <select id="fPlan">
+              <option value="official-local">Yalnızca resmî yerel</option>
+              <option value="both-local">Resmî yerel + gayri resmî yerel</option>
+              <option value="official-local-unofficial-reporting">Resmî yerel + gayri resmî rapor</option>
+              <option value="unofficial-reporting">Resmî yok, gayri resmî rapor</option>
+            </select>
+          </div>
+          <div class="fos-field" id="wrapOfficial"><label for="fOfficial" id="lblOfficial">Resmî aylık</label><input id="fOfficial" inputmode="decimal" /></div>
+          <div class="fos-field" id="wrapUnLocal"><label for="fUnLocal" id="lblUnLocal">Gayri resmî aylık, yerel</label><input id="fUnLocal" inputmode="decimal" /></div>
+          <div class="fos-field" id="wrapUnRep"><label for="fUnRep" id="lblUnRep">Gayri resmî aylık, rapor</label><input id="fUnRep" inputmode="decimal" /></div>
+          <div class="fos-field hr-span"><label for="fWageNote">Değişiklik açıklaması</label><input id="fWageNote" /></div>
+        </div>
+      </div>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="btnCancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="btnSave">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="fos-modal-backdrop" id="exitBackdrop" hidden></div>
+  <div class="fos-modal" id="exitModal" hidden role="dialog" aria-modal="true" aria-labelledby="exitTitle">
+    <div class="fos-modal-header">
+      <h2 id="exitTitle">Personeli pasif yap</h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="exitClose">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="exitError" class="fos-alert fos-alert-error" hidden></p>
+      <div class="fos-field">
+        <label for="exitDate">İşten çıkış tarihi</label>
+        <input id="exitDate" type="date" />
+      </div>
+      <p class="fos-field-hint">Tarih zorunludur. Çıkış gününden sonra kişi günlük puantaj listesinde yer almaz. Çıkış gününe kadarki hakediş aylık puantajda kalır ve bordroya bağlanır. Bu önizleme puantaj kayıtlarını güncellemez.</p>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="exitCancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="exitSave">Pasif yap</button>
+    </div>
+  </div>
+
+  <script>
+    const POSITIONS = { 'Üretim': ['Ustabaşı', 'Operatör'], 'İdari': ['Memur'] };
+    const CODES = ['UZS', 'USD', 'EUR', 'TRY'];
+    const money = { localCode: 'UZS', reportingCode: 'USD', rate: 11770 };
+    const WORK_DAYS = 22;
+    const HOURS = 8;
+    const jasur = {
+      sicil: 'SIC-000104',
+      fullName: 'Jasur Aliyev',
+      idType: 'Pasaport',
+      idNumber: 'AA1234567',
+      birthDate: '1992-04-12',
+      gender: 'Erkek',
+      marital: 'Evli',
+      phone: '+998 90 000 00 00',
+      email: '',
+      department: 'Üretim',
+      position: 'Ustabaşı',
+      hireDate: '2026-01-01',
+      terminationDate: '',
+      workSystem: 'Tam zamanlı',
+      shift: 'Gündüz',
+      location: 'Taşkent Fabrika',
+      country: 'Özbekistan',
+      region: 'Taşkent',
+      city: 'Taşkent',
+      address: 'Örnek mahalle, 12',
+      telegramOn: false,
+      telegramUser: '',
+      photo: 'jasur-aliyev.jpg',
+      photoBlob: false,
+      photoX: 50,
+      photoY: 40,
+      wagePlan: 'official-local-unofficial-reporting',
+      officialLocal: 8000000,
+      unofficialLocal: 0,
+      unofficialReporting: 400
+    };
+    let person = Object.assign({}, jasur);
+    let draft = null;
+    let mode = 'edit';
+    let wageOn = true;
+    const wageHistory = [
+      { date: '01.01.2026', note: 'İşe giriş. Resmi yerel maaş.', total: 594.73, code: 'USD' },
+      { date: '01.06.2026', note: 'Zam. Resmi yerel maaş ve gayri resmi rapor maaşı.', total: 1079.69, code: 'USD' }
+    ];
+    const docs = [
+      { id: 'contract', name: 'İş sözleşmesi', updated: '01.01.2026', status: 'done' },
+      { id: 'idcopy', name: 'Kimlik fotokopisi', updated: '', status: 'missing' },
+      { id: 'health', name: 'İşe giriş sağlık raporu', updated: '15.01.2026', status: 'sign' }
+    ];
+    const leaves = [
+      { type: 'Yıllık izin', range: '10.08.2026 – 14.08.2026', days: 5, status: 'approved' },
+      { type: 'Mazeret izni', range: '02.03.2026 – 02.03.2026', days: 1, status: 'approved' }
+    ];
+    const leaveEntitlement = 14;
+    const activities = [
+      { text: 'Yıllık izin onaylandı', date: '01.08.2026', actor: 'İK', kind: 'hr' },
+      { text: 'İş sözleşmesi eklendi', date: '01.01.2026', actor: 'İK', kind: 'hr' },
+      { text: 'Ücret kaydı güncellendi', date: '01.06.2026', actor: 'İK', kind: 'wage' }
+    ];
+    const statusLabel = { done: 'Tamamlandı', missing: 'Eksik', sign: 'İmza bekliyor', uploaded: 'Yüklendi', review: 'Kontrol bekliyor' };
+    const statusClass = { done: 'fos-badge-success', missing: 'fos-badge-danger', sign: 'fos-badge-warning', uploaded: 'fos-badge-neutral', review: 'fos-badge-warning' };
+    let uploadId = '';
+
+    function dash(v) { return v ? String(v) : '—'; }
+    function esc(v) { return String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function formatTr(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return d && m && y ? d + '.' + m + '.' + y : iso;
+    }
+    function maskId(value) {
+      const raw = String(value || '').replace(/\s/g, '');
+      if (raw.length < 5) return '—';
+      return raw.slice(0, 2) + '*****' + raw.slice(-3);
+    }
+    function initials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      return ((parts[0] || '').charAt(0) + (parts[1] || '').charAt(0)).toUpperCase() || '—';
+    }
+    function active(p) { return !p.terminationDate; }
+    function moneyText(amount, code) {
+      if (amount == null || Number.isNaN(amount)) return '—';
+      const digits = code === 'UZS' || code === 'JPY' ? 0 : 2;
+      return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(amount) + ' ' + code;
+    }
+    function planFlags(plan) {
+      return {
+        official: plan !== 'unofficial-reporting',
+        unLocal: plan === 'both-local',
+        unRep: plan === 'official-local-unofficial-reporting' || plan === 'unofficial-reporting'
+      };
+    }
+    function wageLines(p) {
+      const f = planFlags(p.wagePlan);
+      const lines = [];
+      const daily = (monthly) => monthly / WORK_DAYS;
+      const hour = (monthly) => monthly / WORK_DAYS / HOURS;
+      if (f.official) {
+        lines.push(['Resmî aylık (' + money.localCode + ')', moneyText(p.officialLocal, money.localCode)]);
+        lines.push(['Resmî günlük (' + money.localCode + ')', moneyText(daily(p.officialLocal), money.localCode)]);
+        lines.push(['Resmî saatlik (' + money.localCode + ')', moneyText(hour(p.officialLocal), money.localCode)]);
+      }
+      if (f.unLocal) {
+        lines.push(['Gayri resmî aylık (' + money.localCode + ')', moneyText(p.unofficialLocal, money.localCode)]);
+        lines.push(['Gayri resmî günlük (' + money.localCode + ')', moneyText(daily(p.unofficialLocal), money.localCode)]);
+      } else if (p.wagePlan === 'official-local-unofficial-reporting') {
+        lines.push(['Gayri resmî günlük (' + money.localCode + ')', 'Hesaplanmaz']);
+      }
+      if (f.unRep) {
+        lines.push(['Gayri resmî aylık (' + money.reportingCode + ')', moneyText(p.unofficialReporting, money.reportingCode)]);
+        lines.push(['Gayri resmî günlük (' + money.reportingCode + ')', moneyText(daily(p.unofficialReporting), money.reportingCode)]);
+        lines.push(['Gayri resmî saatlik (' + money.reportingCode + ')', moneyText(hour(p.unofficialReporting), money.reportingCode)]);
+      }
+      let total = 0;
+      if (f.official) total += Number(p.officialLocal || 0) / money.rate;
+      if (f.unLocal) total += Number(p.unofficialLocal || 0) / money.rate;
+      if (f.unRep) total += Number(p.unofficialReporting || 0);
+      lines.push(['Toplam (' + money.reportingCode + ')', moneyText(total, money.reportingCode)]);
+      return { lines, total };
+    }
+    function fieldsHtml(rows) {
+      return rows.map((row) => '<div class="fos-field' + (row.wide ? ' hr-span' : '') + '"><label>' + esc(row.label) + '</label><div class="hr-value">' + esc(row.value) + '</div></div>').join('');
+    }
+    function fillPositions(dept, selected) {
+      const sel = document.getElementById('fPos');
+      const list = POSITIONS[dept] || [];
+      sel.innerHTML = list.map((name) => '<option>' + esc(name) + '</option>').join('');
+      if (list.includes(selected)) sel.value = selected;
+    }
+    function showModal(id, on) {
+      document.getElementById(id).hidden = !on;
+      document.getElementById(id === 'personModal' ? 'personBackdrop' : 'exitBackdrop').hidden = !on;
+    }
+    function renderPhoto(which, record) {
+      const img = document.getElementById(which === 'draft' ? 'draftImg' : 'photoImg');
+      const fallback = document.getElementById(which === 'draft' ? 'draftFallback' : 'photoFallback');
+      const has = Boolean(record.photo);
+      img.hidden = !has;
+      fallback.hidden = has;
+      fallback.textContent = initials(record.fullName);
+      img.alt = record.fullName || 'Personel fotoğrafı';
+      if (has) {
+        img.src = record.photo;
+        img.style.setProperty('--hr-photo-pos', record.photoX + '% ' + record.photoY + '%');
+      }
+      if (which === 'draft') {
+        document.getElementById('btnPhotoUpload').hidden = has;
+        document.getElementById('btnPhotoChange').hidden = !has;
+        document.getElementById('btnPhotoRemove').hidden = !has;
+        document.getElementById('posX').hidden = !has;
+        document.getElementById('posY').hidden = !has;
+        document.getElementById('photoX').value = record.photoX;
+        document.getElementById('photoY').value = record.photoY;
+      }
+    }
+    function renderProfile() {
+      document.getElementById('sumName').textContent = dash(person.fullName);
+      document.getElementById('sumRole').textContent = dash(person.position) + ' · ' + dash(person.department);
+      document.getElementById('sumSicil').textContent = dash(person.sicil);
+      document.getElementById('sumHire').textContent = formatTr(person.hireDate);
+      document.getElementById('sumExit').textContent = formatTr(person.terminationDate);
+      document.getElementById('sumLoc').textContent = dash(person.location);
+      const badge = document.getElementById('statusBadge');
+      const on = active(person);
+      badge.textContent = on ? 'Aktif çalışan' : 'Pasif';
+      badge.className = 'fos-badge ' + (on ? 'fos-badge-success' : 'fos-badge-neutral');
+      document.getElementById('btnPassive').hidden = !on;
+      const note = document.getElementById('exitNote');
+      note.hidden = on;
+      note.textContent = on ? '' : 'Örnek durum: ' + formatTr(person.terminationDate) + ' tarihinden sonra günlük puantajda görünmez. Çıkış gününe kadarki hakediş aylık puantajda ve bordroda kalır. Puantaj kayıtları bu önizlemede değiştirilmedi.';
+      renderPhoto('view', person);
+    }
+    function renderGeneral() {
+      document.getElementById('viewIdentity').innerHTML = fieldsHtml([
+        { label: 'Ad soyad', value: dash(person.fullName) },
+        { label: 'Kimlik türü', value: dash(person.idType) },
+        { label: 'Kimlik numarası', value: maskId(person.idNumber) },
+        { label: 'Doğum tarihi', value: formatTr(person.birthDate) },
+        { label: 'Cinsiyet', value: dash(person.gender) },
+        { label: 'Medeni hal', value: dash(person.marital) },
+        { label: 'Telefon', value: dash(person.phone) },
+        { label: 'E-posta', value: dash(person.email) }
+      ]);
+      document.getElementById('viewOrg').innerHTML = fieldsHtml([
+        { label: 'Departman', value: dash(person.department) },
+        { label: 'Pozisyon', value: dash(person.position) },
+        { label: 'İşe giriş', value: formatTr(person.hireDate) },
+        { label: 'İşten çıkış', value: formatTr(person.terminationDate) },
+        { label: 'Çalışma sistemi', value: dash(person.workSystem) },
+        { label: 'Vardiya', value: dash(person.shift) }
+      ]);
+      document.getElementById('viewAddress').innerHTML = fieldsHtml([
+        { label: 'Ülke', value: dash(person.country) },
+        { label: 'Bölge', value: dash(person.region) },
+        { label: 'Şehir', value: dash(person.city) },
+        { label: 'Adres', value: dash(person.address), wide: true }
+      ]);
+      document.getElementById('viewTelegram').innerHTML = fieldsHtml([
+        { label: 'Bildirim', value: person.telegramOn ? 'Aktif' : 'Pasif' },
+        { label: 'Bağlantı', value: person.telegramOn && person.telegramUser ? 'Bağlı' : 'Bağlı değil' },
+        { label: 'Kullanıcı adı', value: person.telegramOn ? dash(person.telegramUser) : '—' }
+      ]);
+      document.getElementById('viewWork').innerHTML = fieldsHtml([
+        { label: 'Sözleşme türü', value: 'Belirsiz süreli' },
+        { label: 'Çalışma sistemi', value: dash(person.workSystem) },
+        { label: 'Vardiya', value: person.shift === 'Gündüz' ? 'Gündüz · 08:00–17:00' : dash(person.shift) },
+        { label: 'Yönetici', value: '—' },
+        { label: 'Lokasyon', value: dash(person.location) },
+        { label: 'Maliyet merkezi', value: dash(person.department) }
+      ]);
+    }
+    function renderWage() {
+      document.getElementById('wageLocked').hidden = wageOn;
+      document.getElementById('wageOpen').hidden = !wageOn;
+      document.getElementById('wageForm').hidden = !wageOn;
+      if (!wageOn) return;
+      const view = wageLines(person);
+      document.getElementById('wageHint').textContent = 'Günlük ücret, aylık tutarın 22 iş gününe bölünmesiyle gösterilir. Kur sistem kaynağındandır: 1 ' + money.reportingCode + ' = ' + new Intl.NumberFormat('tr-TR').format(money.rate) + ' ' + money.localCode + '. Bordro, satınalma ve depo kurları kullanılmaz.';
+      document.getElementById('wageBody').innerHTML = view.lines.map((line) => '<tr><td>' + esc(line[0]) + '</td><td>' + esc(line[1]) + '</td></tr>').join('');
+      document.getElementById('wageHistory').innerHTML = wageHistory.map((row) => '<tr><td>' + esc(row.date) + '</td><td>' + esc(row.note) + '</td><td>' + esc(moneyText(row.total, row.code)) + '</td></tr>').join('');
+      document.getElementById('lblOfficial').textContent = 'Resmî aylık (' + money.localCode + ')';
+      document.getElementById('lblUnLocal').textContent = 'Gayri resmî aylık (' + money.localCode + ')';
+      document.getElementById('lblUnRep').textContent = 'Gayri resmî aylık (' + money.reportingCode + ')';
+    }
+    function syncPlanFields() {
+      const f = planFlags(document.getElementById('fPlan').value);
+      document.getElementById('wrapOfficial').hidden = !f.official;
+      document.getElementById('wrapUnLocal').hidden = !f.unLocal;
+      document.getElementById('wrapUnRep').hidden = !f.unRep;
+    }
+    function syncTelegram() {
+      const on = document.getElementById('fTelegram').checked;
+      document.getElementById('fTelegramUserWrap').hidden = !on;
+      document.getElementById('fTelegramState').textContent = on && document.getElementById('fTelegramUser').value.trim() ? 'Bağlı' : 'Bağlı değil';
+    }
+    function renderSide() {
+      const done = docs.filter((d) => d.status === 'done').length;
+      const missing = docs.filter((d) => d.status === 'missing').length;
+      const sign = docs.filter((d) => d.status === 'sign').length;
+      const pct = docs.length ? Math.round((done / docs.length) * 100) : 0;
+      document.getElementById('docCount').textContent = done + ' / ' + docs.length + ' belge tamamlandı';
+      const bar = document.getElementById('docBar');
+      bar.style.setProperty('--hr-progress', pct + '%');
+      bar.setAttribute('aria-valuenow', String(pct));
+      document.getElementById('docCounts').textContent = missing + ' eksik belge · ' + sign + ' imza bekliyor';
+      const used = leaves.filter((row) => row.type === 'Yıllık izin' && row.status === 'approved').reduce((s, row) => s + row.days, 0);
+      document.getElementById('leaveRemain').textContent = String(leaveEntitlement - used);
+      document.getElementById('leaveTotal').textContent = 'Toplam hak ' + leaveEntitlement + ' gün';
+      document.getElementById('leaveUsed').textContent = 'Kullanılan ' + used + ' gün';
+      document.getElementById('activityList').innerHTML = activities.filter((item) => wageOn || item.kind !== 'wage').map((item) =>
+        '<li><strong>' + esc(item.text) + '</strong><span>' + esc(item.date + ' · ' + item.actor) + '</span></li>'
+      ).join('');
+    }
+    function docActions(doc) {
+      if (doc.status === 'missing') return '<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-upload="' + doc.id + '">Yükle</button>';
+      const view = '<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-view-doc="' + doc.id + '">İncele</button>';
+      if (doc.status === 'uploaded') return view + ' <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-review="' + doc.id + '">Kontrole gönder</button>';
+      return view;
+    }
+    function renderDocs() {
+      document.getElementById('docBody').innerHTML = docs.map((doc) =>
+        '<tr><td>' + esc(doc.name) + '</td><td>' + esc(dash(doc.updated)) + '</td><td><span class="fos-badge ' + statusClass[doc.status] + '">' + statusLabel[doc.status] + '</span></td><td>' + docActions(doc) + '</td></tr>'
+      ).join('');
+    }
+    function renderLeaves() {
+      const cls = { approved: 'fos-badge-success', pending: 'fos-badge-warning' };
+      const text = { approved: 'Onaylandı', pending: 'Bekliyor' };
+      document.getElementById('leaveBody').innerHTML = leaves.map((row) =>
+        '<tr><td>' + esc(row.type) + '</td><td>' + esc(row.range) + '</td><td>' + row.days + '</td><td><span class="fos-badge ' + cls[row.status] + '">' + text[row.status] + '</span></td></tr>'
+      ).join('');
+    }
+    function setDocNote(text) {
+      const note = document.getElementById('docNote');
+      note.hidden = !text;
+      note.textContent = text || '';
+    }
+    function showTab(name) {
+      document.querySelectorAll('[role="tab"]').forEach((tab) => {
+        const on = tab.getAttribute('data-tab') === name;
+        tab.classList.toggle('active', on);
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+        tab.tabIndex = on ? 0 : -1;
+      });
+      document.querySelectorAll('[role="tabpanel"]').forEach((panel) => panel.classList.toggle('active', panel.id === 'panel-' + name));
+    }
+    function formError(text) {
+      const node = document.getElementById('formError');
+      node.hidden = !text;
+      node.textContent = text || '';
+    }
+    function fillDraft(record) {
+      draft = Object.assign({}, record);
+      document.getElementById('fName').value = record.fullName || '';
+      document.getElementById('fIdType').value = record.idType || 'Pasaport';
+      document.getElementById('fIdNo').value = record.idNumber || '';
+      document.getElementById('fBirth').value = record.birthDate || '';
+      document.getElementById('fGender').value = record.gender || '';
+      document.getElementById('fMarital').value = record.marital || '';
+      document.getElementById('fPhone').value = record.phone || '';
+      document.getElementById('fEmail').value = record.email || '';
+      document.getElementById('fDept').value = record.department || 'Üretim';
+      fillPositions(document.getElementById('fDept').value, record.position);
+      document.getElementById('fHire').value = record.hireDate || '';
+      document.getElementById('fExit').value = record.terminationDate || '';
+      document.getElementById('fSystem').value = record.workSystem || 'Tam zamanlı';
+      document.getElementById('fShift').value = record.shift || 'Gündüz';
+      document.getElementById('fCountry').value = record.country || '';
+      document.getElementById('fRegion').value = record.region || '';
+      document.getElementById('fCity').value = record.city || '';
+      document.getElementById('fAddress').value = record.address || '';
+      document.getElementById('fTelegram').checked = !!record.telegramOn;
+      document.getElementById('fTelegramUser').value = record.telegramUser || '';
+      document.getElementById('fPlan').value = record.wagePlan || 'official-local';
+      document.getElementById('fOfficial').value = record.officialLocal || '';
+      document.getElementById('fUnLocal').value = record.unofficialLocal || '';
+      document.getElementById('fUnRep').value = record.unofficialReporting || '';
+      document.getElementById('fWageNote').value = '';
+      syncPlanFields();
+      syncTelegram();
+      renderPhoto('draft', draft);
+    }
+    function readDraft() {
+      const next = Object.assign({}, draft);
+      next.fullName = document.getElementById('fName').value.trim();
+      next.idType = document.getElementById('fIdType').value;
+      next.idNumber = document.getElementById('fIdNo').value.trim();
+      next.birthDate = document.getElementById('fBirth').value;
+      next.gender = document.getElementById('fGender').value;
+      next.marital = document.getElementById('fMarital').value;
+      next.phone = document.getElementById('fPhone').value.trim();
+      next.email = document.getElementById('fEmail').value.trim();
+      next.department = document.getElementById('fDept').value;
+      next.position = document.getElementById('fPos').value;
+      next.hireDate = document.getElementById('fHire').value;
+      next.terminationDate = document.getElementById('fExit').value;
+      next.workSystem = document.getElementById('fSystem').value;
+      next.shift = document.getElementById('fShift').value;
+      next.country = document.getElementById('fCountry').value.trim();
+      next.region = document.getElementById('fRegion').value.trim();
+      next.city = document.getElementById('fCity').value.trim();
+      next.address = document.getElementById('fAddress').value.trim();
+      next.telegramOn = document.getElementById('fTelegram').checked;
+      next.telegramUser = next.telegramOn ? document.getElementById('fTelegramUser').value.trim() : '';
+      if (wageOn) {
+        next.wagePlan = document.getElementById('fPlan').value;
+        next.officialLocal = Number(String(document.getElementById('fOfficial').value).replace(',', '.')) || 0;
+        next.unofficialLocal = Number(String(document.getElementById('fUnLocal').value).replace(',', '.')) || 0;
+        next.unofficialReporting = Number(String(document.getElementById('fUnRep').value).replace(',', '.')) || 0;
+      }
+      return next;
+    }
+    function validEmail(value) { return !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value); }
+    function openPerson(nextMode) {
+      mode = nextMode;
+      const source = nextMode === 'create' ? {
+        sicil: 'SIC-YENI', fullName: '', idType: 'Pasaport', idNumber: '', birthDate: '', gender: '', marital: '',
+        phone: '', email: '', department: 'Üretim', position: 'Ustabaşı', hireDate: '', terminationDate: '',
+        workSystem: 'Tam zamanlı', shift: 'Gündüz', location: 'Taşkent Fabrika', country: 'Özbekistan', region: '', city: '', address: '',
+        telegramOn: false, telegramUser: '', photo: '', photoBlob: false, photoX: 50, photoY: 40,
+        wagePlan: 'official-local', officialLocal: 0, unofficialLocal: 0, unofficialReporting: 0
+      } : person;
+      document.getElementById('personModalTitle').textContent = nextMode === 'create' ? 'Yeni personel' : 'Personel bilgilerini güncelle';
+      fillDraft(source);
+      formError('');
+      showModal('personModal', true);
+      document.getElementById('fName').focus();
+    }
+    function closePerson(restore) {
+      if (restore) dropDraftPhoto();
+      draft = null;
+      showModal('personModal', false);
+      formError('');
+    }
+    function dropDraftPhoto() {
+      if (draft && draft.photoBlob && draft.photo !== person.photo) URL.revokeObjectURL(draft.photo);
+    }
+    function refresh() {
+      renderProfile();
+      renderGeneral();
+      renderWage();
+      renderSide();
+    }
+
+    document.getElementById('fDept').innerHTML = Object.keys(POSITIONS).map((name) => '<option>' + name + '</option>').join('');
+    CODES.forEach((code) => {
+      ['moneyLocal', 'moneyReporting'].forEach((id) => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = code;
+        document.getElementById(id).appendChild(opt);
+      });
+    });
+    document.getElementById('moneyLocal').value = money.localCode;
+    document.getElementById('moneyReporting').value = money.reportingCode;
+
+    document.getElementById('btnEdit').addEventListener('click', () => openPerson('edit'));
+    document.getElementById('btnCancel').addEventListener('click', () => closePerson(true));
+    document.getElementById('personClose').addEventListener('click', () => closePerson(true));
+    document.getElementById('personBackdrop').addEventListener('click', () => closePerson(true));
+    document.getElementById('btnSave').addEventListener('click', () => {
+      const next = readDraft();
+      if (!next.fullName || !next.department || !next.position || !next.hireDate) {
+        formError('Ad soyad, departman, pozisyon ve işe giriş tarihi zorunludur.');
+        return;
+      }
+      if (!validEmail(next.email)) {
+        formError('E-posta zorunlu değildir. Doldurulursa geçerli bir adres olmalıdır.');
+        document.getElementById('fEmail').focus();
+        return;
+      }
+      if (next.terminationDate && next.terminationDate < next.hireDate) {
+        formError('İşten çıkış tarihi işe girişten önce olamaz.');
+        document.getElementById('fExit').focus();
+        return;
+      }
+      if (person.photoBlob && person.photo && person.photo !== next.photo) URL.revokeObjectURL(person.photo);
+      const wageChanged = wageOn && (next.wagePlan !== person.wagePlan || next.officialLocal !== person.officialLocal || next.unofficialLocal !== person.unofficialLocal || next.unofficialReporting !== person.unofficialReporting);
+      person = next;
+      if (!person.sicil) person.sicil = 'SIC-YENI';
+      if (wageChanged) {
+        const total = wageLines(person).total;
+        const note = document.getElementById('fWageNote').value.trim() || 'Ücret bilgisi güncellendi';
+        wageHistory.push({ date: '01.10.2026', note: note, total: total, code: money.reportingCode });
+        activities.unshift({ text: 'Ücret kaydı güncellendi', date: '01.10.2026', actor: 'Bu oturum', kind: 'wage' });
+      }
+      draft = null;
+      closePerson(false);
+      refresh();
+    });
+    document.getElementById('fDept').addEventListener('change', () => fillPositions(document.getElementById('fDept').value, ''));
+    document.getElementById('fPlan').addEventListener('change', syncPlanFields);
+    document.getElementById('fTelegram').addEventListener('change', syncTelegram);
+    document.getElementById('fTelegramUser').addEventListener('input', syncTelegram);
+    function pickPhoto() { document.getElementById('photoFile').click(); }
+    document.getElementById('btnPhotoUpload').addEventListener('click', pickPhoto);
+    document.getElementById('btnPhotoChange').addEventListener('click', pickPhoto);
+    document.getElementById('btnPhotoRemove').addEventListener('click', () => {
+      if (!draft) return;
+      if (draft.photoBlob && draft.photo !== person.photo) URL.revokeObjectURL(draft.photo);
+      draft.photo = '';
+      draft.photoBlob = false;
+      renderPhoto('draft', draft);
+    });
+    document.getElementById('photoFile').addEventListener('change', () => {
+      const file = document.getElementById('photoFile').files[0];
+      document.getElementById('photoFile').value = '';
+      if (!file || !draft || !file.type.startsWith('image/')) return;
+      if (draft.photoBlob && draft.photo !== person.photo) URL.revokeObjectURL(draft.photo);
+      draft.photo = URL.createObjectURL(file);
+      draft.photoBlob = true;
+      draft.photoX = 50;
+      draft.photoY = 40;
+      renderPhoto('draft', draft);
+    });
+    document.getElementById('photoX').addEventListener('input', (event) => { if (!draft) return; draft.photoX = Number(event.target.value); renderPhoto('draft', draft); });
+    document.getElementById('photoY').addEventListener('input', (event) => { if (!draft) return; draft.photoY = Number(event.target.value); renderPhoto('draft', draft); });
+
+    function openExit() {
+      document.getElementById('exitDate').value = '';
+      document.getElementById('exitDate').min = person.hireDate || '';
+      document.getElementById('exitError').hidden = true;
+      showModal('exitModal', true);
+      document.getElementById('exitDate').focus();
+    }
+    function closeExit() { showModal('exitModal', false); }
+    document.getElementById('btnPassive').addEventListener('click', openExit);
+    document.getElementById('exitCancel').addEventListener('click', closeExit);
+    document.getElementById('exitClose').addEventListener('click', closeExit);
+    document.getElementById('exitBackdrop').addEventListener('click', closeExit);
+    document.getElementById('exitSave').addEventListener('click', () => {
+      const date = document.getElementById('exitDate').value;
+      const err = document.getElementById('exitError');
+      if (!date) { err.hidden = false; err.textContent = 'İşten çıkış tarihi zorunludur.'; return; }
+      if (person.hireDate && date < person.hireDate) { err.hidden = false; err.textContent = 'İşten çıkış tarihi işe girişten önce olamaz.'; return; }
+      person.terminationDate = date;
+      activities.unshift({ text: 'Personel pasif yapıldı', date: formatTr(date), actor: 'Bu oturum', kind: 'hr' });
+      closeExit();
+      refresh();
+    });
+
+    document.getElementById('wagePerm').addEventListener('change', (event) => { wageOn = event.target.checked; renderWage(); renderSide(); });
+    document.getElementById('moneyLocal').addEventListener('change', (event) => { money.localCode = event.target.value; renderWage(); });
+    document.getElementById('moneyReporting').addEventListener('change', (event) => { money.reportingCode = event.target.value; renderWage(); });
+
+    document.querySelector('[role="tablist"]').addEventListener('click', (event) => {
+      const tab = event.target.closest('[role="tab"]');
+      if (tab) showTab(tab.getAttribute('data-tab'));
+    });
+    document.querySelector('[role="tablist"]').addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const index = tabs.indexOf(document.activeElement);
+      if (index < 0) return;
+      event.preventDefault();
+      const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : (index - 1 + tabs.length) % tabs.length;
+      tabs[next].focus();
+      showTab(tabs[next].getAttribute('data-tab'));
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (!document.getElementById('exitModal').hidden) closeExit();
+      else if (!document.getElementById('personModal').hidden) closePerson(true);
+    });
+
+    document.getElementById('docBody').addEventListener('click', (event) => {
+      const upload = event.target.closest('[data-upload]');
+      const view = event.target.closest('[data-view-doc]');
+      const review = event.target.closest('[data-review]');
+      if (upload) { uploadId = upload.getAttribute('data-upload'); document.getElementById('docFile').click(); }
+      if (review) {
+        const doc = docs.find((item) => item.id === review.getAttribute('data-review'));
+        if (!doc || doc.status !== 'uploaded') return;
+        doc.status = 'review';
+        activities.unshift({ text: doc.name + ' kontrole gönderildi', date: '01.10.2026', actor: 'Bu oturum', kind: 'hr' });
+        renderDocs(); renderSide();
+        setDocNote(doc.name + ' kontrol bekliyor. Bu önizlemede onaylanmaz.');
+      }
+      if (view) {
+        const doc = docs.find((item) => item.id === view.getAttribute('data-view-doc'));
+        if (!doc) return;
+        if (doc.blobUrl) { window.open(doc.blobUrl, '_blank', 'noopener'); setDocNote(doc.fileName + ' açıldı. Sunucuya gönderilmedi ve onaylanmadı.'); return; }
+        if (doc.status === 'sign') { setDocNote(doc.name + ' imza bekliyor. İmzalama bu önizlemede yapılamaz.'); return; }
+        if (doc.status === 'review') { setDocNote(doc.name + ' kontrol bekliyor. Onay bu önizlemede verilmez.'); return; }
+        setDocNote(doc.name + ' kaydı var. Dosya içeriği bu önizlemede yok.');
+      }
+    });
+    document.getElementById('docFile').addEventListener('change', () => {
+      const file = document.getElementById('docFile').files[0];
+      document.getElementById('docFile').value = '';
+      const doc = docs.find((item) => item.id === uploadId);
+      uploadId = '';
+      if (!file || !doc) return;
+      if (doc.blobUrl) URL.revokeObjectURL(doc.blobUrl);
+      doc.blobUrl = URL.createObjectURL(file);
+      doc.fileName = file.name;
+      doc.status = 'uploaded';
+      doc.updated = '01.10.2026';
+      activities.unshift({ text: doc.name + ' yüklendi', date: '01.10.2026', actor: 'Bu oturum', kind: 'hr' });
+      renderDocs(); renderSide();
+      setDocNote(file.name + ' yüklendi. Onaylanmadı. Dosya yalnızca bu oturumda tutulur.');
+    });
+
+    refresh();
+    renderDocs();
+    renderLeaves();
+    const params = new URLSearchParams(location.search);
+    if (params.get('yeni') === '1') openPerson('create');
+    if (params.get('pasif') === '1') openExit();
+  </script>
+</body>
+</html>

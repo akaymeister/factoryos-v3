@@ -1,0 +1,2807 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3 — Stok</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <style>
+    .fos-wh-hint { margin: 0 0 12px; }
+    .fos-wh-order-col { width: 36px; }
+    .fos-wh-drag {
+      border: 0;
+      background: transparent;
+      color: var(--fos-text-secondary);
+      cursor: grab;
+      padding: 0 2px;
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+    #warehousesTable td,
+    #inactiveWarehousesTable td { vertical-align: middle; }
+    .fos-wh-sub-row td { background: #fbfcfd; }
+    .fos-wh-sub-name { padding-left: 28px; }
+    .fos-wh-actions {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: flex-end;
+      gap: 2px;
+    }
+    #warehousesTable tr.is-drag-over td { background: var(--fos-bg); }
+  </style>
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+  <script type="module">
+    import { initI18n, t, applyTranslations } from '/packages/ui/js/i18n.js';
+    import { initAppShell, refreshNotifications, syncNavActiveFromLocation } from '/packages/ui/js/app-shell.js';
+    import { renderAppShellLayout } from '/packages/ui/js/app-shell-layout.js';
+    import { applyPermissionGate, hasPermission } from '/packages/ui/js/permission-gate.js';
+    import { createEntityModalController } from '/packages/ui/js/entity-modal.js';
+    import { fetchJson, escapeHtml, formatStockMovementType } from '/packages/ui/js/page-helpers.js';
+    import { formatMoney } from '/packages/ui/js/money.js';
+    import { createStockProductModal } from '/packages/ui/js/stock-product-modal.js';
+    import { registerDataRefresh } from '/packages/ui/js/data-refresh.js';
+
+    await initI18n('/locales');
+
+    renderAppShellLayout({
+      breadcrumbI18nKey: 'module.stock.name',
+      contentHtml: `
+        <div class="fos-page-header">
+          <div>
+            <h1 data-i18n="module.stock.name">Stok</h1>
+            <p data-i18n="stock.hub.subtitle">Depo, birim ve ürün master tanımları</p>
+          </div>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-i18n="common.refresh">Yenile</button>
+        </div>
+
+        <div class="fos-tabs fos-tabs-scroll" role="tablist">
+          <button type="button" class="fos-tab active" data-tab="hub" data-i18n="page.stock.hub">Stok</button>
+          <button type="button" class="fos-tab" data-tab="products" data-perm="stock.products.view" data-i18n="page.stock.products">Ürünler</button>
+          <button type="button" class="fos-tab" data-tab="receipts" data-perm="stock.receipts.view" data-i18n="page.stock.receipts">Mal Kabul</button>
+          <button type="button" class="fos-tab" data-tab="out" data-perm="stock.out.view" data-i18n="page.stock.out">Stok Çıkış</button>
+          <button type="button" class="fos-tab" data-tab="control" data-perm="stock.control.view" data-i18n="page.stock.control">Stok Kontrol</button>
+          <button type="button" class="fos-tab" data-tab="warehouses" data-perm="stock.warehouses.view" data-i18n="page.stock.warehouses">Depolar</button>
+          <button type="button" class="fos-tab" data-tab="units" data-perm="stock.units.view" data-i18n="page.stock.units">Birimler</button>
+          <button type="button" class="fos-tab" data-tab="brands" data-perm="stock.brands.view" data-i18n="page.stock.brands">Markalar</button>
+          <button type="button" class="fos-tab" data-tab="movements" data-perm="stock.movements.view" data-i18n="page.stock.movements">Stok Hareketleri</button>
+        </div>
+
+        <section class="fos-panel active" id="panel-hub" data-perm="stock.hub.view">
+          <div class="fos-hub-grid" id="stockHubCards"></div>
+          <div class="fos-kpi-grid">
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.kpi.warehouses">Depolar</div><div class="fos-kpi-value" id="kpiWarehouses">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.kpi.units">Birimler</div><div class="fos-kpi-value" id="kpiUnits">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.kpi.products">Ürünler</div><div class="fos-kpi-value" id="kpiProducts">—</div></div>
+            <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.kpi.active_records">Aktif kayıt</div><div class="fos-kpi-value" id="kpiActiveRecords">—</div></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-products" data-perm="stock.products.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="stock.products.title">Ürünler</h2>
+                <p class="fos-field-hint" data-i18n="stock.products.subtitle">Ürün master — stok miktarı ve fiyat gösterilmez</p>
+              </div>
+              <div class="fos-page-header-actions">
+                <button type="button" class="fos-btn fos-btn-secondary" id="btnProductImportTemplate" data-perm="stock.products.import" data-i18n="stock.products.import.download_template_excel">Excel şablonu indir</button>
+                <button type="button" class="fos-btn fos-btn-secondary" id="btnProductImport" data-perm="stock.products.import" data-i18n="stock.products.import">Excel ile Ekle</button>
+                <button type="button" class="fos-btn fos-btn-primary" id="btnNewProduct" data-perm="stock.products.create" data-i18n="stock.products.new">Yeni Ürün</button>
+              </div>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="productSearchInput" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.products.field.warehouse">Depo</label>
+                <select id="productFilterWarehouse"><option value="" data-i18n="stock.products.filter.all">Tümü</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.subcategories.title">Alt Depolar</label>
+                <select id="productFilterSubcategory"><option value="" data-i18n="stock.products.filter.all">Tümü</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.products.field.brand">Marka</label>
+                <select id="productFilterBrand"><option value="" data-i18n="stock.products.filter.all">Tümü</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.products.field.unit">Birim</label>
+                <select id="productFilterUnit"><option value="" data-i18n="stock.products.filter.all">Tümü</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.products.field.status">Durum</label>
+                <select id="productFilterActive">
+                  <option value="" data-i18n="stock.products.filter.all">Tümü</option>
+                  <option value="active" data-i18n="stock.products.filter.active">Aktif</option>
+                  <option value="inactive" data-i18n="stock.products.filter.inactive">Pasif</option>
+                </select>
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="productsTable">
+                <thead><tr>
+                  <th data-i18n="stock.products.field.code">Ürün kodu</th>
+                  <th data-i18n="stock.products.field.display_name">Görünen ad</th>
+                  <th data-i18n="stock.products.field.warehouse">Depo</th>
+                  <th data-i18n="stock.subcategories.title">Alt Depolar</th>
+                  <th data-i18n="stock.products.field.brand">Marka</th>
+                  <th data-i18n="stock.products.field.unit">Birim</th>
+                  <th data-i18n="stock.products.field.measure">Ölçü</th>
+                  <th data-i18n="stock.products.field.critical_stock">Kritik stok</th>
+                  <th data-i18n="stock.products.field.status">Durum</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 class="fos-settings-title" data-i18n="stock.products.recent_actions.title">Son İşlemler</h2>
+              <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnRecentActions50" data-i18n="stock.products.recent_actions.show_50">Son 50 işlem</button>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="recentActionsSearchInput" />
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="recentActionsTable">
+                <thead><tr>
+                  <th data-i18n="stock.products.field.code">Ürün kodu</th>
+                  <th data-i18n="stock.products.field.name">Ürün adı</th>
+                  <th data-i18n="stock.products.field.warehouse">Depo</th>
+                  <th data-i18n="stock.products.field.brand">Marka</th>
+                  <th data-i18n="stock.products.recent_actions.field.action">İşlem</th>
+                  <th data-i18n="stock.products.recent_actions.field.user">Kullanıcı</th>
+                  <th data-i18n="stock.products.recent_actions.field.date">Tarih</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="fos-pagination" id="recentActionsPagination"></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-brands" data-perm="stock.brands.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="stock.brands.title">Markalar</h2>
+                <p class="fos-field-hint" data-i18n="stock.brands.subtitle">Ürün marka tanımları</p>
+              </div>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnNewBrand" data-perm="stock.brands.create" data-i18n="stock.brands.new">Yeni Marka</button>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="brandSearchInput" />
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="brandsTable">
+                <thead><tr>
+                  <th data-i18n="stock.brands.field.name">Marka adı</th>
+                  <th data-i18n="stock.brands.field.status">Durum</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-warehouses" data-perm="stock.warehouses.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 class="fos-settings-title" data-i18n="page.stock.warehouses">Depolar</h2>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnNewWarehouse" data-perm="stock.warehouses.create" data-i18n="stock.warehouses.new">Yeni Depo</button>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="warehouseSearchInput" />
+              </div>
+            </div>
+            <p class="fos-field-hint fos-wh-hint" data-i18n="stock.warehouses.reorder_hint">Sırayı tutamaçtan sürükleyerek değiştirin.</p>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="warehousesTable">
+                <thead><tr>
+                  <th class="fos-wh-order-col"></th>
+                  <th data-i18n="stock.warehouses.field.code">Depo kodu</th>
+                  <th data-i18n="stock.warehouses.field.name">Depo adı</th>
+                  <th data-i18n="stock.warehouses.field.type">Depo tipi</th>
+                  <th data-i18n="stock.warehouses.field.status">Durum</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <details class="fos-card fos-form-section fos-stock-inactive-card" id="inactiveWarehousesCard">
+              <summary class="fos-page-header fos-page-header-compact">
+                <h2 class="fos-settings-title" data-i18n="stock.warehouses.inactive_title">Pasif Depolar</h2>
+                <span class="fos-badge fos-badge-neutral fos-badge-sm" id="inactiveWarehousesCount">0</span>
+              </summary>
+              <div class="fos-table-wrap">
+                <table class="fos-table" id="inactiveWarehousesTable">
+                  <thead><tr>
+                    <th class="fos-wh-order-col"></th>
+                    <th data-i18n="stock.warehouses.field.code">Depo kodu</th>
+                    <th data-i18n="stock.warehouses.field.name">Depo adı</th>
+                    <th data-i18n="stock.warehouses.field.type">Depo tipi</th>
+                    <th data-i18n="stock.warehouses.field.status">Durum</th>
+                    <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                  </tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </details>
+            <div class="fos-card fos-form-section" id="warehouseDeleteRequestsCard" data-perm="stock.warehouses.delete.approve" hidden>
+              <div class="fos-page-header fos-page-header-compact">
+                <h2 class="fos-settings-title" data-i18n="stock.delete_requests.title">Silme Onay Talepleri</h2>
+              </div>
+              <div class="fos-table-wrap">
+                <table class="fos-table" id="warehouseDeleteRequestsTable">
+                  <thead><tr>
+                    <th data-i18n="stock.delete_requests.field.target">Kayıt</th>
+                    <th data-i18n="stock.delete_requests.field.reason">Açıklama</th>
+                    <th data-i18n="stock.delete_requests.field.requested_by">Talep Eden</th>
+                    <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                  </tr></thead>
+                  <tbody></tbody>
+                </table>
+          </div>
+        </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-units" data-perm="stock.units.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 class="fos-settings-title" data-i18n="page.stock.units">Birimler</h2>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnNewUnit" data-perm="stock.units.create" data-i18n="stock.units.new">Yeni Birim</button>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label data-i18n="admin.users.search">Ara</label>
+                <input type="search" id="unitSearchInput" />
+    </div>
+  </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="unitsTable">
+                <thead><tr>
+                  <th data-i18n="stock.units.field.code">Birim kodu</th>
+                  <th data-i18n="stock.units.field.name">Birim adı</th>
+                  <th data-i18n="stock.units.field.status">Durum</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+    </div>
+  </div>
+        </section>
+
+        <section class="fos-panel" id="panel-receipts" data-perm="stock.receipts.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="stock.receipts.title">Mal Kabul</h2>
+                <p class="fos-field-hint" data-i18n="stock.receipts.subtitle">Satınalma siparişlerine bağlı fiziksel depo kabul ekranı</p>
+              </div>
+              <span class="fos-badge fos-badge-neutral fos-badge-sm" id="receiptsIntegrationBadge" data-i18n="stock.receipts.badge.awaiting">Satınalma entegrasyonu bekleniyor</span>
+            </div>
+            <div class="fos-kpi-grid" id="receiptsKpiGrid">
+              <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.receipts.kpi.active_orders">Aktif Siparişler</div><div class="fos-kpi-value" id="kpiReceiptsActive">0</div></div>
+              <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.receipts.kpi.pending_variances">Onay Bekleyen Farklar</div><div class="fos-kpi-value" id="kpiReceiptsVariances">0</div></div>
+              <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.receipts.kpi.completed">Tamamlanan Mal Kabuller</div><div class="fos-kpi-value" id="kpiReceiptsCompleted">0</div></div>
+              <div class="fos-card fos-kpi"><div class="fos-kpi-label" data-i18n="stock.receipts.kpi.revisions">Revizyona Gönderilenler</div><div class="fos-kpi-value" id="kpiReceiptsRevisions">0</div></div>
+            </div>
+          </div>
+
+          <div class="fos-card fos-form-section">
+            <h3 class="fos-settings-title" data-i18n="stock.receipts.filters.title">Filtreler</h3>
+            <div class="fos-users-filter-bar" id="receiptsFilterBar">
+              <div class="fos-field">
+                <label data-i18n="stock.receipts.filter.product">Ürün</label>
+                <input type="search" id="receiptsFilterProduct" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.receipts.filter.project">Proje</label>
+                <input type="search" id="receiptsFilterProject" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.receipts.field.request_no">Talep No</label>
+                <input type="search" id="receiptsFilterRequestNo" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.receipts.field.order_no">Sipariş No</label>
+                <input type="search" id="receiptsFilterOrderNo" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.receipts.filter.date_from">Başlangıç</label>
+                <input type="date" id="receiptsFilterDateFrom" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.receipts.filter.date_to">Bitiş</label>
+                <input type="date" id="receiptsFilterDateTo" />
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.receipts.field.status">Durum</label>
+                <select id="receiptsFilterStatus">
+                  <option value="" data-i18n="stock.products.filter.all">Tümü</option>
+                  <option value="awaiting" data-i18n="stock.receipts.status.awaiting">Onay Bekliyor</option>
+                  <option value="completed" data-i18n="stock.receipts.status.completed">Tamamlandı</option>
+                  <option value="revision" data-i18n="stock.receipts.status.revision">Revizyon</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h3 class="fos-settings-title" data-i18n="stock.receipts.section.active_orders">Aktif Siparişler</h3>
+            </div>
+            <div class="fos-empty-state" id="receiptsActiveEmpty">
+              <p data-i18n="stock.receipts.empty.orders">Henüz satınalma siparişi bulunmuyor. Mal kabul kayıtları, satınalma modülünde onaylanan siparişler üzerinden oluşacaktır.</p>
+            </div>
+            <div class="fos-table-wrap" id="receiptsActiveTableWrap" hidden>
+              <table class="fos-table" id="receiptsActiveTable">
+                <thead><tr>
+                  <th data-i18n="stock.receipts.field.order_no">Sipariş No</th>
+                  <th data-i18n="stock.receipts.field.request_no">Talep No</th>
+                  <th data-i18n="stock.receipts.field.project">Proje</th>
+                  <th data-i18n="stock.receipts.field.requester">Talep Açan</th>
+                  <th data-i18n="stock.receipts.field.order_date">Sipariş Tarihi</th>
+                  <th data-i18n="stock.receipts.field.status">Durum</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h3 class="fos-settings-title" data-i18n="stock.receipts.section.completed">Tamamlanan Mal Kabuller</h3>
+            </div>
+            <div class="fos-empty-state" id="receiptsCompletedEmpty">
+              <p data-i18n="stock.receipts.empty.completed">Tamamlanmış mal kabul kaydı bulunmuyor.</p>
+            </div>
+            <div class="fos-table-wrap" id="receiptsCompletedTableWrap" hidden>
+              <table class="fos-table" id="receiptsCompletedTable">
+                <thead><tr>
+                  <th data-i18n="stock.receipts.field.order_no">Sipariş No</th>
+                  <th data-i18n="stock.receipts.field.request_no">Talep No</th>
+                  <th data-i18n="stock.receipts.field.project">Proje</th>
+                  <th data-i18n="stock.receipts.field.requester">Talep Açan</th>
+                  <th data-i18n="stock.receipts.field.order_date">Sipariş Tarihi</th>
+                  <th data-i18n="stock.receipts.field.status">Durum</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h3 class="fos-settings-title" data-i18n="stock.receipts.section.variances">Revizyon / Sapma Bekleyenler</h3>
+            </div>
+            <p class="fos-field-hint" data-i18n="stock.receipts.variances.hint">Fazla gelen, eksik gelen, marka farkı ve iptal bekleyen kalemler</p>
+            <div class="fos-empty-state" id="receiptsVariancesEmpty">
+              <p data-i18n="stock.receipts.empty.variances">Bekleyen sapma veya revizyon kaydı bulunmuyor.</p>
+            </div>
+            <div class="fos-table-wrap" id="receiptsVariancesTableWrap" hidden>
+              <table class="fos-table" id="receiptsVariancesTable">
+                <thead><tr>
+                  <th data-i18n="stock.receipts.field.order_no">Sipariş No</th>
+                  <th data-i18n="stock.receipts.field.variance_type">Sapma Türü</th>
+                  <th data-i18n="stock.receipts.field.project">Proje</th>
+                  <th data-i18n="stock.receipts.field.status">Durum</th>
+                  <th class="fos-table-actions-col" data-i18n="admin.table.actions">İşlemler</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-control" data-perm="stock.control.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="stock.control.title">Stok Kontrol</h2>
+                <p class="fos-field-hint" data-i18n="stock.control.subtitle">Mevcut stok, kritik stok ve yetkili maliyet görünürlüğü</p>
+              </div>
+              <div class="fos-page-header-actions">
+                <button type="button" class="fos-btn fos-btn-secondary" id="btnControlRefresh" data-i18n="common.refresh">Yenile</button>
+                <button type="button" class="fos-btn fos-btn-secondary" id="btnControlPrint" data-perm="stock.control.print" data-i18n="stock.control.action.print">Yazdır</button>
+                <button type="button" class="fos-btn fos-btn-secondary" id="btnControlImportTemplate" data-perm="stock.control.import" data-i18n="stock.control.import.download_template_excel">Excel şablonu indir</button>
+                <button type="button" class="fos-btn fos-btn-secondary" id="btnControlImport" data-perm="stock.control.import" data-i18n="stock.control.import.button">Excel ile Stok Yükle</button>
+              </div>
+            </div>
+            <div class="fos-kpi-grid" id="controlKpiGrid">
+              <button type="button" class="fos-card fos-kpi fos-kpi-button" id="kpiControlStockedCard">
+                <div class="fos-kpi-label" data-i18n="stock.control.kpi.stocked_products">Stoklu ürün sayısı</div>
+                <div class="fos-kpi-value" id="kpiControlStocked">0</div>
+              </button>
+              <div class="fos-card fos-kpi" id="kpiControlValueCard" data-perm="stock.cost.view">
+                <div class="fos-kpi-label" data-i18n="stock.control.kpi.total_value_reporting">Toplam stok değeri (rapor PB)</div>
+                <div class="fos-kpi-value" id="kpiControlTotalValue">—</div>
+              </div>
+              <button type="button" class="fos-card fos-kpi fos-kpi-button" id="kpiControlCriticalCard">
+                <div class="fos-kpi-label" data-i18n="stock.control.kpi.critical">Kritik stok uyarısı</div>
+                <div class="fos-kpi-value" id="kpiControlCritical">0</div>
+              </button>
+              <div class="fos-card fos-kpi">
+                <div class="fos-kpi-label" data-i18n="stock.control.kpi.warehouses">Depo sayısı</div>
+                <div class="fos-kpi-value" id="kpiControlWarehouses">0</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fos-card fos-form-section">
+            <div class="fos-users-filter-bar" id="controlFilterBar">
+              <div class="fos-field fos-field-suggest">
+                <label data-i18n="stock.control.filter.product_search">Ürün arama</label>
+                <input type="search" id="controlFilterSearch" autocomplete="off" />
+                <div class="fos-suggest-list" id="controlSuggestList" hidden></div>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.control.filter.warehouse">Depo</label>
+                <select id="controlFilterWarehouse"><option value="" data-i18n="stock.control.filter.all">Tümü</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.subcategories.title">Alt Depolar</label>
+                <select id="controlFilterSubcategory"><option value="" data-i18n="stock.control.filter.all">Tümü</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.products.field.unit">Birim</label>
+                <select id="controlFilterUnit"><option value="" data-i18n="stock.control.filter.all">Tümü</option></select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.control.filter.critical">Kritik stok</label>
+                <select id="controlFilterCritical">
+                  <option value="" data-i18n="stock.control.filter.all">Tümü</option>
+                  <option value="1" data-i18n="stock.control.filter.critical_only">Yalnızca kritik</option>
+                </select>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.products.field.status">Durum</label>
+                <select id="controlFilterStatus">
+                  <option value="" data-i18n="stock.control.filter.all">Tümü</option>
+                  <option value="active" data-i18n="stock.products.filter.active">Aktif</option>
+                  <option value="inactive" data-i18n="stock.products.filter.inactive">Pasif</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="fos-card fos-form-section">
+            <div class="fos-empty-state" id="controlListEmpty">
+              <p data-i18n="stock.control.empty.balances">Henüz stok bakiyesi bulunmuyor. Mal kabul, onaylı manuel giriş veya yetkili açılış bakiyesi işlemlerinden sonra stoklar burada görünecektir.</p>
+            </div>
+            <div class="fos-table-wrap" id="controlTableWrap" hidden>
+              <table class="fos-table" id="controlTable">
+                <thead><tr>
+                  <th class="fos-table-check-col"><input type="checkbox" id="controlSelectAll" /></th>
+                  <th data-i18n="stock.products.field.code">Ürün kodu</th>
+                  <th data-i18n="stock.products.field.display_name">Görünen ad</th>
+                  <th data-i18n="stock.subcategories.title">Alt Depolar</th>
+                  <th data-i18n="stock.products.field.unit">Birim</th>
+                  <th data-i18n="stock.control.field.quantity">Stok miktarı</th>
+                  <th data-i18n="stock.control.field.critical_status">Kritik durum</th>
+                  <th data-i18n="stock.control.field.fx_rate" data-perm="stock.cost.view">Kur</th>
+                  <th data-i18n="stock.control.field.unit_price_local" data-perm="stock.cost.view">Birim fiyat (yerel)</th>
+                  <th data-i18n="stock.control.field.unit_price_reporting" data-perm="stock.cost.view">Birim fiyat (rapor)</th>
+                  <th data-i18n="stock.control.field.total_price_local" data-perm="stock.cost.view">Toplam (yerel)</th>
+                  <th data-i18n="stock.control.field.total_price_reporting" data-perm="stock.cost.view">Toplam (rapor)</th>
+                  <th data-i18n="stock.products.field.status">Durum</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="fos-pagination" id="controlPagination" hidden></div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-out" data-perm="stock.out.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="stock.out.title">Stok Çıkış</h2>
+                <p class="fos-field-hint" data-i18n="stock.out.subtitle">Projeye stok çıkışı kaydet</p>
+              </div>
+            </div>
+            <div id="outMessage" class="fos-alert" hidden></div>
+            <form id="stockOutForm">
+              <div class="fos-stock-out-fields">
+                <div class="fos-field fos-out-project">
+                  <label for="outProject" data-i18n="stock.out.field.project">Proje</label>
+                  <select id="outProject" required></select>
+                </div>
+                <div class="fos-field fos-out-warehouse">
+                  <label for="outWarehouse" data-i18n="stock.warehouses.field.name">Depo adı</label>
+                  <select id="outWarehouse" required></select>
+                </div>
+                <div class="fos-field fos-out-sub">
+                  <label for="outSubcategory" data-i18n="stock.subcategories.field.name">Alt depo adı</label>
+                  <select id="outSubcategory">
+                    <option value="" data-i18n="stock.products.filter.all">Tümü</option>
+                  </select>
+                </div>
+                <div class="fos-field fos-out-product">
+                  <label for="outProduct" data-i18n="page.stock.products">Ürünler</label>
+                  <select id="outProduct" required></select>
+                </div>
+                <div class="fos-field fos-out-qty">
+                  <label for="outQuantity" data-i18n="stock.out.field.quantity">Çıkış miktarı</label>
+                  <input id="outQuantity" type="number" min="0.001" step="any" required />
+                </div>
+                <div class="fos-field fos-out-onhand">
+                  <label for="outOnHand" data-i18n="stock.out.field.on_hand">Mevcut stok miktarı</label>
+                  <input id="outOnHand" readonly />
+                </div>
+                <div class="fos-field fos-out-remaining">
+                  <label for="outPurchased" data-i18n="stock.out.field.remaining">Projeden kalan stok</label>
+                  <input id="outPurchased" readonly />
+                </div>
+              </div>
+              <div class="fos-field">
+                <label data-i18n="stock.out.field.notes">Notlar</label>
+                <input id="outNotes" />
+              </div>
+              <div id="outAllocationCard" class="fos-card fos-out-allocation" hidden>
+                <h3 class="fos-settings-title" data-i18n="stock.out.allocation.title">Stok düşülecek projeler</h3>
+                <p class="fos-field-hint" data-i18n="stock.out.allocation.hint">Açık miktarı bir veya birden fazla projenin stoğundan seçin. Toplam, açık miktara eşit olmalıdır.</p>
+                <div class="fos-table-wrap">
+                  <table class="fos-table" id="outAllocationTable">
+                    <thead>
+                      <tr>
+                        <th></th>
+                        <th data-i18n="stock.out.allocation.column.project">Proje</th>
+                        <th data-i18n="stock.out.allocation.column.remaining">Kalan</th>
+                        <th data-i18n="stock.out.allocation.column.take">Düşülecek</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+                <p id="outAllocationEmpty" class="fos-empty-state" hidden></p>
+                <p id="outAllocationSummary" class="fos-field-hint"></p>
+              </div>
+              <button type="submit" class="fos-btn fos-btn-primary" data-perm="stock.out.create" data-i18n="stock.out.submit">Çıkış Kaydet</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-movements" data-perm="stock.movements.view">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h2 class="fos-settings-title" data-i18n="stock.movements.title">Stok Hareketleri</h2>
+                <p class="fos-field-hint" data-i18n="stock.movements.subtitle">Giriş ve çıkış hareket geçmişi</p>
+              </div>
+            </div>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="movementsTable">
+                <thead><tr>
+                  <th data-i18n="stock.movements.field.date">Tarih</th>
+                  <th data-i18n="stock.movements.field.no">Hareket no</th>
+                  <th data-i18n="stock.movements.field.type">Tip</th>
+                  <th data-i18n="page.stock.products">Ürün</th>
+                  <th data-i18n="page.stock.warehouses">Depo</th>
+                  <th data-i18n="stock.movements.field.quantity">Miktar</th>
+                  <th data-i18n="stock.movements.field.project">Proje</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      `
+    });
+
+    try {
+      await initAppShell();
+    } catch (err) {
+      console.error('AppShell başlatılamadı', err);
+      window.location.href = '/login.html';
+    }
+    applyPermissionGate();
+
+    const modal = createEntityModalController();
+    const state = {
+      warehouses: [],
+      units: [],
+      brands: [],
+      products: [],
+      recentActions: { items: [], total: 0, limit: 10, offset: 0 },
+      subcategoriesByWarehouse: new Map(),
+      deleteRequests: [],
+      codePreview: 'STK-0001',
+      warehouseCodePreview: 'DEP-001',
+      hubCards: [],
+      receipts: {
+        summary: null,
+        activeOrders: [],
+        completedOrders: [],
+        varianceOrders: [],
+        companyBranding: { companyName: '', logoUrl: null }
+      },
+      control: {
+        summary: null,
+        items: [],
+        total: 0,
+        limit: 50,
+        offset: 0,
+        selectedIds: new Set(),
+        selectedProductId: null,
+        companyBranding: { companyName: '', logoUrl: null }
+      },
+      movements: [],
+      projects: [],
+      outCoverage: null
+    };
+
+    const productModal = createStockProductModal({
+      t,
+      escapeHtml,
+      fetchJson,
+      hasPermission,
+      getState: () => state,
+      modal
+    });
+
+    const WAREHOUSE_TYPES = [
+      'physical',
+      'receiving',
+      'project_reserve',
+      'shipment_staging',
+      'inventory',
+      'quarantine'
+    ];
+
+    function activateTab(tabKey) {
+      document.querySelectorAll('.fos-tab').forEach((el) => {
+        el.classList.toggle('active', el.dataset.tab === tabKey);
+      });
+      document.querySelectorAll('.fos-panel').forEach((el) => {
+        el.classList.toggle('active', el.id === `panel-${tabKey}`);
+      });
+      syncNavActiveFromLocation();
+    }
+
+    function handleHash() {
+      const hash = (location.hash || '').replace(/^#/, '');
+      if (['warehouses', 'units', 'products', 'brands', 'receipts', 'control', 'out', 'movements'].includes(hash)) activateTab(hash);
+      else activateTab('hub');
+    }
+
+    document.querySelectorAll('.fos-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activateTab(tab.dataset.tab);
+        location.hash = tab.dataset.tab === 'hub' ? '' : tab.dataset.tab;
+      });
+    });
+    window.addEventListener('hashchange', handleHash);
+
+    function statusBadge(isActive) {
+      return `<span class="fos-badge ${isActive ? 'fos-badge-success' : 'fos-badge-neutral'} fos-badge-sm">${t(isActive ? 'common.active' : 'common.inactive')}</span>`;
+    }
+
+    function actionButtons(kind, id, isActive, canEdit) {
+      if (!canEdit) return '';
+      return `
+        <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-${kind}-edit="${id}">${t('common.edit')}</button>
+        ${isActive ? `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-${kind}-disable="${id}">${t('common.deactivate')}</button>` : ''}
+      `;
+    }
+
+    const WAREHOUSE_ICONS = {
+      subs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+      edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>',
+      activate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+      remove: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>'
+    };
+
+    function warehouseIconButton(attr, label, icon, danger) {
+      return `<button type="button" class="fos-btn fos-btn-ghost fos-btn-icon${danger ? ' fos-btn-icon-danger' : ''}" ${attr} title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}">${WAREHOUSE_ICONS[icon]}</button>`;
+    }
+
+    function warehouseActionButtons(id, isActive, canEdit) {
+      const canCreateWarehouse = hasPermission('stock.warehouses.create');
+      const canDeleteWarehouse = hasPermission('stock.warehouses.delete');
+      if (!canEdit && !canCreateWarehouse && !canDeleteWarehouse) return '';
+      return `<div class="fos-wh-actions">
+        ${canCreateWarehouse ? warehouseIconButton(`data-warehouse-subcategories="${id}"`, t('stock.subcategories.button'), 'subs') : ''}
+        ${canEdit ? warehouseIconButton(`data-warehouse-edit="${id}"`, t('common.edit'), 'edit') : ''}
+        ${canEdit && !isActive ? warehouseIconButton(`data-warehouse-activate="${id}"`, t('stock.warehouses.activate'), 'activate') : ''}
+        ${canDeleteWarehouse && isActive ? warehouseIconButton(`data-warehouse-delete-request="${id}"`, t('stock.delete_requests.request_button'), 'remove', true) : ''}
+      </div>`;
+    }
+
+    const STOCK_HUB_ICONS = {
+      'stock.card.products': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>',
+      'stock.card.brands': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1.5"/></svg>',
+      'stock.card.warehouses': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21h18M6 21V9l6-4 6 4v12M10 21v-5h4v5"/></svg>',
+      'stock.card.units': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h18v8H3zM7 8v3M11 8v2M15 8v3M19 8v2"/></svg>',
+      'stock.card.receipts': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+      'stock.card.control': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>',
+      'stock.card.out': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+      'stock.card.movements': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h13M17 3l3 4-3 4M17 17H4M7 13l-3 4 3 4"/></svg>'
+    };
+
+    function renderHubCards(cards) {
+      state.hubCards = cards || [];
+      const grid = document.getElementById('stockHubCards');
+      grid.innerHTML = state.hubCards.map((c) => `
+        <a class="fos-card fos-hub-card" href="${c.targetPath || '#'}">
+          <div class="fos-hub-card-head">
+            <div class="fos-hub-icon">${STOCK_HUB_ICONS[c.cardKey] || '◆'}</div>
+            <h3 data-i18n="${c.titleI18nKey}">${t(c.titleI18nKey)}</h3>
+          </div>
+          <p data-i18n="${c.descriptionI18nKey}">${t(c.descriptionI18nKey)}</p>
+        </a>
+      `).join('');
+      applyTranslations();
+    }
+
+    function renderKpis() {
+      document.getElementById('kpiWarehouses').textContent = state.warehouses.length;
+      document.getElementById('kpiUnits').textContent = state.units.length;
+      document.getElementById('kpiProducts').textContent = state.products.length;
+      const activeRecords = [
+        ...state.warehouses,
+        ...state.units,
+        ...state.products
+      ].filter((row) => row.isActive).length;
+      document.getElementById('kpiActiveRecords').textContent = activeRecords;
+    }
+
+    function productActionButtons(row) {
+      const canEdit = hasPermission('stock.products.edit');
+      const canDisable = hasPermission('stock.products.disable');
+      const canDelete = hasPermission('stock.products.delete');
+      if (!canEdit && !canDisable && !canDelete) return '';
+      return `
+        ${canEdit ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-product-edit="${row.id}">${t('common.edit')}</button>` : ''}
+        ${canDisable && row.isActive ? `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-product-disable="${row.id}">${t('stock.products.disable')}</button>` : ''}
+        ${canDelete && !row.hasActivity ? `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-product-delete="${row.id}">${t('stock.products.delete')}</button>` : ''}
+      `;
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('productSearchInput')?.value.trim().toLowerCase() || '';
+      const warehouseId = document.getElementById('productFilterWarehouse')?.value || '';
+      const subcategoryId = document.getElementById('productFilterSubcategory')?.value || '';
+      const brandId = document.getElementById('productFilterBrand')?.value || '';
+      const unitCode = document.getElementById('productFilterUnit')?.value || '';
+      const activeFilter = document.getElementById('productFilterActive')?.value || '';
+
+      const rows = state.products.filter((p) => {
+        const hay = `${p.productCode} ${p.displayName} ${p.materialName} ${p.warehouseName || ''} ${p.subcategoryName || ''} ${p.brandName || ''} ${p.unitCode}`.toLowerCase();
+        if (q && !hay.includes(q)) return false;
+        if (warehouseId && String(p.warehouseId) !== warehouseId) return false;
+        if (subcategoryId && String(p.subcategoryId || '') !== subcategoryId) return false;
+        if (brandId && String(p.brandId || '') !== brandId) return false;
+        if (unitCode && p.unitCode !== unitCode) return false;
+        if (activeFilter === 'active' && !p.isActive) return false;
+        if (activeFilter === 'inactive' && p.isActive) return false;
+        return true;
+      });
+
+      const tbody = document.querySelector('#productsTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = rows.length
+        ? rows.map((p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.productCode)}</strong></td>
+            <td>${escapeHtml(p.displayName || p.materialName)}</td>
+            <td>${escapeHtml(p.warehouseName || '—')}</td>
+            <td>${escapeHtml(p.subcategoryName || '—')}</td>
+            <td>${escapeHtml(p.brandName || '—')}</td>
+            <td>${escapeHtml(p.unitCode)}</td>
+            <td>${escapeHtml(p.measureLabel || '—')}</td>
+            <td>${p.criticalStockQty != null ? escapeHtml(String(p.criticalStockQty)) : '—'}</td>
+            <td>${statusBadge(p.isActive)}</td>
+            <td class="fos-table-actions-col fos-table-actions-inline">${productActionButtons(p)}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="10" class="fos-empty-state">${t('stock.products.empty')}</td></tr>`;
+    }
+
+    function recentActionLabel(action) {
+      const key = `stock.products.recent_actions.action.${action}`;
+      const label = t(key);
+      return label !== key ? label : action;
+    }
+
+    function formatDateTime(value) {
+      if (!value) return '—';
+      try {
+        return new Date(value).toLocaleString();
+      } catch {
+        return String(value);
+      }
+    }
+
+    function renderRecentActions() {
+      const tbody = document.querySelector('#recentActionsTable tbody');
+      const pagination = document.getElementById('recentActionsPagination');
+      if (!tbody) return;
+      const items = state.recentActions.items || [];
+      tbody.innerHTML = items.length
+        ? items.map((a) => `
+          <tr>
+            <td><strong>${escapeHtml(a.productCode)}</strong></td>
+            <td>${escapeHtml(a.displayName || a.materialName)}</td>
+            <td>${escapeHtml(a.warehouseName || '—')}</td>
+            <td>${escapeHtml(a.brandName || '—')}</td>
+            <td>${escapeHtml(recentActionLabel(a.action))}</td>
+            <td>${escapeHtml(a.actorName || '—')}</td>
+            <td>${escapeHtml(formatDateTime(a.createdAt))}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="7" class="fos-empty-state">${t('stock.products.empty')}</td></tr>`;
+
+      if (pagination) {
+        const { total, limit, offset } = state.recentActions;
+        const page = Math.floor(offset / limit) + 1;
+        const pages = Math.max(1, Math.ceil(total / limit));
+        pagination.innerHTML = total > limit
+          ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-recent-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>‹</button>
+             <span class="fos-pagination-label">${page} / ${pages}</span>
+             <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-recent-page="${page + 1}" ${page >= pages ? 'disabled' : ''}>›</button>`
+          : '';
+      }
+    }
+
+    function populateProductFilters() {
+      const whSel = document.getElementById('productFilterWarehouse');
+      const subSel = document.getElementById('productFilterSubcategory');
+      const brandSel = document.getElementById('productFilterBrand');
+      const unitSel = document.getElementById('productFilterUnit');
+      if (!whSel) return;
+
+      const whVal = whSel.value;
+      const subVal = subSel?.value || '';
+      whSel.innerHTML = `<option value="">${t('stock.products.filter.all')}</option>${state.warehouses.map((w) =>
+        `<option value="${w.id}">${escapeHtml(w.name)}</option>`
+      ).join('')}`;
+      whSel.value = whVal;
+
+      const selectedWh = whVal ? state.warehouses.find((w) => String(w.id) === whVal) : null;
+      const subs = selectedWh?.subcategories || [];
+      if (subSel) {
+        subSel.innerHTML = `<option value="">${t('stock.products.filter.all')}</option>${subs.map((s) =>
+          `<option value="${s.id}">${escapeHtml(s.categoryName)}</option>`
+        ).join('')}`;
+        subSel.value = subs.some((s) => String(s.id) === subVal) ? subVal : '';
+      }
+
+      if (brandSel) {
+        const bVal = brandSel.value;
+        brandSel.innerHTML = `<option value="">${t('stock.products.filter.all')}</option>${state.brands.map((b) =>
+          `<option value="${b.id}">${escapeHtml(b.brandName)}</option>`
+        ).join('')}`;
+        brandSel.value = bVal;
+      }
+
+      if (unitSel) {
+        const uVal = unitSel.value;
+        unitSel.innerHTML = `<option value="">${t('stock.products.filter.all')}</option>${state.units.map((u) =>
+          `<option value="${u.unitCode}">${escapeHtml(u.unitCode)} — ${escapeHtml(u.unitName)}</option>`
+        ).join('')}`;
+        unitSel.value = uVal;
+      }
+    }
+
+    function brandOptionsHtml(selectedId = null, filter = '') {
+      const q = filter.trim().toLowerCase();
+      const rows = state.brands.filter((b) => !q || b.brandName.toLowerCase().includes(q));
+      return `<option value="">${t('stock.products.brand_none')}</option>${rows.map((b) =>
+        `<option value="${b.id}"${String(selectedId) === String(b.id) ? ' selected' : ''}>${escapeHtml(b.brandName)}</option>`
+      ).join('')}`;
+    }
+
+    async function openProduct(row = null) {
+      await productModal.open(row, { onSaved: async () => { await loadAll(); } });
+    }
+
+    function openProductDisableConfirm(row) {
+      modal.open({
+        title: t('stock.products.disable'),
+        bodyHtml: `<p>${t('stock.products.disable_confirm')}</p><p><strong>${escapeHtml(row.displayName || row.materialName)}</strong></p>`,
+        saveLabel: t('stock.products.disable'),
+        saveDanger: true,
+        onSave: async () => {
+          await fetchJson(`/api/stock/products/${row.id}/disable`, { method: 'PATCH' });
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    async function deleteProductById(id) {
+      const res = await fetch(`/api/stock/products/${id}`, { method: 'DELETE', credentials: 'include' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.message || data.error || `HTTP ${res.status}`);
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    function openProductDeleteConfirm(row) {
+      modal.open({
+        title: t('stock.products.delete'),
+        bodyHtml: `<p>${t('stock.products.delete_confirm')}</p><p><strong>${escapeHtml(row.displayName || row.materialName)}</strong></p>`,
+        saveLabel: t('stock.products.delete'),
+        saveDanger: true,
+        onSave: async () => {
+          try {
+            await deleteProductById(row.id);
+            await loadAll();
+          } catch (err) {
+            const msg = err?.data?.message || t('stock.products.delete_blocked');
+            modal.open({
+              title: t('stock.products.delete'),
+              bodyHtml: `<p>${escapeHtml(msg)}</p>`,
+              saveLabel: t('common.close'),
+              onSave: async () => false
+            });
+            const saveBtn = document.getElementById('entityEditModalSave');
+            if (saveBtn) saveBtn.hidden = true;
+            throw err;
+          }
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    async function loadRecentActions({ limit = null, offset = null } = {}) {
+      const params = new URLSearchParams();
+      const search = document.getElementById('recentActionsSearchInput')?.value.trim();
+      if (search) params.set('search', search);
+      params.set('limit', String(limit ?? state.recentActions.limit ?? 10));
+      params.set('offset', String(offset ?? state.recentActions.offset ?? 0));
+      const data = await fetchJson(`/api/stock/products/recent-actions?${params}`);
+      state.recentActions = data;
+      renderRecentActions();
+    }
+
+    function arrayBufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    async function downloadImportTemplate(format = 'xlsx', endpoint = '/api/stock/products/import-template') {
+      const query = format === 'csv' ? '?format=csv' : '';
+      const res = await fetch(`${endpoint}${query}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Template download failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = format === 'csv' ? 'urun-import-sablonu.csv' : 'urun-import-sablonu.xlsx';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadControlImportTemplate(format = 'xlsx') {
+      return downloadImportTemplate(format, '/api/stock/control/import-template');
+    }
+
+    async function importProductsFromFile(file) {
+      const name = String(file.name || '').toLowerCase();
+      const isExcel = name.endsWith('.xlsx') || name.endsWith('.xls');
+      const body = isExcel
+        ? JSON.stringify({ xlsxBase64: arrayBufferToBase64(await file.arrayBuffer()) })
+        : JSON.stringify({ csv: await file.text() });
+      const res = await fetch('/api/stock/products/import', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err = new Error(data.message || data.error || `HTTP ${res.status}`);
+        err.data = data;
+        throw err;
+      }
+      return data;
+    }
+
+    function showImportErrors(errors) {
+      const lines = (errors || []).map((e) => `${t('stock.products.import_line')} ${e.line}: ${(e.messages || []).join('; ')}`);
+      modal.open({
+        title: t('stock.products.import_errors'),
+        bodyHtml: `<ul class="fos-error-list">${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul>`,
+        saveLabel: t('common.close'),
+        onSave: async () => false
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = true;
+    }
+
+    function subcategoryRowsHtml(warehouse) {
+      const activeRows = (warehouse.subcategories || []).filter((row) => row.isActive !== false);
+      const canEditWarehouse = hasPermission('stock.warehouses.edit');
+      const canDeleteWarehouse = hasPermission('stock.warehouses.delete');
+      return activeRows.map((row) => `
+        <tr class="fos-wh-sub-row" data-subwarehouse-id="${row.id}" data-warehouse-id="${row.warehouseId}">
+          <td>${canEditWarehouse ? `<button type="button" class="fos-wh-drag" draggable="true" data-subwarehouse-drag="${row.id}" title="${escapeHtml(t('stock.subcategories.reorder_hint'))}" aria-label="${escapeHtml(t('stock.subcategories.reorder_hint'))}">⋮⋮</button>` : ''}</td>
+          <td></td>
+          <td class="fos-wh-sub-name">${escapeHtml(row.categoryName)}</td>
+          <td></td>
+          <td></td>
+          <td class="fos-table-actions-col"><div class="fos-wh-actions">
+            ${canEditWarehouse ? warehouseIconButton(`data-subcategory-edit="${row.warehouseId}:${row.id}"`, t('common.edit'), 'edit') : ''}
+            ${canDeleteWarehouse ? warehouseIconButton(`data-subcategory-delete-request="${row.warehouseId}:${row.id}"`, t('stock.subcategories.remove'), 'remove', true) : ''}
+          </div></td>
+        </tr>`).join('');
+    }
+
+    function warehouseRowsHtml(rows, canEdit, canReorder) {
+      return rows.map((w) => `
+        <tr data-warehouse-main data-warehouse-id="${w.id}">
+          <td>${canReorder ? `<button type="button" class="fos-wh-drag" draggable="true" data-warehouse-drag="${w.id}" title="${escapeHtml(t('stock.warehouses.reorder'))}" aria-label="${escapeHtml(t('stock.warehouses.reorder'))}">⋮⋮</button>` : ''}</td>
+          <td><strong>${escapeHtml(w.warehouseCode)}</strong></td>
+          <td>${escapeHtml(w.name)}</td>
+          <td>${escapeHtml(t(`stock.warehouses.type.${w.warehouseType}`))}</td>
+          <td>${statusBadge(w.isActive)}</td>
+          <td class="fos-table-actions-col">${warehouseActionButtons(w.id, w.isActive, canEdit)}</td>
+        </tr>
+        ${subcategoryRowsHtml(w)}`).join('');
+    }
+
+    function renderWarehouses() {
+      const q = document.getElementById('warehouseSearchInput')?.value.trim().toLowerCase() || '';
+      const rows = state.warehouses.filter((w) => {
+        const subcategoryText = (w.subcategories || []).map((c) => c.categoryName).join(' ');
+        return `${w.warehouseCode} ${w.name} ${w.warehouseType} ${subcategoryText}`.toLowerCase().includes(q);
+      });
+      const canEdit = hasPermission('stock.warehouses.edit');
+      const canReorder = canEdit && !q;
+      const activeRows = rows.filter((w) => w.isActive !== false);
+      const inactiveRows = rows.filter((w) => w.isActive === false);
+      document.querySelector('#warehousesTable tbody').innerHTML = activeRows.length
+        ? warehouseRowsHtml(activeRows, canEdit, canReorder)
+        : `<tr><td colspan="6" class="fos-empty-state">${t('stock.warehouses.empty_active')}</td></tr>`;
+      const inactiveTbody = document.querySelector('#inactiveWarehousesTable tbody');
+      if (inactiveTbody) {
+        inactiveTbody.innerHTML = inactiveRows.length
+          ? warehouseRowsHtml(inactiveRows, canEdit, false)
+          : `<tr><td colspan="6" class="fos-empty-state">${t('stock.warehouses.empty_inactive')}</td></tr>`;
+      }
+      const count = document.getElementById('inactiveWarehousesCount');
+      if (count) count.textContent = String(inactiveRows.length);
+    }
+
+    function renderBrands() {
+      const q = document.getElementById('brandSearchInput')?.value.trim().toLowerCase() || '';
+      const rows = state.brands.filter((b) => !q || b.brandName.toLowerCase().includes(q));
+      const canEdit = hasPermission('stock.brands.edit');
+      const canCreate = hasPermission('stock.brands.create');
+      const tbody = document.querySelector('#brandsTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = rows.length
+        ? rows.map((b) => `
+          <tr>
+            <td><strong>${escapeHtml(b.brandName)}</strong></td>
+            <td>${statusBadge(b.isActive)}</td>
+            <td class="fos-table-actions-col fos-table-actions-inline">
+              ${canEdit ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-brand-edit="${b.id}">${t('common.edit')}</button>` : ''}
+              ${canEdit ? `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-brand-delete="${b.id}">${t('stock.brands.remove')}</button>` : ''}
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="3" class="fos-empty-state">${t('stock.brands.empty')}</td></tr>`;
+    }
+
+    function brandForm(row = {}) {
+      return `
+        <div class="fos-field"><label>${t('stock.brands.field.name')}</label><input id="brandName" value="${escapeHtml(row.brandName || '')}" required /></div>
+      `;
+    }
+
+    function openBrand(row = null) {
+      modal.open({
+        title: t(row ? 'stock.brands.edit' : 'stock.brands.new'),
+        bodyHtml: brandForm(row || {}),
+        onSave: async () => {
+          const brandName = document.getElementById('brandName')?.value.trim();
+          if (row?.id) {
+            await fetchJson(`/api/stock/brands/${row.id}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ brandName })
+            });
+          } else {
+            await fetchJson('/api/stock/brands', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ brandName })
+            });
+          }
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    function openBrandDeleteConfirm(row) {
+      modal.open({
+        title: t('stock.brands.remove'),
+        bodyHtml: `<p>${t('stock.brands.remove_confirm')}</p><p><strong>${escapeHtml(row.brandName)}</strong></p>`,
+        saveLabel: t('stock.brands.remove'),
+        saveDanger: true,
+        onSave: async () => {
+          await fetchJson(`/api/stock/brands/${row.id}`, { method: 'DELETE' });
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    function renderUnits() {
+      const q = document.getElementById('unitSearchInput')?.value.trim().toLowerCase() || '';
+      const rows = state.units.filter((u) => `${u.unitCode} ${u.unitName}`.toLowerCase().includes(q));
+      const canEdit = hasPermission('stock.units.edit');
+      document.querySelector('#unitsTable tbody').innerHTML = rows.map((u) => `
+        <tr>
+          <td><strong>${escapeHtml(u.unitCode)}</strong></td>
+          <td>${escapeHtml(u.unitName)}</td>
+          <td>${statusBadge(u.isActive)}</td>
+          <td class="fos-table-actions-col fos-table-actions-inline">${actionButtons('unit', u.id, u.isActive, canEdit)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDeleteRequests() {
+      const card = document.getElementById('warehouseDeleteRequestsCard');
+      const tbody = document.querySelector('#warehouseDeleteRequestsTable tbody');
+      if (!card || !tbody) return;
+      if (!hasPermission('stock.warehouses.delete.approve')) {
+        card.hidden = true;
+        return;
+      }
+      card.hidden = false;
+      tbody.innerHTML = (state.deleteRequests || []).length
+        ? state.deleteRequests.map((request) => `
+          <tr data-delete-request-id="${request.id}">
+            <td><strong>${escapeHtml(deleteRequestTargetLabel(request))}</strong></td>
+            <td>${escapeHtml(request.reason)}</td>
+            <td>${escapeHtml(request.requestedByName || '—')}</td>
+            <td class="fos-table-actions-col fos-table-actions-inline">
+              <button type="button" class="fos-btn fos-btn-primary fos-btn-sm" data-delete-request-approve="${request.id}">${t('stock.delete_requests.approve')}</button>
+            </td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="4" class="fos-empty-state">${t('stock.delete_requests.empty')}</td></tr>`;
+    }
+
+    function deleteRequestTargetLabel(request) {
+      if (request.targetType === 'warehouse') return request.warehouseName || request.warehouseCode || '—';
+      return `${request.warehouseName || '—'} / ${request.subcategoryName || '—'}`;
+    }
+
+    function renderAll() {
+      populateProductFilters();
+      renderProducts();
+      renderRecentActions();
+      renderBrands();
+      renderWarehouses();
+      renderUnits();
+      renderDeleteRequests();
+      renderKpis();
+      renderReceipts();
+      populateControlFilters();
+      renderControl();
+      populateOutForm();
+      renderMovements();
+      applyTranslations();
+    }
+
+    function populateOutForm() {
+      const projectSel = document.getElementById('outProject');
+      const warehouseSel = document.getElementById('outWarehouse');
+      const productSel = document.getElementById('outProduct');
+      if (!projectSel || !warehouseSel || !productSel) return;
+
+      const projectVal = projectSel.value;
+      projectSel.innerHTML = `<option value="">${t('stock.out.field.project')}</option>${state.projects.map((project) =>
+        `<option value="${project.id}">${escapeHtml(project.projectCode)} — ${escapeHtml(project.projectName)}</option>`
+      ).join('')}`;
+      if (state.projects.some((project) => String(project.id) === projectVal)) projectSel.value = projectVal;
+
+      const warehouseVal = warehouseSel.value;
+      warehouseSel.innerHTML = `<option value="">${t('page.stock.warehouses')}</option>${state.warehouses.filter((w) => w.isActive !== false).map((w) =>
+        `<option value="${w.id}">${escapeHtml(w.name)}</option>`
+      ).join('')}`;
+      if (state.warehouses.some((w) => String(w.id) === warehouseVal)) warehouseSel.value = warehouseVal;
+
+      const selectedWarehouse = warehouseSel.value;
+      const subcategorySel = document.getElementById('outSubcategory');
+      const subcategoryVal = subcategorySel?.value || '';
+      const warehouse = state.warehouses.find((item) => String(item.id) === selectedWarehouse);
+      const subcategories = warehouse?.subcategories || [];
+      if (subcategorySel) {
+        subcategorySel.innerHTML = `<option value="">${t('stock.products.filter.all')}</option>${subcategories.map((item) =>
+          `<option value="${item.id}">${escapeHtml(item.categoryName)}</option>`
+        ).join('')}`;
+        subcategorySel.value = subcategories.some((item) => String(item.id) === subcategoryVal) ? subcategoryVal : '';
+      }
+      const activeSubcategory = subcategorySel?.value || '';
+      const productVal = productSel.value;
+      const products = state.products.filter((product) => {
+        if (selectedWarehouse && String(product.warehouseId) !== selectedWarehouse) return false;
+        if (activeSubcategory && String(product.subcategoryId || '') !== activeSubcategory) return false;
+        return true;
+      });
+      productSel.innerHTML = `<option value="">${t('page.stock.products')}</option>${products.map((product) =>
+        `<option value="${product.id}">${escapeHtml(product.productCode)} — ${escapeHtml(product.displayName)}</option>`
+      ).join('')}`;
+      if (products.some((product) => String(product.id) === productVal)) productSel.value = productVal;
+      syncOutOnHand();
+      syncOutPurchased();
+    }
+
+    function formatOutQty(value) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return '—';
+      return num.toLocaleString(undefined, { maximumFractionDigits: 6 });
+    }
+
+    function syncOutOnHand() {
+      const input = document.getElementById('outOnHand');
+      if (!input) return;
+      const productId = document.getElementById('outProduct')?.value || '';
+      const product = state.products.find((item) => String(item.id) === productId);
+      if (!product) {
+        input.value = '';
+        return;
+      }
+      const qty = formatOutQty(product.stockOnHand ?? 0);
+      input.value = product.unitCode ? `${qty} ${product.unitCode}` : qty;
+    }
+
+    let purchasedRequest = 0;
+
+    function outShortfall() {
+      const issueQty = Number(document.getElementById('outQuantity')?.value);
+      const remaining = Number(state.outCoverage?.quantity);
+      if (!Number.isFinite(issueQty) || !Number.isFinite(remaining)) return 0;
+      return Math.max(0, issueQty - remaining);
+    }
+
+    function readAllocations() {
+      const rows = document.querySelectorAll('#outAllocationTable tbody tr');
+      const allocations = [];
+      rows.forEach((row) => {
+        const check = row.querySelector('[data-allocation-check]');
+        const input = row.querySelector('[data-allocation-qty]');
+        if (!check?.checked || !input) return;
+        const quantity = Number(input.value);
+        if (!Number.isFinite(quantity) || quantity <= 0) return;
+        const id = check.dataset.allocationCheck;
+        allocations.push({
+          projectId: id === 'factory' ? null : Number(id),
+          factory: id === 'factory',
+          quantity
+        });
+      });
+      return allocations;
+    }
+
+    function selectedAllocationQty() {
+      return readAllocations().reduce((sum, item) => sum + item.quantity, 0);
+    }
+
+    function renderAllocationRows() {
+      const tbody = document.querySelector('#outAllocationTable tbody');
+      const empty = document.getElementById('outAllocationEmpty');
+      if (!tbody) return;
+      const coverage = state.outCoverage;
+      const unit = coverage?.unitCode || '';
+      const sources = [...(coverage?.sources || [])];
+      if ((coverage?.factoryStock || 0) > 0.000001) {
+        sources.push({
+          projectId: 'factory',
+          projectCode: '',
+          projectName: t('stock.out.allocation.factory'),
+          remaining: coverage.factoryStock
+        });
+      }
+      tbody.innerHTML = sources.map((item) => {
+        const id = item.projectId === 'factory' ? 'factory' : String(item.projectId);
+        const name = item.projectCode
+          ? `${item.projectCode} — ${item.projectName}`
+          : item.projectName;
+        return `<tr>
+          <td><input type="checkbox" data-allocation-check="${escapeHtml(id)}" /></td>
+          <td>${escapeHtml(name)}</td>
+          <td>${escapeHtml(formatOutQty(item.remaining))} ${escapeHtml(unit)}</td>
+          <td><input class="fos-out-allocation-qty" type="number" min="0.001" step="any" data-allocation-qty="${escapeHtml(id)}" data-allocation-max="${item.remaining}" disabled /></td>
+        </tr>`;
+      }).join('');
+      if (empty) {
+        empty.hidden = sources.length > 0;
+        empty.textContent = t('stock.out.allocation.empty');
+      }
+      syncAllocationCard();
+    }
+
+    function syncAllocationCard() {
+      const card = document.getElementById('outAllocationCard');
+      const summary = document.getElementById('outAllocationSummary');
+      if (!card) return;
+      const gap = outShortfall();
+      const show = gap > 0.000001 && state.outCoverage;
+      card.hidden = !show;
+      if (!show || !summary) return;
+      const unit = state.outCoverage.unitCode || '';
+      const selected = selectedAllocationQty();
+      summary.textContent = `${t('stock.out.allocation.shortfall')}: ${formatOutQty(gap)} ${unit} · ${t('stock.out.allocation.selected')}: ${formatOutQty(selected)} ${unit}`;
+    }
+
+    async function syncOutPurchased() {
+      const input = document.getElementById('outPurchased');
+      if (!input) return;
+      const projectId = document.getElementById('outProject')?.value || '';
+      const productId = document.getElementById('outProduct')?.value || '';
+      const warehouseId = document.getElementById('outWarehouse')?.value || '';
+      if (!projectId || !productId || !warehouseId) {
+        purchasedRequest += 1;
+        state.outCoverage = null;
+        input.value = '';
+        renderAllocationRows();
+        return;
+      }
+      const token = ++purchasedRequest;
+      try {
+        const params = new URLSearchParams({ projectId, productId, warehouseId });
+        const data = await fetchJson(`/api/stock/out/purchased?${params}`);
+        if (token !== purchasedRequest) return;
+        state.outCoverage = data;
+        const product = state.products.find((item) => String(item.id) === productId);
+        const unit = data.unitCode || product?.unitCode || '';
+        const qty = formatOutQty(data.quantity ?? 0);
+        input.value = unit ? `${qty} ${unit}` : qty;
+        renderAllocationRows();
+      } catch {
+        if (token !== purchasedRequest) return;
+        state.outCoverage = null;
+        input.value = '—';
+        renderAllocationRows();
+      }
+    }
+
+    function renderMovements() {
+      const tbody = document.querySelector('#movementsTable tbody');
+      if (!tbody) return;
+      tbody.innerHTML = state.movements.length
+        ? state.movements.map((row) => `
+          <tr>
+            <td>${escapeHtml(row.movementDate || '')}</td>
+            <td class="mono">${escapeHtml(row.movementNo || '')}</td>
+            <td>${escapeHtml(formatStockMovementType(t, row.movementType))}</td>
+            <td>${escapeHtml(row.productCode || '')} ${escapeHtml(row.productName || '')}</td>
+            <td>${escapeHtml(row.warehouseName || '')}</td>
+            <td>${escapeHtml(row.quantity)} ${escapeHtml(row.unitCode || '')}</td>
+            <td>${escapeHtml(row.projectCode || '—')}</td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="7" class="fos-empty-state">${t('stock.movements.subtitle')}</td></tr>`;
+    }
+
+    function applySubcategoryOrder(warehouseId, subcategories) {
+      const warehouse = state.warehouses.find((item) => String(item.id) === String(warehouseId));
+      if (warehouse) {
+        warehouse.subcategories = subcategories.filter((row) => row.isActive !== false);
+      }
+      state.subcategoriesByWarehouse.set(String(warehouseId), subcategories);
+      renderWarehouses();
+      populateProductFilters();
+      populateControlFilters();
+      const active = document.querySelector('[data-warehouse-subcategories-active]');
+      const body = document.getElementById('entityEditModalBody');
+      if (active && body && String(active.dataset.warehouseSubcategoriesActive) === String(warehouseId) && warehouse) {
+        body.innerHTML = subcategoryModalBody(warehouse, subcategories);
+        applyTranslations();
+      }
+    }
+
+    async function persistSubwarehouseOrder(warehouseId, orderedIds) {
+      const data = await fetchJson(`/api/stock/warehouses/${warehouseId}/subcategories/order`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: orderedIds })
+      });
+      applySubcategoryOrder(warehouseId, data.subcategories || []);
+    }
+
+    async function persistWarehouseOrder(ids) {
+      const data = await fetchJson('/api/stock/warehouses/order', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids })
+      });
+      state.warehouses = data.warehouses || [];
+      renderAll();
+    }
+
+    function receiptsFilterParams() {
+      return {
+        product: document.getElementById('receiptsFilterProduct')?.value || '',
+        project: document.getElementById('receiptsFilterProject')?.value || '',
+        requestNo: document.getElementById('receiptsFilterRequestNo')?.value || '',
+        orderNo: document.getElementById('receiptsFilterOrderNo')?.value || '',
+        dateFrom: document.getElementById('receiptsFilterDateFrom')?.value || '',
+        dateTo: document.getElementById('receiptsFilterDateTo')?.value || '',
+        status: document.getElementById('receiptsFilterStatus')?.value || ''
+      };
+    }
+
+    function receiptStatusBadge(status) {
+      const key = `stock.receipts.status.${status || 'awaiting'}`;
+      const label = t(key);
+      const cls = status === 'completed' ? 'fos-badge-success' : status === 'revision' ? 'fos-badge-warning' : 'fos-badge-neutral';
+      return `<span class="fos-badge ${cls} fos-badge-sm">${escapeHtml(label)}</span>`;
+    }
+
+    function formatReceiptDate(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      return `${day}.${month}.${date.getFullYear()}`;
+    }
+
+    function receiptOrderRow(row, listType) {
+      const hasData = Boolean(row?.orderNo);
+      const viewDisabled = hasData ? '' : ' disabled';
+      const printDisabled = hasData ? '' : ' disabled';
+      return `<tr data-receipt-order="${escapeHtml(row?.id || '')}" data-receipt-list="${listType}">
+        <td>${escapeHtml(row?.orderNo || '—')}</td>
+        <td>${escapeHtml(row?.requestNo || '—')}</td>
+        <td>${escapeHtml(row?.projectName || row?.projectCode || '—')}</td>
+        <td>${escapeHtml(row?.requesterName || '—')}</td>
+        <td>${escapeHtml(formatReceiptDate(row?.orderDate))}</td>
+        <td>${receiptStatusBadge(row?.status)}</td>
+        <td class="fos-table-actions-col">
+          <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-receipt-view="${escapeHtml(row?.id || '')}" data-receipt-list-type="${listType}"${viewDisabled}>${t('stock.receipts.action.view')}</button>
+          ${listType === 'active' && hasPermission('stock.receipts.create')
+            ? `<button type="button" class="fos-btn fos-btn-primary fos-btn-sm" data-receipt-accept="${escapeHtml(row?.id || '')}"${viewDisabled}>${t('stock.receipts.action.accept')}</button>`
+            : ''}
+          <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-receipt-print="${escapeHtml(row?.id || '')}"${printDisabled}>${t('stock.receipts.action.print')}</button>
+        </td>
+      </tr>`;
+    }
+
+    function renderReceiptsTable(tableId, wrapId, emptyId, items, listType) {
+      const tbody = document.querySelector(`#${tableId} tbody`);
+      const wrap = document.getElementById(wrapId);
+      const empty = document.getElementById(emptyId);
+      if (!tbody || !wrap || !empty) return;
+      if (!items.length) {
+        wrap.hidden = true;
+        empty.hidden = false;
+        tbody.innerHTML = '';
+        return;
+      }
+      wrap.hidden = false;
+      empty.hidden = true;
+      tbody.innerHTML = items.map((row) => receiptOrderRow(row, listType)).join('');
+    }
+
+    function renderReceiptsKpis() {
+      const counts = state.receipts.summary?.counts || {};
+      const set = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val ?? 0);
+      };
+      set('kpiReceiptsActive', counts.activeOrders);
+      set('kpiReceiptsVariances', counts.pendingVariances);
+      set('kpiReceiptsCompleted', counts.completedReceipts);
+      set('kpiReceiptsRevisions', counts.revisionRequests);
+    }
+
+    function renderReceipts() {
+      if (!hasPermission('stock.receipts.view')) return;
+      renderReceiptsKpis();
+      renderReceiptsTable('receiptsActiveTable', 'receiptsActiveTableWrap', 'receiptsActiveEmpty', state.receipts.activeOrders, 'active');
+      renderReceiptsTable('receiptsCompletedTable', 'receiptsCompletedTableWrap', 'receiptsCompletedEmpty', state.receipts.completedOrders, 'completed');
+      renderReceiptsTable('receiptsVariancesTable', 'receiptsVariancesTableWrap', 'receiptsVariancesEmpty', state.receipts.varianceOrders, 'variances');
+    }
+
+    async function loadReceiptsData() {
+      if (!hasPermission('stock.receipts.view')) return;
+      const params = new URLSearchParams(receiptsFilterParams());
+      const [summary, active, completed, variances] = await Promise.all([
+        fetchJson('/api/stock/receipts/summary'),
+        fetchJson(`/api/stock/receipts?listType=active&${params}`),
+        fetchJson(`/api/stock/receipts?listType=completed&${params}`),
+        fetchJson(`/api/stock/receipts?listType=variances&${params}`)
+      ]);
+      state.receipts.summary = summary;
+      state.receipts.companyBranding = summary.companyBranding || { companyName: '', logoUrl: null };
+      state.receipts.activeOrders = active.items || [];
+      state.receipts.completedOrders = completed.items || [];
+      state.receipts.varianceOrders = variances.items || [];
+      const badge = document.getElementById('receiptsIntegrationBadge');
+      if (badge) {
+        const linked = summary.integrationStatus === 'purchasing_linked';
+        badge.dataset.i18n = linked ? 'stock.receipts.badge.linked' : 'stock.receipts.badge.awaiting';
+        badge.textContent = t(linked ? 'stock.receipts.badge.linked' : 'stock.receipts.badge.awaiting');
+        badge.classList.toggle('fos-badge-success', linked);
+        badge.classList.toggle('fos-badge-neutral', !linked);
+      }
+      renderReceipts();
+    }
+
+    function receiptModalHeader(order) {
+      const branding = state.receipts.companyBranding || {};
+      const logoHtml = branding.logoUrl
+        ? `<img src="${escapeHtml(branding.logoUrl)}" alt="" class="fos-receipt-logo" />`
+        : '<div class="fos-receipt-logo-placeholder">FO</div>';
+      return `<div class="fos-receipt-modal-header">
+        <div class="fos-receipt-modal-left">
+          ${logoHtml}
+          <div>
+            <div class="fos-receipt-company">${escapeHtml(branding.companyName || '—')}</div>
+            <div class="fos-field-hint">${t('stock.receipts.field.request_no')}: ${escapeHtml(order?.requestNo || '—')}</div>
+          </div>
+        </div>
+        <div class="fos-receipt-modal-right">
+          <div><strong>${t('stock.receipts.field.order_no')}:</strong> ${escapeHtml(order?.orderNo || '—')}</div>
+          <div><strong>${t('stock.receipts.field.order_date')}:</strong> ${escapeHtml(formatReceiptDate(order?.orderDate))}</div>
+          <div><strong>${t('stock.receipts.field.requester')}:</strong> ${escapeHtml(order?.requesterName || '—')}</div>
+        </div>
+      </div>`;
+    }
+
+    function receiptModalLinesTable(lines = [], { editable = false } = {}) {
+      if (!lines.length) {
+        return `<p class="fos-field-hint">${t('stock.receipts.empty.lines')}</p>`;
+      }
+      const rows = lines.map((line) => {
+        const acceptCell = editable && line.acceptQty > 0
+          ? `<input type="number" min="0" step="any" max="${line.acceptQty}" class="fos-input-sm" data-receipt-accept="${line.id}" value="${line.acceptQty}" />`
+          : escapeHtml(String(line.receivedQty ?? '—'));
+        const noteCell = editable && line.acceptQty > 0
+          ? `<input type="text" class="fos-input-sm" data-receipt-note="${line.id}" />`
+          : escapeHtml(line.note || '—');
+        return `<tr data-receipt-line="${line.id}">
+        <td>${escapeHtml(line.productCode || '—')}</td>
+        <td>${escapeHtml(line.productName || '—')}</td>
+        <td>${escapeHtml(line.warehouseName || '—')}</td>
+        <td>${escapeHtml(line.subcategoryName || '—')}</td>
+        <td>${escapeHtml(String(line.orderedQty ?? '—'))} ${escapeHtml(line.unitCode || '')}</td>
+        <td>${acceptCell}</td>
+        <td>${escapeHtml(String(line.varianceQty ?? '—'))}</td>
+        <td>${noteCell}</td>
+        <td>${receiptStatusBadge(line.status)}</td>
+      </tr>`;
+      }).join('');
+      return `<div class="fos-table-wrap fos-purchasing-doc-table"><table class="fos-table fos-table-compact" id="receiptLinesTable">
+        <colgroup>
+          <col class="fos-receipt-col-code" /><col class="fos-receipt-col-name" /><col class="fos-receipt-col-wh" /><col class="fos-receipt-col-sub" />
+          <col class="fos-receipt-col-qty" /><col class="fos-receipt-col-in" /><col class="fos-receipt-col-var" /><col class="fos-receipt-col-note" /><col class="fos-receipt-col-status" />
+        </colgroup>
+        <thead><tr>
+          <th>${t('stock.receipts.line.product_code')}</th>
+          <th>${t('stock.receipts.line.product_name')}</th>
+          <th>${t('stock.receipts.line.warehouse')}</th>
+          <th>${t('stock.receipts.line.subcategory')}</th>
+          <th>${t('stock.receipts.line.ordered_qty')}</th>
+          <th>${t('stock.receipts.line.received_qty')}</th>
+          <th>${t('stock.receipts.line.variance')}</th>
+          <th>${t('stock.receipts.line.note')}</th>
+          <th>${t('stock.receipts.field.status')}</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>`;
+    }
+
+    function openReceiptOrderModal(order, { acceptMode = false } = {}) {
+      if (!order?.orderNo) return;
+      const canAccept = acceptMode && hasPermission('stock.receipts.create') && order.canAccept;
+      modal.open({
+        title: t('stock.receipts.modal.title'),
+        modalClass: 'fos-modal-receipt fos-modal-doc',
+        bodyHtml: `${receiptModalHeader(order)}${receiptModalLinesTable(order.lines || [], { editable: canAccept })}
+          ${canAccept ? `<p class="fos-field-hint">${escapeHtml(t('stock.receipts.accept.hint'))}</p>` : ''}`,
+        saveLabel: canAccept ? t('stock.receipts.action.accept') : t('common.close'),
+        onSave: canAccept ? async () => {
+          const lines = [];
+          document.querySelectorAll('#receiptLinesTable tr[data-receipt-line]').forEach((row) => {
+            const lineId = Number(row.dataset.receiptLine);
+            const receivedQty = row.querySelector(`[data-receipt-accept="${lineId}"]`)?.value;
+            const lineNote = row.querySelector(`[data-receipt-note="${lineId}"]`)?.value?.trim();
+            if (receivedQty && Number(receivedQty) > 0) {
+              lines.push({ lineId, receivedQty: Number(receivedQty), lineNote: lineNote || null });
+            }
+          });
+          if (!lines.length) throw new Error(t('stock.receipts.validation.qty_required'));
+          await fetchJson(`/api/stock/receipts/${order.id}/accept`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ lines })
+          });
+          await loadAll();
+        } : async () => false
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = !canAccept;
+    }
+
+    function findReceiptOrder(orderId) {
+      const all = [
+        ...state.receipts.activeOrders,
+        ...state.receipts.completedOrders,
+        ...state.receipts.varianceOrders
+      ];
+      return all.find((row) => String(row.id) === String(orderId));
+    }
+
+    const canViewStockCost = () => hasPermission('stock.cost.view');
+
+    function formatMoneyValue(value, currency) {
+      if (value == null || !Number.isFinite(Number(value))) return '—';
+      if (!currency) {
+        return new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value));
+      }
+      try { return formatMoney(value, currency); } catch (err) { return '—'; }
+    }
+
+    function controlFilterParams() {
+      return {
+        q: document.getElementById('controlFilterSearch')?.value || '',
+        productId: state.control.selectedProductId || '',
+        warehouseId: document.getElementById('controlFilterWarehouse')?.value || '',
+        subcategoryId: document.getElementById('controlFilterSubcategory')?.value || '',
+        unitCode: document.getElementById('controlFilterUnit')?.value || '',
+        criticalOnly: document.getElementById('controlFilterCritical')?.value || '',
+        activeStatus: document.getElementById('controlFilterStatus')?.value || '',
+        limit: state.control.limit,
+        offset: state.control.offset
+      };
+    }
+
+    function controlFilterQueryString(extra = {}) {
+      const params = new URLSearchParams({ ...controlFilterParams(), ...extra });
+      Object.keys({ ...controlFilterParams(), ...extra }).forEach((key) => {
+        if (!params.get(key)) params.delete(key);
+      });
+      return params.toString();
+    }
+
+    function formatFxRate(value) {
+      if (value == null || !Number.isFinite(Number(value))) return '—';
+      return Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    }
+
+    function controlCostCells(row) {
+      if (!canViewStockCost()) return '';
+      return `<td>${escapeHtml(formatFxRate(row.fxRateToLocal))}</td>
+          <td>${formatMoneyValue(row.unitPriceLocal, row.localCurrencyCode)}</td>
+          <td>${formatMoneyValue(row.unitPriceReporting, row.reportingCurrencyCode)}</td>
+          <td>${formatMoneyValue(row.totalPriceLocal, row.localCurrencyCode)}</td>
+          <td>${formatMoneyValue(row.totalPriceReporting, row.reportingCurrencyCode)}</td>`;
+    }
+
+    function criticalStatusBadge(isCritical) {
+      const key = isCritical ? 'stock.control.critical.yes' : 'stock.control.critical.no';
+      const cls = isCritical ? 'fos-badge-warning' : 'fos-badge-success';
+      return `<span class="fos-badge ${cls} fos-badge-sm">${escapeHtml(t(key))}</span>`;
+    }
+
+    function renderControlKpis() {
+      const s = state.control.summary || {};
+      const set = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val ?? 0);
+      };
+      set('kpiControlStocked', s.stockedProducts);
+      set('kpiControlCritical', s.criticalProducts);
+      set('kpiControlWarehouses', s.warehouseCount);
+      const valueEl = document.getElementById('kpiControlTotalValue');
+      if (valueEl) {
+        if (!canViewStockCost()) valueEl.textContent = '—';
+        else valueEl.textContent = formatMoneyValue(s.totalValueReporting, s.reportingCurrencyCode);
+      }
+    }
+
+    function renderControlTable() {
+      const tbody = document.querySelector('#controlTable tbody');
+      const wrap = document.getElementById('controlTableWrap');
+      const empty = document.getElementById('controlListEmpty');
+      const pagination = document.getElementById('controlPagination');
+      if (!tbody || !wrap || !empty) return;
+
+      const items = state.control.items || [];
+      if (!items.length) {
+        wrap.hidden = true;
+        empty.hidden = false;
+        if (pagination) pagination.hidden = true;
+        tbody.innerHTML = '';
+        return;
+      }
+
+      wrap.hidden = false;
+      empty.hidden = true;
+      const showCost = canViewStockCost();
+      tbody.innerHTML = items.map((row) => {
+        const checked = state.control.selectedIds.has(String(row.id)) ? ' checked' : '';
+        return `<tr data-control-row="${row.id}">
+          <td class="fos-table-check-col"><input type="checkbox" data-control-select="${row.id}"${checked} /></td>
+          <td>${escapeHtml(row.productCode || '—')}</td>
+          <td class="fos-table-cell-wrap">${escapeHtml(row.displayName || '—')}</td>
+          <td>${escapeHtml(row.subcategoryName || '—')}</td>
+          <td>${escapeHtml(row.unitCode || '—')}</td>
+          <td>${escapeHtml(String(row.quantity ?? '—'))}</td>
+          <td>${criticalStatusBadge(row.isCritical)}</td>
+          ${controlCostCells(row)}
+          <td>${statusBadge(row.isActive)}</td>
+        </tr>`;
+      }).join('');
+
+      if (pagination) {
+        const total = state.control.total || 0;
+        const limit = state.control.limit || 50;
+        const pages = Math.max(1, Math.ceil(total / limit));
+        const current = Math.floor((state.control.offset || 0) / limit) + 1;
+        if (pages <= 1) {
+          pagination.hidden = true;
+        } else {
+          pagination.hidden = false;
+          pagination.innerHTML = `
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-control-page="${current - 1}" ${current <= 1 ? 'disabled' : ''}>‹</button>
+            <span class="fos-pagination-meta">${current} / ${pages}</span>
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-control-page="${current + 1}" ${current >= pages ? 'disabled' : ''}>›</button>
+          `;
+        }
+      }
+      applyPermissionGate();
+    }
+
+    function renderControl() {
+      if (!hasPermission('stock.control.view')) return;
+      renderControlKpis();
+      renderControlTable();
+      applyTranslations();
+    }
+
+    async function loadControlData() {
+      if (!hasPermission('stock.control.view')) return;
+      const qs = controlFilterQueryString();
+      const [summary, list] = await Promise.all([
+        fetchJson('/api/stock/control/summary'),
+        fetchJson(`/api/stock/control?${qs}`)
+      ]);
+      state.control.summary = summary;
+      state.control.companyBranding = summary.companyBranding || { companyName: '', logoUrl: null };
+      state.control.items = list.items || [];
+      state.control.total = list.total || 0;
+      state.control.limit = list.limit || 50;
+      state.control.offset = list.offset || 0;
+      renderControl();
+    }
+
+    function populateControlFilters() {
+      const whSel = document.getElementById('controlFilterWarehouse');
+      const subSel = document.getElementById('controlFilterSubcategory');
+      const unitSel = document.getElementById('controlFilterUnit');
+      if (!whSel) return;
+
+      const whVal = whSel.value;
+      whSel.innerHTML = `<option value="">${t('stock.control.filter.all')}</option>`;
+      state.warehouses.filter((w) => w.isActive).forEach((w) => {
+        whSel.innerHTML += `<option value="${w.id}">${escapeHtml(w.name)}</option>`;
+      });
+      whSel.value = whVal;
+
+      const warehouseId = whSel.value;
+      const subVal = subSel?.value || '';
+      if (subSel) {
+        subSel.innerHTML = `<option value="">${t('stock.control.filter.all')}</option>`;
+        if (warehouseId) {
+          const warehouse = state.warehouses.find((w) => String(w.id) === warehouseId);
+          (warehouse?.subcategories || []).forEach((sc) => {
+            subSel.innerHTML += `<option value="${sc.id}">${escapeHtml(sc.categoryName)}</option>`;
+          });
+        }
+        subSel.value = subVal;
+      }
+
+      const unitVal = unitSel?.value || '';
+      if (unitSel) {
+        unitSel.innerHTML = `<option value="">${t('stock.control.filter.all')}</option>`;
+        state.units.filter((u) => u.isActive).forEach((u) => {
+          unitSel.innerHTML += `<option value="${escapeHtml(u.unitCode)}">${escapeHtml(u.unitName)} (${escapeHtml(u.unitCode)})</option>`;
+        });
+        unitSel.value = unitVal;
+      }
+    }
+
+    async function loadControlSuggestions(term) {
+      const list = document.getElementById('controlSuggestList');
+      if (!list) return;
+      const q = String(term || '').trim();
+      if (q.length < 2) {
+        list.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      const data = await fetchJson(`/api/stock/control/suggest-products?q=${encodeURIComponent(q)}`);
+      const items = data.items || [];
+      if (!items.length) {
+        list.hidden = true;
+        list.innerHTML = '';
+        return;
+      }
+      list.hidden = false;
+      list.innerHTML = items.map((item) => `
+        <button type="button" class="fos-suggest-item" data-suggest-product="${item.id}" data-suggest-label="${escapeHtml(item.label)}">
+          ${escapeHtml(item.label)}
+        </button>
+      `).join('');
+    }
+
+    function openCriticalStockModal() {
+      fetchJson('/api/stock/control/critical').then((data) => {
+        const items = data.items || [];
+        const rows = items.length ? items.map((row) => `<tr>
+          <td>${escapeHtml(row.productCode || '—')}</td>
+          <td class="fos-table-cell-wrap">${escapeHtml(row.displayName || '—')}</td>
+          <td>${escapeHtml(row.warehouseName || '—')}</td>
+          <td>${escapeHtml(String(row.quantity ?? '—'))}</td>
+          <td>${row.criticalStockQty != null ? escapeHtml(String(row.criticalStockQty)) : '—'}</td>
+        </tr>`).join('') : `<tr><td colspan="5">${escapeHtml(t('stock.control.empty.critical'))}</td></tr>`;
+
+        modal.open({
+          title: t('stock.control.critical.modal_title'),
+          modalClass: 'fos-modal-xl',
+          bodyHtml: `<div class="fos-table-wrap fos-print-area" id="controlCriticalPrintArea">
+            <table class="fos-table fos-table-compact">
+              <thead><tr>
+                <th>${t('stock.products.field.code')}</th>
+                <th>${t('stock.products.field.display_name')}</th>
+                <th>${t('stock.products.field.warehouse')}</th>
+                <th>${t('stock.control.field.quantity')}</th>
+                <th>${t('stock.products.field.critical_stock')}</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          <div class="fos-modal-footer-actions">
+            <button type="button" class="fos-btn fos-btn-secondary" id="btnCriticalPrint">${t('stock.control.action.print')}</button>
+          </div>`,
+          saveLabel: t('common.close'),
+          onSave: async () => false
+        });
+        const saveBtn = document.getElementById('entityEditModalSave');
+        if (saveBtn) saveBtn.hidden = true;
+        document.getElementById('btnCriticalPrint')?.addEventListener('click', () => window.print());
+      }).catch(() => {});
+    }
+
+    function openControlPrintModal() {
+      modal.open({
+        title: t('stock.control.print.title'),
+        bodyHtml: `
+          <p class="fos-field-hint">${t('stock.control.print.hint')}</p>
+          <div class="fos-radio-list" role="radiogroup" aria-label="${escapeHtml(t('stock.control.print.title'))}">
+            <label class="fos-radio-item">
+              <input type="radio" name="controlPrintScope" value="page" checked />
+              <span>${escapeHtml(t('stock.control.print.scope_page'))}</span>
+            </label>
+            <label class="fos-radio-item">
+              <input type="radio" name="controlPrintScope" value="filtered" />
+              <span>${escapeHtml(t('stock.control.print.scope_filtered'))}</span>
+            </label>
+            <label class="fos-radio-item">
+              <input type="radio" name="controlPrintScope" value="selected" />
+              <span>${escapeHtml(t('stock.control.print.scope_selected'))}</span>
+            </label>
+          </div>
+        `,
+        saveLabel: t('stock.control.action.print'),
+        onSave: async () => {
+          const scope = document.querySelector('input[name="controlPrintScope"]:checked')?.value || 'page';
+          const selectedIds = [...state.control.selectedIds].join(',');
+          const qs = controlFilterQueryString({ scope, selectedIds });
+          const data = await fetchJson(`/api/stock/control/print-data?${qs}`);
+          printControlReport(data);
+          return false;
+        }
+      });
+    }
+
+    function printControlReport(data) {
+      const showCost = canViewStockCost();
+      const branding = data.companyBranding || state.control.companyBranding || {};
+      const logoHtml = branding.logoUrl
+        ? `<img src="${escapeHtml(branding.logoUrl)}" alt="" class="fos-receipt-logo" />`
+        : '<div class="fos-receipt-logo-placeholder">FO</div>';
+      const costHeaders = showCost ? `
+          <th>${escapeHtml(t('stock.control.field.fx_rate'))}</th>
+          <th>${escapeHtml(t('stock.control.field.unit_price_local'))}</th>
+          <th>${escapeHtml(t('stock.control.field.unit_price_reporting'))}</th>
+          <th>${escapeHtml(t('stock.control.field.total_price_local'))}</th>
+          <th>${escapeHtml(t('stock.control.field.total_price_reporting'))}</th>` : '';
+      const rows = (data.items || []).map((row) => {
+        const costCells = showCost ? `
+          <td>${escapeHtml(formatFxRate(row.fxRateToLocal))}</td>
+          <td>${escapeHtml(formatMoneyValue(row.unitPriceLocal, row.localCurrencyCode))}</td>
+          <td>${escapeHtml(formatMoneyValue(row.unitPriceReporting, row.reportingCurrencyCode))}</td>
+          <td>${escapeHtml(formatMoneyValue(row.totalPriceLocal, row.localCurrencyCode))}</td>
+          <td>${escapeHtml(formatMoneyValue(row.totalPriceReporting, row.reportingCurrencyCode))}</td>` : '';
+        return `<tr>
+          <td>${escapeHtml(row.productCode || '')}</td>
+          <td>${escapeHtml(row.displayName || '')}</td>
+          <td>${escapeHtml(row.subcategoryName || '')}</td>
+          <td>${escapeHtml(row.unitCode || '')}</td>
+          <td>${escapeHtml(String(row.quantity ?? ''))}</td>
+          <td>${escapeHtml(row.isCritical ? t('stock.control.critical.yes') : t('stock.control.critical.no'))}</td>
+          ${costCells}
+          <td>${escapeHtml(row.isActive ? t('stock.products.filter.active') : t('stock.products.filter.inactive'))}</td>
+        </tr>`;
+      }).join('');
+
+      const html = `<!DOCTYPE html><html><head><meta charset="UTF-8" /><title>${escapeHtml(t('stock.control.title'))}</title>
+        <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+      </head><body class="fos-print-body">
+        <div class="fos-receipt-modal-header">
+          <div class="fos-receipt-modal-left">${logoHtml}<div><div class="fos-receipt-company">${escapeHtml(branding.companyName || '')}</div></div></div>
+          <div class="fos-receipt-modal-right"><div>${escapeHtml(t('stock.control.print.date'))}: ${escapeHtml(new Date().toLocaleString())}</div></div>
+        </div>
+        <h2>${escapeHtml(t('stock.control.title'))}</h2>
+        <table class="fos-table fos-table-compact"><thead><tr>
+          <th>${escapeHtml(t('stock.products.field.code'))}</th>
+          <th>${escapeHtml(t('stock.products.field.display_name'))}</th>
+          <th>${escapeHtml(t('stock.subcategories.title'))}</th>
+          <th>${escapeHtml(t('stock.products.field.unit'))}</th>
+          <th>${escapeHtml(t('stock.control.field.quantity'))}</th>
+          <th>${escapeHtml(t('stock.control.field.critical_status'))}</th>
+          ${costHeaders}
+          <th>${escapeHtml(t('stock.products.field.status'))}</th>
+        </tr></thead><tbody>${rows}</tbody></table>
+      </body></html>`;
+      const win = window.open('', '_blank');
+      if (!win) return;
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      win.print();
+    }
+
+    function openControlImportModal() {
+      modal.open({
+        title: t('stock.control.import.title'),
+        modalClass: 'fos-modal-lg',
+        bodyHtml: `
+          <p class="fos-field-hint">${t('stock.control.import.desc')}</p>
+          <p class="fos-field-hint">${t('stock.control.import.max_rows')}</p>
+          <p class="fos-field-hint">${t('stock.control.import.required_fields')}</p>
+          <div class="fos-field">
+            <span class="fos-field-caption">${escapeHtml(t('stock.control.import.file'))}</span>
+            <div class="fos-file-picker">
+              <input type="file" id="controlImportFile" accept=".csv,.txt,.xlsx,.xls" hidden />
+              <label for="controlImportFile" class="fos-btn fos-btn-secondary">${escapeHtml(t('stock.products.import.select_file'))}</label>
+              <span class="fos-file-picker-name" id="controlImportFileName">${escapeHtml(t('stock.products.import.no_file'))}</span>
+            </div>
+          </div>
+          <div class="fos-file-picker-actions">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnDownloadControlImportTemplateXlsx">${escapeHtml(t('stock.control.import.download_template_excel'))}</button>
+          </div>
+          <div class="fos-alert fos-alert-info" id="controlImportPreview">${escapeHtml(t('stock.control.import.preview_placeholder'))}</div>
+          <p class="fos-field-hint fos-text-muted">${escapeHtml(t('stock.control.import.post_disabled'))}</p>
+        `,
+        saveLabel: t('stock.control.import.post'),
+        onSave: async () => false
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.title = t('stock.control.import.post_disabled');
+      }
+      document.getElementById('controlImportFile')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        const nameEl = document.getElementById('controlImportFileName');
+        if (nameEl) nameEl.textContent = file?.name || t('stock.products.import.no_file');
+      });
+      document.getElementById('btnDownloadControlImportTemplateXlsx')?.addEventListener('click', () => {
+        downloadControlImportTemplate('xlsx').catch(() => {});
+      });
+      applyTranslations();
+    }
+
+    function openProductImportModal() {
+      modal.open({
+        title: t('stock.products.import'),
+        modalClass: 'fos-modal-lg',
+        bodyHtml: `
+          <p class="fos-field-hint">${escapeHtml(t('stock.products.import.hint'))}</p>
+          <div class="fos-field">
+            <span class="fos-field-caption">${escapeHtml(t('stock.products.import.file'))}</span>
+            <div class="fos-file-picker">
+              <input type="file" id="productImportFileModal" accept=".xlsx,.xls,.csv,.txt" hidden />
+              <label for="productImportFileModal" class="fos-btn fos-btn-secondary">${escapeHtml(t('stock.products.import.select_file'))}</label>
+              <span class="fos-file-picker-name" id="productImportFileName">${escapeHtml(t('stock.products.import.no_file'))}</span>
+            </div>
+          </div>
+          <div class="fos-file-picker-actions">
+            <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" id="btnDownloadImportTemplateXlsx">${escapeHtml(t('stock.products.import.download_template_excel'))}</button>
+          </div>
+        `,
+        saveLabel: t('stock.products.import.upload'),
+        onSave: async () => {
+          const file = document.getElementById('productImportFileModal')?.files?.[0];
+          if (!file) throw new Error(t('stock.products.import.no_file_selected'));
+          try {
+            const result = await importProductsFromFile(file);
+            modal.close();
+            modal.open({
+              title: t('stock.products.import'),
+              bodyHtml: `<p>${escapeHtml(String(result.created))} ${escapeHtml(t('stock.products.import_success_suffix'))}</p>`,
+              saveLabel: t('common.close'),
+              onSave: async () => false
+            });
+            const okBtn = document.getElementById('entityEditModalSave');
+            if (okBtn) okBtn.hidden = true;
+            await loadAll();
+            return false;
+          } catch (err) {
+            if (err?.data?.errors?.length) {
+              modal.close();
+              showImportErrors(err.data.errors);
+              return false;
+            }
+            throw err;
+          }
+        }
+      });
+      document.getElementById('productImportFileModal')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        const nameEl = document.getElementById('productImportFileName');
+        if (nameEl) nameEl.textContent = file?.name || t('stock.products.import.no_file');
+      });
+      document.getElementById('btnDownloadImportTemplateXlsx')?.addEventListener('click', () => {
+        downloadImportTemplate('xlsx').catch(() => {});
+      });
+      applyTranslations();
+    }
+
+    async function loadAll() {
+      const canApproveDelete = hasPermission('stock.warehouses.delete.approve');
+      const canViewProducts = hasPermission('stock.products.view');
+      const canViewBrands = hasPermission('stock.brands.view');
+      const canViewReceipts = hasPermission('stock.receipts.view');
+
+      const brandRequest = canViewBrands
+        ? fetchJson('/api/stock/brands?activeOnly=0')
+        : Promise.resolve({ brands: [] });
+
+      const [hub, warehouses, units, deleteRequests, brands] = await Promise.all([
+        fetchJson('/api/stock/hub'),
+        fetchJson('/api/stock/warehouses'),
+        fetchJson('/api/stock/units'),
+        canApproveDelete ? fetchJson('/api/stock/warehouse-delete-requests') : Promise.resolve({ requests: [] }),
+        brandRequest
+      ]);
+
+      if (canViewReceipts) {
+        await loadReceiptsData();
+      }
+
+      if (hasPermission('stock.control.view')) {
+        await loadControlData();
+      }
+
+      if (hasPermission('stock.movements.view')) {
+        const movementData = await fetchJson('/api/stock/movements');
+        state.movements = movementData.movements || [];
+      }
+
+      if (hasPermission('stock.out.view')) {
+        const projectData = await fetchJson('/api/stock/meta/projects');
+        state.projects = projectData.projects || [];
+      }
+
+      let products = { products: [] };
+      let recentActions = { items: [], total: 0, limit: 10, offset: 0 };
+
+      if (canViewProducts) {
+        const productResults = await Promise.all([
+          fetchJson('/api/stock/products'),
+          fetchJson('/api/stock/products/recent-actions?limit=10&offset=0')
+        ]);
+        products = productResults[0];
+        recentActions = productResults[1];
+      }
+
+      renderHubCards(hub.cards || []);
+      state.warehouses = warehouses.warehouses || [];
+      state.units = units.units || [];
+      state.deleteRequests = deleteRequests.requests || [];
+      state.products = products.products || [];
+      state.brands = brands.brands || [];
+      state.recentActions = recentActions;
+      renderAll();
+      refreshNotifications().catch(() => {});
+    }
+
+    function warehouseForm(row = {}) {
+      const isNew = !row.id;
+      const codeValue = row.warehouseCode || state.warehouseCodePreview || '—';
+      return `
+        <div class="fos-field"><label>${t('stock.warehouses.field.code')}</label>
+          <input id="warehouseCode" value="${escapeHtml(codeValue)}" readonly />
+          ${isNew ? `<div class="fos-field-hint" data-i18n="stock.warehouses.code_auto_hint">${t('stock.warehouses.code_auto_hint')}</div>` : ''}
+        </div>
+        <div class="fos-field"><label>${t('stock.warehouses.field.name')}</label><input id="warehouseName" value="${escapeHtml(row.name || '')}" /></div>
+        <div class="fos-field"><label>${t('stock.warehouses.field.type')}</label><select id="warehouseType">${WAREHOUSE_TYPES.map((type) => `<option value="${type}"${(row.warehouseType || 'physical') === type ? ' selected' : ''}>${t(`stock.warehouses.type.${type}`)}</option>`).join('')}</select></div>
+        <div class="fos-field"><label>${t('stock.warehouses.field.status')}</label><select id="warehouseIsActive"><option value="1"${row.isActive !== false ? ' selected' : ''}>${t('common.active')}</option><option value="0"${row.isActive === false ? ' selected' : ''}>${t('common.inactive')}</option></select></div>
+      `;
+    }
+
+    function unitForm(row = {}) {
+      return `
+        <div class="fos-field"><label>${t('stock.units.field.code')}</label><input id="unitCode" value="${escapeHtml(row.unitCode || '')}" /></div>
+        <div class="fos-field"><label>${t('stock.units.field.name')}</label><input id="unitName" value="${escapeHtml(row.unitName || '')}" /></div>
+        <div class="fos-field"><label>${t('stock.units.field.status')}</label><select id="unitIsActive"><option value="1"${row.isActive !== false ? ' selected' : ''}>${t('common.active')}</option><option value="0"${row.isActive === false ? ' selected' : ''}>${t('common.inactive')}</option></select></div>
+      `;
+    }
+
+    async function openWarehouse(row = null) {
+      if (!row && hasPermission('stock.warehouses.create')) {
+        try {
+          const preview = await fetchJson('/api/stock/warehouses/code-preview');
+          state.warehouseCodePreview = preview.preview || state.warehouseCodePreview;
+        } catch { /* optional */ }
+      }
+      modal.open({
+        title: t(row ? 'stock.warehouses.edit' : 'stock.warehouses.new'),
+        bodyHtml: warehouseForm(row || {}),
+        onSave: async () => {
+          const body = {
+            name: document.getElementById('warehouseName').value.trim(),
+            warehouseType: document.getElementById('warehouseType').value,
+            isActive: document.getElementById('warehouseIsActive').value === '1'
+          };
+          await fetchJson(row ? `/api/stock/warehouses/${row.id}` : '/api/stock/warehouses', {
+            method: row ? 'PATCH' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    function openUnit(row = null) {
+      modal.open({
+        title: t(row ? 'stock.units.edit' : 'stock.units.new'),
+        bodyHtml: unitForm(row || {}),
+        onSave: async () => {
+          const body = {
+            unitCode: document.getElementById('unitCode').value.trim(),
+            unitName: document.getElementById('unitName').value.trim(),
+            isActive: document.getElementById('unitIsActive').value === '1'
+          };
+          await fetchJson(row ? `/api/stock/units/${row.id}` : '/api/stock/units', {
+            method: row ? 'PATCH' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    async function setUnitInactive(row) {
+      await fetchJson(`/api/stock/units/${row.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ unitCode: row.unitCode, unitName: row.unitName, isActive: false })
+      });
+      await loadAll();
+    }
+
+    function openDeleteRequestModal({ title, targetLabel, onSubmit }) {
+      modal.open({
+        title,
+        bodyHtml: `
+          <p class="fos-field-hint"><strong>${escapeHtml(targetLabel)}</strong></p>
+          <div class="fos-field">
+            <label>${t('stock.delete_requests.field.reason')}</label>
+            <textarea id="deleteRequestReason" rows="4"></textarea>
+            <div class="fos-field-hint">${t('stock.delete_requests.reason_hint')}</div>
+          </div>
+        `,
+        saveLabel: t('stock.delete_requests.send'),
+        saveDanger: true,
+        onSave: async () => {
+          const reason = document.getElementById('deleteRequestReason')?.value.trim();
+          await onSubmit(reason);
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    function openWarehouseDeleteRequest(warehouse) {
+      openDeleteRequestModal({
+        title: t('stock.delete_requests.warehouse_title'),
+        targetLabel: warehouse.name,
+        onSubmit: (reason) => fetchJson(`/api/stock/warehouses/${warehouse.id}/delete-requests`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason })
+        })
+      });
+    }
+
+    async function loadWarehouseSubcategories(warehouseId) {
+      const data = await fetchJson(`/api/stock/warehouses/${warehouseId}/subcategories`);
+      state.subcategoriesByWarehouse.set(String(warehouseId), data.subcategories || []);
+      return data.subcategories || [];
+    }
+
+    function subcategoryModalBody(warehouse, rows = []) {
+      const canCreateWarehouse = hasPermission('stock.warehouses.create');
+      const canEditWarehouse = hasPermission('stock.warehouses.edit');
+      const canDeleteWarehouse = hasPermission('stock.warehouses.delete');
+      const canReorder = canEditWarehouse;
+      const listHtml = rows.length
+        ? rows.map((row) => `
+          <tr data-subwarehouse-id="${row.id}" data-warehouse-id="${row.warehouseId}">
+            <td><strong>${canReorder ? `<span class="fos-drag-handle" draggable="true" data-subwarehouse-drag="${row.id}">⋮⋮</span> ` : ''}${escapeHtml(row.categoryName)}</strong></td>
+            <td>${statusBadge(row.isActive)}</td>
+            <td><div class="fos-wh-actions">
+              ${canEditWarehouse ? warehouseIconButton(`data-subcategory-edit="${row.warehouseId}:${row.id}"`, t('common.edit'), 'edit') : ''}
+              ${canDeleteWarehouse ? warehouseIconButton(`data-subcategory-delete-request="${row.warehouseId}:${row.id}"`, t('stock.subcategories.remove'), 'remove', true) : ''}
+            </div></td>
+          </tr>
+        `).join('')
+        : `<tr><td colspan="3" class="fos-empty-state">${t('stock.subcategories.empty')}</td></tr>`;
+
+      return `
+        <span data-warehouse-subcategories-active="${warehouse.id}" hidden></span>
+        <p class="fos-field-hint"><strong>${t('stock.subcategories.warehouse_label')}:</strong> ${escapeHtml(warehouse.name)}</p>
+        ${canCreateWarehouse ? `<div class="fos-field">
+          <label>${t('stock.subcategories.field.name')}</label>
+          <input id="subcategoryName" />
+        </div>` : ''}
+        ${canReorder ? `<p class="fos-field-hint" data-i18n="stock.subcategories.reorder_hint">${t('stock.subcategories.reorder_hint')}</p>` : ''}
+        <div class="fos-table-wrap">
+          <table class="fos-table">
+            <thead><tr>
+              <th>${t('stock.subcategories.field.name')}</th>
+              <th>${t('stock.subcategories.field.status')}</th>
+              <th></th>
+            </tr></thead>
+            <tbody>${listHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function openSubcategories(warehouse) {
+      const rows = await loadWarehouseSubcategories(warehouse.id);
+      const canCreateWarehouse = hasPermission('stock.warehouses.create');
+      modal.open({
+        title: t('stock.subcategories.title'),
+        bodyHtml: subcategoryModalBody(warehouse, rows),
+        saveLabel: t('stock.subcategories.add'),
+        onSave: async () => {
+          const categoryName = document.getElementById('subcategoryName')?.value.trim();
+          await fetchJson(`/api/stock/warehouses/${warehouse.id}/subcategories`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ categoryName })
+          });
+          const nextRows = await loadWarehouseSubcategories(warehouse.id);
+          await loadAll();
+          document.getElementById('entityEditModalBody').innerHTML = subcategoryModalBody(warehouse, nextRows);
+          return false;
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = !canCreateWarehouse;
+    }
+
+    function openSubcategoryEdit(warehouse, row) {
+      modal.open({
+        title: t('stock.subcategories.edit'),
+        bodyHtml: `
+          <p class="fos-field-hint"><strong>${t('stock.subcategories.warehouse_label')}:</strong> ${escapeHtml(warehouse.name)}</p>
+          <div class="fos-field">
+            <label>${t('stock.subcategories.field.name')}</label>
+            <input id="subcategoryEditName" value="${escapeHtml(row.categoryName || '')}" />
+          </div>
+        `,
+        onSave: async () => {
+          const categoryName = document.getElementById('subcategoryEditName')?.value.trim();
+          await fetchJson(`/api/stock/warehouses/${warehouse.id}/subcategories/${row.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ categoryName })
+          });
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    function openSubcategoryDeleteRequest(warehouse, row) {
+      openDeleteRequestModal({
+        title: t('stock.delete_requests.subwarehouse_title'),
+        targetLabel: `${warehouse.name} / ${row.categoryName}`,
+        onSubmit: (reason) => fetchJson(`/api/stock/warehouses/${warehouse.id}/subcategories/${row.id}/delete-requests`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason })
+        })
+      });
+    }
+
+    async function approveDeleteRequest(requestId) {
+      await fetchJson(`/api/stock/warehouse-delete-requests/${requestId}/approve`, { method: 'POST' });
+      await loadAll();
+    }
+
+    document.getElementById('btnNewProduct')?.addEventListener('click', () => openProduct());
+    document.getElementById('btnProductImportTemplate')?.addEventListener('click', () => {
+      downloadImportTemplate('xlsx').catch(() => {});
+    });
+    document.getElementById('btnProductImport')?.addEventListener('click', () => openProductImportModal());
+    document.getElementById('productSearchInput')?.addEventListener('input', renderProducts);
+    document.getElementById('productFilterWarehouse')?.addEventListener('change', () => {
+      populateProductFilters();
+      renderProducts();
+    });
+    ['productFilterSubcategory', 'productFilterBrand', 'productFilterUnit', 'productFilterActive'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', renderProducts);
+    });
+    document.getElementById('recentActionsSearchInput')?.addEventListener('input', () => {
+      state.recentActions.offset = 0;
+      loadRecentActions();
+    });
+    document.getElementById('btnRecentActions50')?.addEventListener('click', () => {
+      state.recentActions.limit = 50;
+      state.recentActions.offset = 0;
+      loadRecentActions({ limit: 50, offset: 0 });
+    });
+    document.getElementById('recentActionsPagination')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-recent-page]');
+      if (!btn || btn.disabled) return;
+      const page = Number(btn.dataset.recentPage);
+      const limit = state.recentActions.limit || 10;
+      loadRecentActions({ offset: (page - 1) * limit });
+    });
+
+    document.getElementById('btnRefresh')?.addEventListener('click', loadAll);
+    document.getElementById('btnNewWarehouse')?.addEventListener('click', () => openWarehouse());
+    document.getElementById('btnNewBrand')?.addEventListener('click', () => openBrand());
+    document.getElementById('btnNewUnit')?.addEventListener('click', () => openUnit());
+    document.getElementById('warehouseSearchInput')?.addEventListener('input', renderWarehouses);
+    document.getElementById('brandSearchInput')?.addEventListener('input', renderBrands);
+    document.getElementById('unitSearchInput')?.addEventListener('input', renderUnits);
+
+    let receiptsFilterTimer;
+    const scheduleReceiptsFilter = () => {
+      clearTimeout(receiptsFilterTimer);
+      receiptsFilterTimer = setTimeout(() => loadReceiptsData().catch(() => {}), 300);
+    };
+    ['receiptsFilterProduct', 'receiptsFilterProject', 'receiptsFilterRequestNo', 'receiptsFilterOrderNo', 'receiptsFilterDateFrom', 'receiptsFilterDateTo', 'receiptsFilterStatus'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('input', scheduleReceiptsFilter);
+      document.getElementById(id)?.addEventListener('change', scheduleReceiptsFilter);
+    });
+
+    document.getElementById('btnControlRefresh')?.addEventListener('click', () => loadControlData().catch(() => {}));
+    document.getElementById('btnControlPrint')?.addEventListener('click', () => openControlPrintModal());
+    document.getElementById('btnControlImportTemplate')?.addEventListener('click', () => {
+      downloadControlImportTemplate('xlsx').catch(() => {});
+    });
+    document.getElementById('btnControlImport')?.addEventListener('click', () => openControlImportModal());
+    document.getElementById('kpiControlCriticalCard')?.addEventListener('click', () => openCriticalStockModal());
+
+    let controlFilterTimer;
+    let controlSuggestTimer;
+    const scheduleControlFilter = () => {
+      clearTimeout(controlFilterTimer);
+      state.control.offset = 0;
+      controlFilterTimer = setTimeout(() => loadControlData().catch(() => {}), 300);
+    };
+    ['controlFilterWarehouse', 'controlFilterSubcategory', 'controlFilterUnit', 'controlFilterCritical', 'controlFilterStatus'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', scheduleControlFilter);
+    });
+    document.getElementById('controlFilterWarehouse')?.addEventListener('change', () => {
+      populateControlFilters();
+      scheduleControlFilter();
+    });
+    document.getElementById('controlFilterSearch')?.addEventListener('input', (e) => {
+      state.control.selectedProductId = null;
+      clearTimeout(controlSuggestTimer);
+      controlSuggestTimer = setTimeout(() => loadControlSuggestions(e.target.value).catch(() => {}), 250);
+      scheduleControlFilter();
+    });
+    document.getElementById('controlSuggestList')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-suggest-product]');
+      if (!btn) return;
+      state.control.selectedProductId = btn.dataset.suggestProduct;
+      const input = document.getElementById('controlFilterSearch');
+      if (input) input.value = btn.dataset.suggestLabel || '';
+      document.getElementById('controlSuggestList').hidden = true;
+      state.control.offset = 0;
+      loadControlData().catch(() => {});
+    });
+    document.getElementById('controlPagination')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-control-page]');
+      if (!btn || btn.disabled) return;
+      const page = Number(btn.dataset.controlPage);
+      const limit = state.control.limit || 50;
+      state.control.offset = (page - 1) * limit;
+      loadControlData().catch(() => {});
+    });
+    document.getElementById('controlSelectAll')?.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      state.control.items.forEach((row) => {
+        if (checked) state.control.selectedIds.add(String(row.id));
+        else state.control.selectedIds.delete(String(row.id));
+      });
+      renderControlTable();
+    });
+    document.getElementById('controlTable')?.addEventListener('change', (e) => {
+      const cb = e.target.closest('[data-control-select]');
+      if (!cb) return;
+      if (cb.checked) state.control.selectedIds.add(cb.dataset.controlSelect);
+      else state.control.selectedIds.delete(cb.dataset.controlSelect);
+    });
+
+    document.getElementById('outProject')?.addEventListener('change', () => syncOutPurchased());
+    document.getElementById('outWarehouse')?.addEventListener('change', () => populateOutForm());
+    document.getElementById('outSubcategory')?.addEventListener('change', () => populateOutForm());
+    document.getElementById('outProduct')?.addEventListener('change', () => {
+      syncOutOnHand();
+      syncOutPurchased();
+    });
+    document.getElementById('outQuantity')?.addEventListener('input', () => syncAllocationCard());
+    document.getElementById('outAllocationTable')?.addEventListener('change', (e) => {
+      const check = e.target.closest('[data-allocation-check]');
+      if (!check) return;
+      const row = check.closest('tr');
+      const input = row?.querySelector('[data-allocation-qty]');
+      if (!input) return;
+      input.disabled = !check.checked;
+      if (!check.checked) {
+        input.value = '';
+        syncAllocationCard();
+        return;
+      }
+      const max = Number(input.dataset.allocationMax);
+      const already = selectedAllocationQty();
+      const room = Math.max(0, outShortfall() - already);
+      const fill = Math.min(Number.isFinite(max) ? max : room, room);
+      if (fill > 0) input.value = String(fill);
+      syncAllocationCard();
+    });
+    document.getElementById('outAllocationTable')?.addEventListener('input', (e) => {
+      if (e.target.closest('[data-allocation-qty]')) syncAllocationCard();
+    });
+    document.getElementById('stockOutForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = document.getElementById('outMessage');
+      if (message) {
+        message.hidden = true;
+        message.className = 'fos-alert';
+      }
+      const gap = outShortfall();
+      const allocations = gap > 0.000001 ? readAllocations() : [];
+      const selected = allocations.reduce((sum, item) => sum + item.quantity, 0);
+      if (gap > 0.000001 && Math.abs(selected - gap) > 0.000001) {
+        if (message) {
+          message.hidden = false;
+          message.classList.add('fos-alert-error');
+          message.textContent = t('stock.out.allocation.mismatch');
+        }
+        return;
+      }
+      const submitButton = e.currentTarget?.querySelector('button[type="submit"]');
+      if (submitButton) submitButton.disabled = true;
+      const idempotencyKey = globalThis.crypto?.randomUUID
+        ? crypto.randomUUID()
+        : `out-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      try {
+        await fetchJson('/api/stock/out', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempotencyKey
+          },
+          body: JSON.stringify({
+            projectId: Number(document.getElementById('outProject')?.value),
+            warehouseId: Number(document.getElementById('outWarehouse')?.value),
+            productId: Number(document.getElementById('outProduct')?.value),
+            quantity: document.getElementById('outQuantity')?.value,
+            notes: document.getElementById('outNotes')?.value.trim() || null,
+            allocations: allocations.map((item) => ({
+              projectId: item.factory ? null : item.projectId,
+              quantity: item.quantity
+            }))
+          })
+        });
+        if (message) {
+          message.hidden = false;
+          message.classList.add('fos-alert-success');
+          message.textContent = t('stock.out.success');
+        }
+        document.getElementById('outQuantity').value = '';
+        document.getElementById('outNotes').value = '';
+        if (hasPermission('stock.products.view')) {
+          const products = await fetchJson('/api/stock/products');
+          state.products = products.products || [];
+          populateOutForm();
+        }
+        if (hasPermission('stock.movements.view')) {
+          const movementData = await fetchJson('/api/stock/movements');
+          state.movements = movementData.movements || [];
+          renderMovements();
+        }
+        if (hasPermission('stock.control.view')) await loadControlData();
+      } catch (err) {
+        if (message) {
+          message.hidden = false;
+          message.classList.add('fos-alert-error');
+          message.textContent = err.code === 'STOCK_OUT_ALLOCATION_MISMATCH'
+            ? t('stock.out.allocation.mismatch')
+            : err.code === 'STOCK_OUT_ALLOCATION_EXCEEDS'
+              ? t('stock.out.error.allocation_exceeds')
+              : (err.message || t('stock.out.error.project_required'));
+        }
+      } finally {
+        if (submitButton) submitButton.disabled = false;
+      }
+    });
+
+    let draggedWarehouseId = null;
+    let draggedSubwarehouse = null;
+    document.addEventListener('dragstart', (e) => {
+      const warehouseHandle = e.target.closest('[data-warehouse-drag]');
+      if (warehouseHandle && hasPermission('stock.warehouses.edit')) {
+        draggedWarehouseId = warehouseHandle.dataset.warehouseDrag;
+        draggedSubwarehouse = null;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', draggedWarehouseId);
+        return;
+      }
+      const subHandle = e.target.closest('[data-subwarehouse-drag]');
+      const row = subHandle?.closest('[data-subwarehouse-id]');
+      if (!row || !hasPermission('stock.warehouses.edit')) return;
+      draggedWarehouseId = null;
+      draggedSubwarehouse = {
+        id: row.dataset.subwarehouseId,
+        warehouseId: row.dataset.warehouseId
+      };
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', row.dataset.subwarehouseId);
+    });
+    function warehouseMainRow(node) {
+      const sub = node.closest('#warehousesTable tr[data-subwarehouse-id]');
+      if (sub) {
+        return sub.parentElement.querySelector(`tr[data-warehouse-main][data-warehouse-id="${sub.dataset.warehouseId}"]`);
+      }
+      return node.closest('#warehousesTable tr[data-warehouse-main]');
+    }
+    document.addEventListener('dragover', (e) => {
+      if (draggedWarehouseId) {
+        const row = warehouseMainRow(e.target);
+        if (!row) return;
+        e.preventDefault();
+        document.querySelectorAll('#warehousesTable tr.is-drag-over').forEach((item) => {
+          if (item !== row) item.classList.remove('is-drag-over');
+        });
+        row.classList.add('is-drag-over');
+        return;
+      }
+      const row = e.target.closest('[data-subwarehouse-id]');
+      if (!row || !draggedSubwarehouse || row.dataset.warehouseId !== draggedSubwarehouse.warehouseId) return;
+      e.preventDefault();
+      row.classList.add('is-drag-over');
+    });
+    document.addEventListener('dragleave', (e) => {
+      e.target.closest('[data-subwarehouse-id]')?.classList.remove('is-drag-over');
+      const row = e.target.closest('#warehousesTable tr[data-warehouse-main]');
+      if (row && !row.contains(e.relatedTarget)) row.classList.remove('is-drag-over');
+    });
+    document.addEventListener('drop', (e) => {
+      if (draggedWarehouseId) {
+        const row = warehouseMainRow(e.target);
+        if (!row) return;
+        e.preventDefault();
+        row.classList.remove('is-drag-over');
+        const items = [...row.parentElement.querySelectorAll('tr[data-warehouse-main]')];
+        const fromIndex = items.findIndex((item) => item.dataset.warehouseId === draggedWarehouseId);
+        const toIndex = items.findIndex((item) => item === row);
+        draggedWarehouseId = null;
+        if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return;
+        const ordered = items.map((item) => Number(item.dataset.warehouseId));
+        const [moved] = ordered.splice(fromIndex, 1);
+        ordered.splice(toIndex, 0, moved);
+        persistWarehouseOrder(ordered).catch(() => renderWarehouses());
+        return;
+      }
+      const row = e.target.closest('[data-subwarehouse-id]');
+      if (!row || !draggedSubwarehouse || row.dataset.warehouseId !== draggedSubwarehouse.warehouseId) return;
+      e.preventDefault();
+      row.classList.remove('is-drag-over');
+      const parent = row.parentElement;
+      const items = [...parent.querySelectorAll(`[data-subwarehouse-id][data-warehouse-id="${row.dataset.warehouseId}"]`)];
+      const fromIndex = items.findIndex((item) => item.dataset.subwarehouseId === draggedSubwarehouse.id);
+      const toIndex = items.findIndex((item) => item === row);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) {
+        draggedSubwarehouse = null;
+        return;
+      }
+      const ordered = items.map((item) => Number(item.dataset.subwarehouseId));
+      const [moved] = ordered.splice(fromIndex, 1);
+      ordered.splice(toIndex, 0, moved);
+      const warehouseId = draggedSubwarehouse.warehouseId;
+      draggedSubwarehouse = null;
+      persistSubwarehouseOrder(warehouseId, ordered).catch(() => {});
+    });
+
+    document.addEventListener('fos:locale-changed', () => {
+      renderHubCards(state.hubCards);
+      renderAll();
+      renderReceipts();
+      renderControl();
+    });
+
+    document.addEventListener('click', async (e) => {
+      const brandEdit = e.target.closest('[data-brand-edit]');
+      const brandDelete = e.target.closest('[data-brand-delete]');
+      const warehouseEdit = e.target.closest('[data-warehouse-edit]');
+      const warehouseActivate = e.target.closest('[data-warehouse-activate]');
+      const warehouseDeleteRequest = e.target.closest('[data-warehouse-delete-request]');
+      const warehouseSubcategories = e.target.closest('[data-warehouse-subcategories]');
+      const subcategoryEdit = e.target.closest('[data-subcategory-edit]');
+      const subcategoryDeleteRequest = e.target.closest('[data-subcategory-delete-request]');
+      const deleteRequestApprove = e.target.closest('[data-delete-request-approve]');
+      const unitEdit = e.target.closest('[data-unit-edit]');
+      const unitDisable = e.target.closest('[data-unit-disable]');
+
+      const productEdit = e.target.closest('[data-product-edit]');
+      const productDisable = e.target.closest('[data-product-disable]');
+      const productDelete = e.target.closest('[data-product-delete]');
+      const receiptView = e.target.closest('[data-receipt-view]');
+      const receiptAccept = e.target.closest('[data-receipt-accept]');
+      const receiptPrint = e.target.closest('[data-receipt-print]');
+
+      if ((receiptView || receiptAccept) && !(receiptView || receiptAccept).disabled) {
+        const id = (receiptAccept || receiptView).dataset.receiptAccept || (receiptView || receiptAccept).dataset.receiptView;
+        const acceptMode = Boolean(receiptAccept);
+        try {
+          const data = await fetchJson(`/api/stock/receipts/${id}`);
+          if (data.order) openReceiptOrderModal(data.order, { acceptMode });
+        } catch {
+          const order = findReceiptOrder(id);
+          if (order) openReceiptOrderModal(order, { acceptMode });
+        }
+      }
+      if (receiptPrint && !receiptPrint.disabled) {
+        try {
+          const data = await fetchJson(`/api/stock/receipts/${receiptPrint.dataset.receiptPrint}`);
+          if (data.order) openReceiptOrderModal(data.order);
+        } catch {
+          const order = findReceiptOrder(receiptPrint.dataset.receiptPrint);
+          if (order) openReceiptOrderModal(order);
+        }
+        window.print();
+      }
+
+      if (productEdit) openProduct(state.products.find((p) => String(p.id) === productEdit.dataset.productEdit));
+      if (productDisable) openProductDisableConfirm(state.products.find((p) => String(p.id) === productDisable.dataset.productDisable));
+      if (productDelete) openProductDeleteConfirm(state.products.find((p) => String(p.id) === productDelete.dataset.productDelete));
+
+      if (brandEdit) openBrand(state.brands.find((b) => String(b.id) === brandEdit.dataset.brandEdit));
+      if (brandDelete) openBrandDeleteConfirm(state.brands.find((b) => String(b.id) === brandDelete.dataset.brandDelete));
+
+      if (warehouseEdit) openWarehouse(state.warehouses.find((w) => String(w.id) === warehouseEdit.dataset.warehouseEdit));
+      if (warehouseActivate) {
+        await fetchJson(`/api/stock/warehouses/${warehouseActivate.dataset.warehouseActivate}/activate`, {
+          method: 'PATCH'
+        });
+        await loadAll();
+      }
+      if (warehouseDeleteRequest) openWarehouseDeleteRequest(state.warehouses.find((w) => String(w.id) === warehouseDeleteRequest.dataset.warehouseDeleteRequest));
+      if (warehouseSubcategories) await openSubcategories(state.warehouses.find((w) => String(w.id) === warehouseSubcategories.dataset.warehouseSubcategories));
+      if (subcategoryEdit) {
+        const [warehouseId, subcategoryId] = subcategoryEdit.dataset.subcategoryEdit.split(':');
+        const warehouse = state.warehouses.find((w) => String(w.id) === warehouseId);
+        const row = (warehouse?.subcategories || []).find((item) => String(item.id) === subcategoryId);
+        if (warehouse && row) openSubcategoryEdit(warehouse, row);
+      }
+      if (subcategoryDeleteRequest) {
+        const [warehouseId, subcategoryId] = subcategoryDeleteRequest.dataset.subcategoryDeleteRequest.split(':');
+        const warehouse = state.warehouses.find((w) => String(w.id) === warehouseId);
+        const row = (warehouse?.subcategories || []).find((item) => String(item.id) === subcategoryId);
+        if (warehouse && row) openSubcategoryDeleteRequest(warehouse, row);
+      }
+      if (deleteRequestApprove) await approveDeleteRequest(deleteRequestApprove.dataset.deleteRequestApprove);
+      if (unitEdit) openUnit(state.units.find((u) => String(u.id) === unitEdit.dataset.unitEdit));
+      if (unitDisable) await setUnitInactive(state.units.find((u) => String(u.id) === unitDisable.dataset.unitDisable));
+    });
+
+    function applyStockDeepLink() {
+      const params = new URLSearchParams(location.search);
+      const warehouseId = params.get('warehouseId');
+      const deleteRequestId = params.get('deleteRequestId');
+      if (!warehouseId && !deleteRequestId) return;
+
+      activateTab('warehouses');
+      if (location.hash.replace(/^#/, '') !== 'warehouses') {
+        location.hash = 'warehouses';
+      }
+
+      if (warehouseId) {
+        const row = document.querySelector(`#warehousesTable tr[data-warehouse-id="${warehouseId}"]`);
+        if (row) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          row.classList.add('fos-row-highlight');
+          setTimeout(() => row.classList.remove('fos-row-highlight'), 3000);
+        }
+      }
+
+      if (deleteRequestId) {
+        const card = document.getElementById('warehouseDeleteRequestsCard');
+        if (card && !card.hidden) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        const row = document.querySelector(`#warehouseDeleteRequestsTable tr[data-delete-request-id="${deleteRequestId}"]`);
+        if (row) {
+          row.classList.add('fos-row-highlight');
+          setTimeout(() => row.classList.remove('fos-row-highlight'), 3000);
+        }
+      }
+    }
+
+    handleHash();
+    registerDataRefresh(loadAll, { scopes: ['stock', 'purchasing'] });
+    await loadAll();
+    applyStockDeepLink();
+  </script>
+</body>
+</html>

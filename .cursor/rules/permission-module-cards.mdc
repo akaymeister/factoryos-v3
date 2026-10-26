@@ -1,0 +1,22 @@
+---
+description: Admin izin kartları modül adına göre ve sistem dilinde kalır
+globs: packages/ui/js/permission-labels.js,packages/ui/js/admin-cleanup.js,frontend/public/admin.html,frontend/public/locales/*.json,modules/**/module.manifest.json
+alwaysApply: false
+---
+
+# İzin kartları (PERM-CARD)
+
+Admin → İzinler atama listesinde yetkiler **modül kartı** olarak durur. Yeni bir özellik “Diğer yetkiler” kovasına düşmez.
+
+## Gruplama
+
+- Admin alt grupları (kullanıcı, yetki, registry, ayar, para, yedek, migration) mevcut özel gruplarda kalır.
+- Bunlara uymayan her `permKey`, `module:{ilkSegment}` kartına gider.
+- Kart başlığı `module.{moduleKey}.name` — dört dilde `locales/*.json`.
+
+## Etiket
+
+- Hazır `PERMISSION_LABEL_KEYS` varsa o kullanılır.
+- Yoksa etiket sistem dilinden üretilir: ara parçalar `admin.perm_resource.{parça}`, son parça `admin.perm_action.{parça}`.
+- Yeni fiil veya kaynak eklenince bu anahtarlar **tr, en, ru, uz** dosyalarına birlikte yazılır.
+- Ham İngilizce anahtar (`stock.products.view`) kullanıcıya başlık olarak gösterilmez; teknik anahtar alt satırda kalır.

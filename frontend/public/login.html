@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body class="fos-login-page">
+  <div class="fos-card fos-login-card">
+    <div class="fos-login-brand">
+      <img class="fos-login-logo" src="/brand/factoryos-logo.png" alt="FactoryOS V3" width="720" height="134" />
+      <h1 class="fos-visually-hidden" data-i18n="app.name">FactoryOS V3</h1>
+      <p data-i18n="login.subtitle">Kurumsal ERP yönetim paneline giriş</p>
+    </div>
+    <div class="fos-login-lang-row">
+      <span class="fos-login-lang-label" data-i18n="login.language">Dil</span>
+      <div class="fos-lang" id="fosLangSwitcher"></div>
+    </div>
+    <div id="loginError" class="fos-alert fos-alert-error" hidden data-i18n="login.error"></div>
+    <form id="loginForm">
+      <div class="fos-field">
+        <label for="username" data-i18n="common.username">Kullanıcı adı</label>
+        <input id="username" name="username" autocomplete="username" required />
+      </div>
+      <div class="fos-field">
+        <label for="password" data-i18n="common.password">Şifre</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="fos-btn fos-btn-primary fos-login-submit" data-i18n="login.submit">Giriş yap</button>
+    </form>
+  </div>
+  <script type="module">
+    import { initI18n, t, applyTranslations, getLocale, setLocale, supportedLocales } from '/packages/ui/js/i18n.js';
+
+    function bindLoginLangSwitcher() {
+      const wrap = document.getElementById('fosLangSwitcher');
+      if (!wrap) return;
+      wrap.innerHTML = supportedLocales
+        .map(
+          (code) =>
+            `<button type="button" data-lang="${code}" class="${code === getLocale() ? 'active' : ''}">${code.toUpperCase()}</button>`
+        )
+        .join('');
+      wrap.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await setLocale(btn.dataset.lang, '/locales', { skipServerSync: true });
+          wrap.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+    }
+
+    try {
+      await initI18n('/locales');
+      bindLoginLangSwitcher();
+    } catch (err) {
+      console.error('i18n yüklenemedi', err);
+      const warn = document.createElement('p');
+      warn.className = 'fos-alert fos-alert-error';
+      warn.style.marginBottom = '12px';
+      warn.textContent = 'Sunucuya bağlanılamadı. "npm run dev" çalışıyor mu? (http://localhost:3001)';
+      document.querySelector('.fos-login-card')?.prepend(warn);
+    }
+
+    const form = document.getElementById('loginForm');
+    const errEl = document.getElementById('loginError');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.hidden = true;
+      const body = {
+        username: form.username.value.trim(),
+        password: form.password.value
+      };
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) {
+          errEl.hidden = false;
+          applyTranslations();
+          return;
+        }
+        const data = await res.json();
+        if (data.user?.mustChangePassword) {
+          window.location.href = '/change-password.html';
+        } else {
+          window.location.href = '/home.html';
+        }
+      } catch {
+        errEl.hidden = false;
+        errEl.textContent = 'Sunucuya bağlanılamadı. npm run dev çalışıyor mu?';
+      }
+    });
+  </script>
+</body>
+</html>

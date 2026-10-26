@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3 — İnsan Kaynakları önizleme</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../packages/ui/css/shell.css" />
+</head>
+<body>
+  <div class="fos-app">
+    <aside class="fos-sidebar">
+      <div class="fos-brand">
+        <div class="fos-brand-mark">
+          <div class="fos-brand-icon">FO</div>
+          <div class="fos-brand-text">
+            <strong>FactoryOS V3</strong>
+            <span>Önizleme</span>
+          </div>
+        </div>
+      </div>
+      <nav class="fos-nav" aria-label="Önizleme menüsü">
+        <div class="fos-nav-group is-open">
+          <div class="fos-nav-group-trigger">
+            <span class="fos-nav-group-hub-link active"><span>İnsan Kaynakları</span></span>
+          </div>
+          <div class="fos-nav-group-body">
+            <span class="fos-nav-subitem active"><span>Personeller</span></span>
+            <span class="fos-nav-subitem"><span>Günlük puantaj</span></span>
+            <span class="fos-nav-subitem"><span>Aylık puantaj</span></span>
+            <span class="fos-nav-subitem"><span>Bordro</span></span>
+            <span class="fos-nav-subitem"><span>Ücret değerlendirme</span></span>
+            <span class="fos-nav-subitem"><span>Departman / Pozisyon</span></span>
+            <span class="fos-nav-subitem"><span>Ayarlar</span></span>
+          </div>
+        </div>
+      </nav>
+      <div class="fos-sidebar-foot">Programa bağlı değil</div>
+    </aside>
+    <div class="fos-main">
+      <header class="fos-topbar">
+        <div class="fos-topbar-start">
+          <div class="fos-breadcrumb"><strong>İnsan Kaynakları</strong></div>
+        </div>
+        <div class="fos-topbar-actions">
+          <span class="fos-badge fos-badge-neutral">Önizleme</span>
+        </div>
+      </header>
+      <main class="fos-content">
+        <div class="fos-alert fos-alert-warning">Bu sayfa yalnızca önizlemedir. Menüye eklenmedi, kayıt yazmaz. Ay kilitleri ayrı menü değildir; bordronun içindedir.</div>
+
+        <div class="fos-page-header">
+          <div>
+            <h1>Personeller</h1>
+            <p class="fos-field-hint">Fotoğraf, ad soyad, pozisyon ve toplam maaş. Teknik günlük ücret kırılımları bu listede görünmez.</p>
+          </div>
+          <a class="fos-btn fos-btn-primary" href="hr-personel.html?yeni=1">Yeni personel</a>
+        </div>
+
+        <div class="fos-hub-grid">
+          <div class="fos-card fos-hub-card">
+            <div class="fos-hub-card-head"><h3>Personeller</h3></div>
+            <p>Liste ve popup kart. Güncelleme aynı karttan. Pasife alırken işten çıkış tarihi zorunlu.</p>
+          </div>
+          <div class="fos-card fos-hub-card">
+            <div class="fos-hub-card-head"><h3>Günlük puantaj</h3></div>
+            <p>Mevcut mantık durur. Proje veya proje dışı alan boş bırakılamaz. Çıkış gününden sonra kişi listede yoktur.</p>
+          </div>
+          <div class="fos-card fos-hub-card">
+            <div class="fos-hub-card-head"><h3>Aylık puantaj</h3></div>
+            <p>Korunur. Çıkış gününe kadarki hakediş bordroya bağlanır.</p>
+          </div>
+          <div class="fos-card fos-hub-card">
+            <div class="fos-hub-card-head"><h3>Bordro</h3></div>
+            <p>Ay kilidi burada. Kilitli ay muhasebeye düşer. Kasa, ödendi onayından sonra resmi ve gayri resmi kasadan iner.</p>
+          </div>
+          <div class="fos-card fos-hub-card">
+            <div class="fos-hub-card-head"><h3>Ücret değerlendirme</h3></div>
+            <p>Yalnız toplam maaş, zam oranı ve yeni maaş. Üstte eski ve yeni toplam. Aktif personel ile TR / UZ rapor toplamları.</p>
+          </div>
+          <div class="fos-card fos-hub-card">
+            <div class="fos-hub-card-head"><h3>Departman / Pozisyon</h3></div>
+            <p>V2 mantığı. Kayıtlı pozisyon: Gate 2A Test Position. Departman kaydı yok.</p>
+          </div>
+          <div class="fos-card fos-hub-card">
+            <div class="fos-hub-card-head"><h3>Ayarlar</h3></div>
+            <p>Çalışma günleri durumlarla bağlı. Vardiya ve yeni çalışma sistemi eklenecek. Arayüz V3 kurallarına uyar.</p>
+          </div>
+        </div>
+
+        <section class="fos-card fos-form-section">
+          <div class="fos-page-header fos-page-header-compact">
+            <div>
+              <h2 class="fos-settings-title">Personel listesi</h2>
+              <p class="fos-field-hint">Toplam maaş rapor para birimindedir. Güncel kur admin panelindeki kurdur. Bir satır veritabanı kaydı, bir satır örnektir.</p>
+            </div>
+          </div>
+          <div class="fos-table-wrap">
+            <table class="fos-table">
+              <thead>
+                <tr>
+                  <th>Fotoğraf</th>
+                  <th>Adı soyadı</th>
+                  <th>Pozisyon</th>
+                  <th>Toplam maaş (rapor)</th>
+                  <th>Durum</th>
+                  <th class="fos-table-actions-col">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="fos-avatar">GT</span></td>
+                  <td><strong>Gate2A Permission Tester</strong></td>
+                  <td>Gate 2A Test Position</td>
+                  <td>—</td>
+                  <td><span class="fos-badge fos-badge-success fos-badge-sm">Aktif</span></td>
+                  <td class="fos-table-actions-col">
+                    <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" disabled>Güncelle</button>
+                    <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" disabled>Pasif yap</button>
+                  </td>
+                </tr>
+                <tr>
+                  <td><span class="fos-avatar">JA</span></td>
+                  <td><strong>Jasur Aliyev</strong></td>
+                  <td>Ustabaşı</td>
+                  <td>1.079,69 USD</td>
+                  <td><span class="fos-badge fos-badge-success fos-badge-sm">Aktif</span></td>
+                  <td class="fos-table-actions-col">
+                    <a class="fos-btn fos-btn-secondary fos-btn-sm" href="hr-personel.html">Güncelle</a>
+                    <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" disabled>Pasif yap</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fos-field-hint">Gate2A Permission Tester veritabanındaki kayıttır; maaşı yoktur. Jasur Aliyev satırı örnektir. Günlük resmi, gayri resmi ve saatlik kırılımlar listede yoktur.</p>
+        </section>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

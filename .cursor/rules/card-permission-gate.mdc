@@ -1,0 +1,36 @@
+---
+description: Her menü, sekme, kart ve işlem butonu ayrı yetkiye bağlıdır (UI + API)
+alwaysApply: true
+---
+
+# Kart / sekme yetki kuralı (PERM-CARD)
+
+**Global kural:** Mevcut ve bundan sonra yazılacak tüm modüllerde her menü satırı, sekme, hub kartı, KPI/özet kartı ve yazma butonu kendi yetkisine tabidir. Yetkisi olmayan kullanıcı o öğeyi görmez ve API'si 403 döner.
+
+## Zorunlu
+
+- Her sekme / kart için manifestte ayrı `permKey`: `{modül}.{alan}.view`; yazma için `{modül}.{alan}.manage` (veya create/edit).
+- Hub sayfası: `requiredPermissions: ["module.X", "X.hub.view"]` + `"permissionMode": "all"`. Tek başına `module.X` hub'ı açmaz.
+- Sekme butonu: `data-perm="X.view|X.alan.view" data-perm-mode="all"`.
+- Sekme panelini JS yönetiyorsa panele `data-perm` koyma (applyPermissionGate `hidden`'ı açar); izinli sekme listesini `hasPermission` ile hesapla, hash izinsizse ilk izinli sekmeye düş, hiç yoksa açık mesaj göster.
+- KPI/özet kartı kaynak sekmenin yetkisine bağlı: API değeri `null` döner, UI kartı hiç çizmez (0 gösterme).
+- Yazma butonları (`Ekle`, `Düzenle`, `Belge ekle`) ilgili `.manage` yetkisiyle görünür.
+- API: her rota sekmesinin yetkisiyle korunur (`permissionGate([...], 'all')`); belge/ek dosya rotaları dahil. Yalnız UI gizlemesi yeterli değildir.
+- Yeni yetki eklenince `npm run modules:register -- --module=X`. Rollere yetkiyi kullanıcı Admin'den atar; ajan rol yetkisi atamaz.
+
+## Örnek (projects)
+
+```json
+{ "permKey": "projects.contracts.view" }, { "permKey": "projects.contracts.manage" }
+```
+
+```js
+router.get('/:id/contracts', tabGate('projects.contracts.view'), ...);
+router.post('/:id/contracts', tabGate('projects.contracts.manage'), ...);
+```
+
+## Yasak
+
+- `permissionMode: any` ile modül yetkisini hub'a "veya" olarak eklemek
+- Tek bir genel `X.view` ile tüm sekmeleri açmak
+- Yetkisiz kartı 0 / boş değerle göstermek
