@@ -26,6 +26,8 @@ if (String(process.env.DB_PORT || '3306') === '3306' || (process.env.DB_USER || 
 
 process.env.DB_NAME = testDb;
 process.env.PORT = process.env.PORT || '3097';
+if (process.env.PORT === '3001') refuse('Bağlantı koruması durdu: 3001 geliştirme uygulamasının portudur.');
+process.env.FACTORYOS_TEST_BASE_URL = `http://127.0.0.1:${process.env.PORT}`;
 
 const crypto = require('crypto');
 const assert = require('assert');
@@ -35,7 +37,7 @@ const { spawn } = require('child_process');
 const { getPool, query } = require('../backend/config/db');
 const { parseExact } = require('../backend/utils/exactMoney');
 const fin = require('../backend/services/financeService');
-const { TestHttpClient } = require('./lib/gate2a-http');
+const { TestHttpClient, verifyFactoryOsTarget } = require('./lib/gate2a-http');
 
 const DAY = '2026-10-15';
 
@@ -163,10 +165,10 @@ async function waitForHealth(port) {
   const deadline = Date.now() + 20000;
   while (Date.now() < deadline) {
     try {
-      const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-      if (res.ok) return;
+      await verifyFactoryOsTarget(`http://127.0.0.1:${port}`);
+      return;
     } catch {
-      /* sunucu henüz dinlemiyor */
+      /* sunucu henüz dinlemiyor veya FactoryOS değil */
     }
     await new Promise((resolve) => setTimeout(resolve, 200));
   }

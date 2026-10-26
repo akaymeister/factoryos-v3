@@ -3,8 +3,71 @@
 /**
  * Gate 2A lokal API test yardımcısı — oturum çerezi yönetimi.
  * Yalnızca test scriptleri için; üretim kodu değildir.
+ *
+ * Hedef adres FACTORYOS_TEST_BASE_URL ile açıkça verilmelidir (varsayılan yok).
+ * Aynı makinede 127.0.0.1:3001 başka bir uygulamaya ait olabilir; bu yüzden ilk istekten önce
+ * hedefin FactoryOS olduğu /api/public/health kimliğiyle doğrulanır. Doğrulanamazsa
+ * giriş, okuma veya yazma isteği gönderilmez.
  */
-const BASE_URL = `http://127.0.0.1:${process.env.PORT || 3001}`;
+const TARGET_ENV = 'FACTORYOS_TEST_BASE_URL';
+const FACTORYOS_SERVICE_ID = 'factoryos-v3';
+const IDENTITY_PATH = '/api/public/health';
+const IDENTITY_TIMEOUT_MS = 5000;
+
+const BASE_URL = String(process.env[TARGET_ENV] || '').trim() || null;
+const verifiedTargets = new Set();
+
+class TestTargetError extends Error {
+  constructor(message) {
+    super(message);
+    this.code = 'FACTORYOS_TEST_TARGET';
+  }
+}
+
+function resolveBaseUrl(baseUrl) {
+  const raw = String(baseUrl || '').trim();
+  if (!raw) {
+    throw new TestTargetError(`${TARGET_ENV} tanımlı değil. Test hedefini açıkça verin (ör. http://[::1]:3001).`);
+  }
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new TestTargetError(`${TARGET_ENV} geçerli bir adres değil.`);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new TestTargetError(`${TARGET_ENV} http veya https olmalı.`);
+  }
+  return parsed.origin;
+}
+
+async function verifyFactoryOsTarget(baseUrl) {
+  const origin = resolveBaseUrl(baseUrl);
+  if (verifiedTargets.has(origin)) return origin;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), IDENTITY_TIMEOUT_MS);
+  let res;
+  let body = null;
+  try {
+    res = await fetch(`${origin}${IDENTITY_PATH}`, {
+      headers: { Accept: 'application/json' },
+      redirect: 'manual',
+      signal: controller.signal
+    });
+    body = await res.json().catch(() => null);
+  } catch (err) {
+    throw new TestTargetError(`Test hedefine ulaşılamadı (${origin}): ${err.message}`);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (res.status !== 200 || body?.ok !== true || body?.service !== FACTORYOS_SERVICE_ID) {
+    throw new TestTargetError(`Test hedefi FactoryOS olarak doğrulanamadı (${origin}, HTTP ${res.status}). İstek gönderilmedi.`);
+  }
+  verifiedTargets.add(origin);
+  return origin;
+}
 
 function mergeSetCookie(existing, response) {
   const jar = new Map();
@@ -33,12 +96,15 @@ function mergeSetCookie(existing, response) {
 }
 
 class TestHttpClient {
-  constructor(baseUrl = BASE_URL) {
-    this.baseUrl = baseUrl.replace(/\/$/, '');
+  constructor(baseUrl = process.env[TARGET_ENV]) {
+    this.rawBaseUrl = baseUrl;
+    this.baseUrl = null;
     this.cookie = '';
   }
 
   async request(method, path, body) {
+    if (!this.baseUrl) this.baseUrl = await verifyFactoryOsTarget(this.rawBaseUrl);
+
     const headers = { Accept: 'application/json' };
     if (this.cookie) headers.Cookie = this.cookie;
     if (body != null) headers['Content-Type'] = 'application/json';
@@ -85,4 +151,10 @@ class TestHttpClient {
   }
 }
 
-module.exports = { TestHttpClient, BASE_URL };
+module.exports = {
+  TestHttpClient,
+  TestTargetError,
+  verifyFactoryOsTarget,
+  BASE_URL,
+  TARGET_ENV
+};
