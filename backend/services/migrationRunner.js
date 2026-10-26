@@ -117,11 +117,22 @@ async function getAppliedMap(conn) {
   }
 }
 
-async function runMigrations({ appliedBy = 'cli' } = {}) {
+/**
+ * @param {{ appliedBy?: string, only?: string[] }} options
+ * only verilirse yalnız listedeki bekleyen migration'lar uygulanır; diğer bekleyenler atlanır.
+ */
+async function runMigrations({ appliedBy = 'cli', only = null } = {}) {
+  const files = discoverMigrationFiles();
+  const selected = Array.isArray(only) && only.length ? new Set(only) : null;
+  if (selected) {
+    const known = new Set(files.map((f) => f.version));
+    const missing = [...selected].filter((v) => !known.has(v));
+    if (missing.length) throw new Error(`MIGRATION_NOT_FOUND: ${missing.join(', ')}`);
+  }
+
   const pool = getPool();
   const conn = await pool.getConnection();
   const batchId = randomUUID();
-  const files = discoverMigrationFiles();
 
   try {
     await ensureMigrationMetaTables(conn);
@@ -138,6 +149,11 @@ async function runMigrations({ appliedBy = 'cli' } = {}) {
           throw new Error(`CHECKSUM_DRIFT: ${file.version} — dosya değiştirilmiş`);
         }
         results.push({ version: file.version, status: 'skipped' });
+        continue;
+      }
+
+      if (selected && !selected.has(file.version)) {
+        results.push({ version: file.version, status: 'not_selected' });
         continue;
       }
 

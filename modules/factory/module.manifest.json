@@ -1,0 +1,61 @@
+{
+  "moduleKey": "factory",
+  "manifestVersion": "1.0.0",
+  "nameI18nKey": "module.factory.name",
+  "icon": "companies",
+  "sortOrder": 15,
+  "defaultActive": true,
+  "defaultVisible": true,
+  "dependencies": [],
+  "permissions": [
+    { "permKey": "module.factory", "name": "Fabrika modülü", "moduleKey": "factory" },
+    { "permKey": "factory.hub.view", "name": "Fabrika hub", "moduleKey": "factory" },
+    { "permKey": "factory.identity.view", "name": "Fabrika kimliği görüntüleme", "moduleKey": "factory" },
+    { "permKey": "factory.identity.manage", "name": "Fabrika kimliği düzenleme", "moduleKey": "factory" }
+  ],
+  "pages": [
+    {
+      "pageKey": "factory.hub",
+      "path": "factory.html",
+      "nameI18nKey": "page.factory.hub",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.hub.view"],
+      "permissionMode": "all",
+      "showInNav": true,
+      "sortOrder": 1,
+      "cards": [
+        {
+          "cardKey": "factory.card.identity",
+          "titleI18nKey": "factory.card.identity.title",
+          "descriptionI18nKey": "factory.card.identity.desc",
+          "targetPath": "factory.html#identity",
+          "requiredPermissions": ["factory.identity.view"],
+          "sortOrder": 1
+        }
+      ],
+      "actions": [
+        {
+          "actionKey": "factory.action.refresh",
+          "labelI18nKey": "common.refresh",
+          "actionType": "button",
+          "requiredPermissions": ["factory.hub.view"],
+          "sortOrder": 1
+        }
+      ]
+    },
+    {
+      "pageKey": "factory.identity",
+      "path": "factory.html#identity",
+      "nameI18nKey": "page.factory.identity",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.identity.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 2,
+      "cards": [],
+      "actions": []
+    }
+  ]
+}

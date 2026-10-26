@@ -82,6 +82,7 @@ app.use('/api/nav', navRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/system', systemRoutes);
 app.use('/api/projects', projectsRoutes);
+app.use('/api/factory', require('./routes/factoryRoutes'));
 app.use('/api/stock', stockRoutes);
 app.use('/api/purchasing', purchasingRoutes);
 app.use('/api/hr', hrRoutes);

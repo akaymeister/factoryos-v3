@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FactoryOS V3 — Fabrika</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/packages/ui/css/shell.css" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/brand/factoryos-icon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+  <div class="fos-app">
+    <aside class="fos-sidebar">
+      <div class="fos-brand">
+        <div class="fos-brand-mark">
+          <div class="fos-brand-icon">FO</div>
+          <div class="fos-brand-text">
+            <strong data-i18n="app.name">FactoryOS V3</strong>
+            <span data-i18n="footer.gate">Gate 1 · Çekirdek iskelet</span>
+          </div>
+        </div>
+      </div>
+      <nav class="fos-nav" id="fosNav"></nav>
+      <div class="fos-sidebar-foot">FactoryOS V3</div>
+    </aside>
+    <div class="fos-main">
+      <header class="fos-topbar">
+        <div class="fos-topbar-start">
+          <button type="button" class="fos-sidebar-toggle" id="fosSidebarToggle" aria-label="Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="fos-breadcrumb"><strong data-i18n="module.factory.name">Fabrika</strong></div>
+          <span class="fos-badge-super" id="fosSuperBadge" hidden data-i18n="badge.super_admin">Süper Yönetim</span>
+        </div>
+        <div class="fos-topbar-actions" id="fosTopbarActions">
+          <div class="fos-lang" id="fosLangSwitcher"></div>
+          <div class="fos-shell-control fos-notify-wrap">
+            <button type="button" class="fos-notify-btn" id="fosNotifyBtn" aria-expanded="false" aria-haspopup="true" data-i18n-title="shell.notifications.title">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span class="fos-notify-badge" id="fosNotifyBadge">0</span>
+            </button>
+            <div class="fos-dropdown fos-notify-panel" id="fosNotifyPanel" hidden role="menu">
+              <div class="fos-dropdown-header" data-i18n="shell.notifications.title">Bildirimler</div>
+              <p class="fos-dropdown-empty" data-i18n="shell.notifications.empty">Şu anda yeni bildirim yok</p>
+            </div>
+          </div>
+          <div class="fos-shell-control fos-user-menu-wrap">
+            <button type="button" class="fos-user-menu-trigger" id="fosUserMenuTrigger" aria-expanded="false" aria-haspopup="true">
+              <span class="fos-avatar" id="fosAvatar">--</span>
+              <span class="fos-user-menu-name" id="fosUserMenuName"></span>
+              <svg class="fos-user-menu-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="fos-dropdown fos-user-menu" id="fosUserMenu" hidden role="menu">
+              <button type="button" class="fos-dropdown-item" data-shell-action="profile" data-i18n="shell.user_menu.profile">Profilim</button>
+              <a href="/change-password.html" class="fos-dropdown-item" data-i18n="shell.user_menu.change_password">Şifre değiştir</a>
+              <button type="button" class="fos-dropdown-item" data-shell-action="notifications" data-i18n="shell.user_menu.notifications">Bildirimler</button>
+              <div class="fos-dropdown-divider"></div>
+              <button type="button" class="fos-dropdown-item fos-dropdown-item-danger" data-shell-action="logout" data-i18n="shell.user_menu.logout">Çıkış</button>
+            </div>
+          </div>
+        </div>
+      </header>
+      <main class="fos-content">
+        <div class="fos-page-header">
+          <div>
+            <h1 data-i18n="module.factory.name">Fabrika</h1>
+            <p data-i18n="factory.hub.subtitle">Fabrikanın kalıcı kimliği ve bağlanacak bölümleri</p>
+          </div>
+          <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-perm="factory.hub.view" data-i18n="common.refresh">Yenile</button>
+        </div>
+
+        <div class="fos-tabs fos-tabs-scroll" role="tablist">
+          <button type="button" class="fos-tab" data-tab="hub" data-perm="module.factory|factory.hub.view" data-perm-mode="all" data-i18n="page.factory.hub">Fabrika</button>
+          <button type="button" class="fos-tab" data-tab="identity" data-perm="module.factory|factory.identity.view" data-perm-mode="all" data-i18n="page.factory.identity">Fabrika Kimliği</button>
+        </div>
+
+        <div class="fos-empty-state" id="factoryNoAccess" hidden>
+          <p data-i18n="factory.no_access">Bu sayfadaki bölümleri görme yetkiniz yok.</p>
+        </div>
+
+        <section class="fos-panel" id="panel-hub">
+          <div class="fos-hub-grid" id="factoryHubCards"></div>
+          <div class="fos-card fos-form-section">
+            <h2 class="fos-settings-title" data-i18n="factory.sections.title">Bağlanacak bölümler</h2>
+            <p class="fos-text-muted" data-i18n="factory.sections.desc">Bu bölümler sonraki aşamalarda gerçek verilere bağlanacak. Bağlantı yapılana kadar rakam gösterilmez.</p>
+            <div class="fos-table-wrap">
+              <table class="fos-table" id="factorySectionsTable">
+                <thead>
+                  <tr>
+                    <th data-i18n="factory.sections.column.section">Bölüm</th>
+                    <th data-i18n="factory.sections.column.status">Durum</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="fos-panel" id="panel-identity">
+          <div class="fos-card fos-form-section">
+            <div class="fos-page-header fos-page-header-compact">
+              <h2 class="fos-settings-title" data-i18n="page.factory.identity">Fabrika Kimliği</h2>
+              <button type="button" class="fos-btn fos-btn-primary" id="btnEditFactory" data-perm="module.factory|factory.identity.manage" data-perm-mode="all" data-i18n="factory.identity.edit" hidden>Fabrika adını düzenle</button>
+            </div>
+            <p class="fos-alert fos-alert-error" id="factoryIdentityError" hidden></p>
+            <div class="fos-detail-grid" id="factoryIdentityDetail"></div>
+            <p class="fos-text-muted" data-i18n="factory.identity.note">Fabrika müşteri projesi değildir. Proje listesinde görünmez; müşteri, sözleşme veya tahsilat kaydı yoktur.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="fos-locale-toast" id="fosLocaleToast" hidden role="status"></div>
+
+  <div class="fos-modal-backdrop" id="entityEditModalBackdrop" hidden></div>
+  <div class="fos-modal" id="entityEditModal" hidden role="dialog" aria-labelledby="entityEditModalTitle" aria-modal="true">
+    <div class="fos-modal-header">
+      <h2 id="entityEditModalTitle"></h2>
+      <button type="button" class="fos-btn fos-btn-ghost fos-btn-sm" id="entityEditModalClose" data-i18n="common.close">Kapat</button>
+    </div>
+    <div class="fos-modal-body">
+      <p id="entityEditModalError" class="fos-alert fos-alert-error" hidden></p>
+      <div id="entityEditModalBody"></div>
+    </div>
+    <div class="fos-modal-footer">
+      <button type="button" class="fos-btn fos-btn-secondary" id="entityEditModalCancel" data-i18n="common.cancel">İptal</button>
+      <button type="button" class="fos-btn fos-btn-primary" id="entityEditModalSave" data-i18n="common.save">Kaydet</button>
+    </div>
+  </div>
+
+  <div class="fos-modal-overlay" id="fosProfileOverlay" hidden>
+    <div class="fos-modal fos-profile-placeholder" role="dialog" aria-labelledby="fosProfileTitle">
+      <h2 id="fosProfileTitle" data-i18n="shell.profile.placeholder_title">Profil</h2>
+      <p data-i18n="shell.profile.placeholder_body">Profil düzenleme yakında eklenecek.</p>
+      <button type="button" class="fos-btn fos-btn-secondary" id="fosProfileClose" data-i18n="common.close">Kapat</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initI18n, t, getLocale, applyTranslations } from '/packages/ui/js/i18n.js';
+    import { initAppShell, syncNavActiveFromLocation } from '/packages/ui/js/app-shell.js';
+    import { applyPermissionGate, hasPermission } from '/packages/ui/js/permission-gate.js';
+    import { createEntityModalController } from '/packages/ui/js/entity-modal.js';
+    import { fetchJson, escapeHtml } from '/packages/ui/js/page-helpers.js';
+
+    await initI18n('/locales');
+    try {
+      await initAppShell();
+    } catch (err) {
+      console.error('AppShell başlatılamadı', err);
+      window.location.href = '/login.html';
+    }
+    applyPermissionGate();
+
+    const entityModal = createEntityModalController();
+
+    const SECTION_KEYS = [
+      'factory.sections.overview',
+      'factory.sections.stock',
+      'factory.sections.purchasing',
+      'factory.sections.personnel',
+      'factory.sections.overhead',
+      'factory.sections.allocations',
+      'factory.sections.fiscal_years'
+    ];
+
+    const TAB_PERMS = {
+      hub: ['module.factory', 'factory.hub.view'],
+      identity: ['module.factory', 'factory.identity.view']
+    };
+
+    let factoryCache = null;
+
+    function allowedTabs() {
+      return Object.keys(TAB_PERMS).filter((tab) => TAB_PERMS[tab].every((k) => hasPermission(k)));
+    }
+
+    function activateTab(tabKey) {
+      document.querySelectorAll('.fos-tab').forEach((el) => {
+        el.classList.toggle('active', el.dataset.tab === tabKey);
+      });
+      document.querySelectorAll('.fos-panel').forEach((el) => {
+        el.classList.toggle('active', el.id === `panel-${tabKey}`);
+      });
+      syncNavActiveFromLocation();
+    }
+
+    function handleHash() {
+      const tabs = allowedTabs();
+      const noAccess = document.getElementById('factoryNoAccess');
+      noAccess.hidden = tabs.length > 0;
+      if (!tabs.length) {
+        activateTab(null);
+        return;
+      }
+      const hash = (location.hash || '').replace(/^#/, '');
+      activateTab(tabs.includes(hash) ? hash : tabs[0]);
+    }
+
+    function formatDateTime(value) {
+      if (!value) return '—';
+      const d = new Date(value);
+      return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(getLocale());
+    }
+
+    function detailRow(labelKey, valueHtml) {
+      return `<div class="fos-detail-row">
+        <span class="fos-detail-label" data-i18n="${labelKey}">${t(labelKey)}</span>
+        <span class="fos-detail-value">${valueHtml}</span>
+      </div>`;
+    }
+
+    function statusBadge(isActive) {
+      const key = isActive ? 'common.active' : 'common.inactive';
+      const cls = isActive ? 'fos-badge-success' : 'fos-badge-neutral';
+      return `<span class="fos-badge ${cls} fos-badge-sm" data-i18n="${key}">${t(key)}</span>`;
+    }
+
+    function renderHubCards(cards) {
+      const grid = document.getElementById('factoryHubCards');
+      grid.innerHTML = (cards || []).map((c) => `
+        <a class="fos-card fos-hub-card" href="/${escapeHtml(c.targetPath)}">
+          <div class="fos-hub-icon">◆</div>
+          <h3 data-i18n="${escapeHtml(c.titleI18nKey)}">${t(c.titleI18nKey)}</h3>
+          <p data-i18n="${escapeHtml(c.descriptionI18nKey)}">${t(c.descriptionI18nKey)}</p>
+        </a>
+      `).join('');
+    }
+
+    function renderSections() {
+      const tbody = document.querySelector('#factorySectionsTable tbody');
+      tbody.innerHTML = SECTION_KEYS.map((key) => `
+        <tr>
+          <td data-i18n="${key}">${t(key)}</td>
+          <td><span class="fos-badge fos-badge-neutral fos-badge-sm" data-i18n="factory.sections.not_connected">${t('factory.sections.not_connected')}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderIdentity(factory) {
+      const detail = document.getElementById('factoryIdentityDetail');
+      const errorEl = document.getElementById('factoryIdentityError');
+      factoryCache = factory;
+      errorEl.hidden = true;
+      detail.innerHTML = [
+        detailRow('factory.identity.code', `<code>${escapeHtml(factory.code)}</code>`),
+        detailRow('factory.identity.name', escapeHtml(factory.name)),
+        detailRow('factory.identity.status', statusBadge(factory.isActive)),
+        detailRow('factory.identity.created_at', escapeHtml(formatDateTime(factory.createdAt))),
+        detailRow('factory.identity.updated_at', escapeHtml(formatDateTime(factory.updatedAt)))
+      ].join('');
+    }
+
+    function renderIdentityError(err) {
+      const detail = document.getElementById('factoryIdentityDetail');
+      const errorEl = document.getElementById('factoryIdentityError');
+      factoryCache = null;
+      detail.innerHTML = '';
+      errorEl.textContent = t(err?.code === 'FACTORY_NOT_FOUND' ? 'factory.identity.not_found' : 'factory.identity.load_error');
+      errorEl.hidden = false;
+    }
+
+    function syncEditButton() {
+      const btn = document.getElementById('btnEditFactory');
+      btn.hidden = !(factoryCache && hasPermission('module.factory') && hasPermission('factory.identity.manage'));
+    }
+
+    async function loadHub() {
+      if (!allowedTabs().includes('hub')) return;
+      const data = await fetchJson('/api/factory/hub');
+      renderHubCards(data.cards || []);
+      renderSections();
+    }
+
+    async function loadIdentity() {
+      if (!allowedTabs().includes('identity')) return;
+      try {
+        const data = await fetchJson('/api/factory/identity');
+        renderIdentity(data.factory);
+      } catch (err) {
+        renderIdentityError(err);
+      }
+      syncEditButton();
+    }
+
+    async function reloadAll() {
+      await Promise.all([loadHub(), loadIdentity()]);
+      applyTranslations();
+    }
+
+    function openEditModal() {
+      if (!factoryCache) return;
+      entityModal.open({
+        title: t('factory.identity.edit'),
+        bodyHtml: `
+          <div class="fos-field">
+            <label for="factoryCodeInput" data-i18n="factory.identity.code">${t('factory.identity.code')}</label>
+            <input type="text" id="factoryCodeInput" value="${escapeHtml(factoryCache.code)}" readonly />
+            <p class="fos-text-muted" data-i18n="factory.identity.code_hint">${t('factory.identity.code_hint')}</p>
+          </div>
+          <div class="fos-field">
+            <label for="factoryNameInput" data-i18n="factory.identity.name">${t('factory.identity.name')}</label>
+            <input type="text" id="factoryNameInput" maxlength="256" value="${escapeHtml(factoryCache.name)}" />
+          </div>
+        `,
+        saveLabel: t('common.save'),
+        onSave: async () => {
+          const name = document.getElementById('factoryNameInput').value.trim();
+          if (name.length < 2 || name.length > 256) throw new Error(t('factory.identity.name_invalid'));
+          const data = await fetchJson('/api/factory/identity', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+          });
+          renderIdentity(data.factory);
+          syncEditButton();
+          return true;
+        }
+      });
+    }
+
+    document.querySelectorAll('.fos-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (location.hash.replace(/^#/, '') === btn.dataset.tab) handleHash();
+        else location.hash = btn.dataset.tab;
+      });
+    });
+    document.getElementById('btnRefresh').addEventListener('click', () => {
+      reloadAll().catch(console.error);
+    });
+    document.getElementById('btnEditFactory').addEventListener('click', openEditModal);
+    window.addEventListener('hashchange', handleHash);
+
+    handleHash();
+    reloadAll().catch(console.error);
+  </script>
+</body>
+</html>
