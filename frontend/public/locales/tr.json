@@ -1814,6 +1814,7 @@
   "stock.movements.type.manual_approved": "Manuel onaylı giriş",
   "stock.movements.type.manual_request": "Manuel giriş talebi",
   "stock.movements.type.project_issue_out": "Proje çıkışı",
+  "stock.movements.type.project_return_in": "Proje iadesi",
   "stock.movements.type.receipt_in": "Mal kabul girişi",
   "stock.movements.type.shipment_out": "Sevkiyat çıkışı",
   "stock.out.allocation.column.project": "Proje",

@@ -106,7 +106,7 @@ async function claimStockOutRequest(conn, userId, key, hash) {
   return parseStoredPayload(row.response_json);
 }
 
-async function loadStockPositions(runner, { productId, warehouseId, unitCode }) {
+async function loadStockPositions(runner, { productId, warehouseId, unitCode, lock = false }) {
   const params = { productId, warehouseId, unitCode };
   const broken = await run(runner, `
     SELECT pol.id
@@ -164,42 +164,66 @@ async function loadStockPositions(runner, { productId, warehouseId, unitCode }) 
     WHERE product_id = :productId AND warehouse_id = :warehouseId AND unit_code = :unitCode
     LIMIT 1
   `, params);
+  if (lock) {
+    await run(runner, `
+      SELECT scl.id
+      FROM stock_cost_layers scl
+      WHERE scl.product_id = :productId AND scl.warehouse_id = :warehouseId
+        AND scl.unit_code = :unitCode AND scl.quantity_remaining > 0
+      FOR UPDATE
+    `, params);
+  }
+  // Kullanılabilir miktar consumeFifoLayers ile aynı süzgeçten gelir: katmanın sahibi kaynak hareketin project_id'sidir.
+  const layerRows = await run(runner, `
+    SELECT src.project_id AS projectId,
+           p.project_code AS projectCode,
+           p.project_name AS projectName,
+           COALESCE(SUM(scl.quantity_remaining), 0) AS remaining
+    FROM stock_cost_layers scl
+    INNER JOIN stock_movements src ON src.id = scl.source_movement_id
+    LEFT JOIN projects p ON p.id = src.project_id
+    WHERE scl.product_id = :productId
+      AND scl.warehouse_id = :warehouseId
+      AND scl.unit_code = :unitCode
+      AND scl.quantity_remaining > 0
+    GROUP BY src.project_id, p.project_code, p.project_name
+  `, params);
 
   const byProject = new Map();
-  for (const row of receivedRows) {
-    byProject.set(String(row.projectId), {
-      projectId: Number(row.projectId),
-      projectCode: row.projectCode,
-      projectName: row.projectName,
-      received: Number(row.received || 0),
-      issued: 0,
-      unitCode: row.unitCode || unitCode
-    });
-  }
-  for (const row of issuedRows) {
+  const ensure = (row) => {
     const key = String(row.projectId);
-    const current = byProject.get(key) || {
-      projectId: Number(row.projectId),
-      projectCode: row.projectCode,
-      projectName: row.projectName,
-      received: 0,
-      issued: 0,
-      unitCode
-    };
-    current.issued = Number(row.issued || 0);
-    byProject.set(key, current);
+    if (!byProject.has(key)) {
+      byProject.set(key, {
+        projectId: Number(row.projectId),
+        projectCode: row.projectCode,
+        projectName: row.projectName,
+        received: 0,
+        issued: 0,
+        remaining: 0,
+        unitCode
+      });
+    }
+    return byProject.get(key);
+  };
+  for (const row of receivedRows) ensure(row).received = Number(row.received || 0);
+  for (const row of issuedRows) ensure(row).issued = Number(row.issued || 0);
+
+  let factoryStock = 0;
+  let layerTotal = 0;
+  for (const row of layerRows) {
+    const qty = Number(row.remaining || 0);
+    layerTotal += qty;
+    if (row.projectId == null) factoryStock += qty;
+    else ensure(row).remaining = qty;
   }
 
-  const projects = [...byProject.values()].map((item) => ({
-    ...item,
-    remaining: item.received - item.issued
-  }));
   const onHand = Number(balanceRows[0]?.quantity || 0);
-  const assigned = projects.reduce((sum, item) => sum + item.remaining, 0);
   return {
-    projects,
+    projects: [...byProject.values()],
     onHand,
-    factoryStock: onHand - assigned,
+    factoryStock,
+    layerTotal,
+    untracked: onHand - layerTotal,
     unitCode
   };
 }
@@ -281,7 +305,8 @@ async function createStockOut(userId, body, idempotencyKey = null) {
     const snapshot = await loadStockPositions(conn, {
       productId: Number(productId),
       warehouseId: Number(warehouseId),
-      unitCode: product.unitCode
+      unitCode: product.unitCode,
+      lock: true
     });
     const own = projectPosition(snapshot, projectId);
     const ownUse = Math.min(quantity, Math.max(own.remaining, 0));
@@ -385,4 +410,10 @@ async function getProjectPurchasedQty(userId, { projectId, productId, warehouseI
   };
 }
 
-module.exports = { createStockOut, getProjectPurchasedQty, parseIdempotencyKey };
+module.exports = {
+  createStockOut,
+  getProjectPurchasedQty,
+  parseIdempotencyKey,
+  claimStockOutRequest,
+  loadStockPositions
+};

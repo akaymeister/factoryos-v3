@@ -1769,6 +1769,7 @@
   "stock.movements.type.manual_approved": "Подтверждённый ручной приход",
   "stock.movements.type.manual_request": "Заявка на ручной приход",
   "stock.movements.type.project_issue_out": "Выдача на проект",
+  "stock.movements.type.project_return_in": "Возврат с проекта",
   "stock.movements.type.receipt_in": "Приход по приёмке",
   "stock.movements.type.shipment_out": "Отгрузка",
   "stock.out.allocation.column.project": "Проект",

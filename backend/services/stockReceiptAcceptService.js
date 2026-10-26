@@ -1,5 +1,6 @@
 'use strict';
 
+const crypto = require('crypto');
 const { getPool } = require('../config/db');
 const { StockError } = require('./stockCommon');
 const { recordInbound } = require('./stockBalanceService');
@@ -37,12 +38,74 @@ async function recomputeOrderReceiptStatus(conn, orderId) {
   }
 }
 
-async function acceptPurchaseReceipt(userId, orderId, body = {}) {
+function receiptFingerprint(orderId, body) {
+  const lines = (Array.isArray(body?.lines) ? body.lines : [])
+    .map((l) => ({
+      lineId: Number(l.lineId || l.id),
+      receivedQty: Number(l.receivedQty),
+      lineNote: l.lineNote || l.note || null
+    }))
+    .sort((a, b) => a.lineId - b.lineId);
+  return crypto.createHash('sha256').update(JSON.stringify({
+    orderId: Number(orderId),
+    notes: body?.notes || null,
+    lines
+  })).digest('hex');
+}
+
+function parseStoredPayload(value) {
+  if (value == null) return null;
+  if (typeof value === 'string') return JSON.parse(value);
+  if (Buffer.isBuffer(value)) return JSON.parse(value.toString('utf8'));
+  return value;
+}
+
+/** Anahtar ilk kez geliyorsa null döner; aynı onay daha önce işlendiyse kayıtlı sonucu döndürür. */
+async function claimReceiptRequest(conn, userId, orderId, key, hash) {
+  try {
+    await conn.query(
+      `INSERT INTO stock_receipt_requests (user_id, idempotency_key, purchase_order_id, request_hash, http_status, response_json)
+       VALUES (?, ?, ?, ?, 0, JSON_OBJECT())`,
+      [userId, key, orderId, hash]
+    );
+    return null;
+  } catch (err) {
+    if (err && (err.code === 'ER_NO_SUCH_TABLE' || err.code === 'ER_BAD_FIELD_ERROR')) {
+      throw new StockError('STOCK_SCHEMA_PENDING', 'Mal kabul işlem anahtarı kurulumu eksik', 503);
+    }
+    if (!(err && (err.code === 'ER_DUP_ENTRY' || err.errno === 1062))) throw err;
+  }
+  const [rows] = await conn.query(
+    `SELECT purchase_order_id, request_hash, http_status, response_json
+     FROM stock_receipt_requests
+     WHERE user_id = ? AND idempotency_key = ?
+     FOR UPDATE`,
+    [userId, key]
+  );
+  const row = rows[0];
+  if (!row) throw new StockError('IDEMPOTENCY_CONFLICT', 'İşlem anahtarı şu anda kullanılıyor', 409);
+  if (row.request_hash !== hash || Number(row.purchase_order_id) !== Number(orderId)) {
+    throw new StockError('IDEMPOTENCY_PAYLOAD_MISMATCH', 'Aynı işlem anahtarı farklı bir mal kabul için kullanıldı', 409);
+  }
+  if (Number(row.http_status) !== 201) {
+    throw new StockError('IDEMPOTENCY_CONFLICT', 'İşlem anahtarı şu anda kullanılıyor', 409);
+  }
+  return parseStoredPayload(row.response_json);
+}
+
+async function acceptPurchaseReceipt(userId, orderId, body = {}, idempotencyKey = null) {
   const currencies = await getCurrencyCodes();
   const pool = getPool();
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    if (idempotencyKey) {
+      const replay = await claimReceiptRequest(conn, userId, orderId, idempotencyKey, receiptFingerprint(orderId, body));
+      if (replay) {
+        await conn.commit();
+        return { ...replay, replayed: true };
+      }
+    }
     const [orderRows] = await conn.query(
       `SELECT o.*, r.project_id, r.target_type, r.factory_id
        FROM purchase_orders o
@@ -162,9 +225,18 @@ async function acceptPurchaseReceipt(userId, orderId, body = {}) {
     if (!postedAny) throw new StockError('VALIDATION', 'En az bir satırda kabul miktarı girilmelidir', 400);
 
     await recomputeOrderReceiptStatus(conn, orderId);
+    const result = { receiptId, receiptNo, orderId };
+    if (idempotencyKey) {
+      await conn.query(
+        `UPDATE stock_receipt_requests
+         SET http_status = 201, goods_receipt_id = ?, response_json = ?
+         WHERE user_id = ? AND idempotency_key = ?`,
+        [receiptId, JSON.stringify(result), userId, idempotencyKey]
+      );
+    }
     await conn.commit();
 
-    return { receiptId, receiptNo, orderId };
+    return result;
   } catch (err) {
     await conn.rollback();
     throw err;

@@ -40,6 +40,7 @@
     { "permKey": "stock.in.manual.create", "name": "Manuel stok girişi", "moduleKey": "stock" },
     { "permKey": "stock.out.view", "name": "Stok çıkış görüntüleme", "moduleKey": "stock" },
     { "permKey": "stock.out.create", "name": "Stok çıkış oluşturma", "moduleKey": "stock" },
+    { "permKey": "stock.out.return", "name": "Stok çıkış iadesi", "moduleKey": "stock" },
     { "permKey": "stock.movements.view", "name": "Stok hareketleri", "moduleKey": "stock" },
     { "permKey": "stock.adjustment.create", "name": "Stok düzeltme", "moduleKey": "stock" },
     { "permKey": "stock.void.create", "name": "Stok iptal", "moduleKey": "stock" },

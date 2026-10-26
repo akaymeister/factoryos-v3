@@ -49,17 +49,18 @@ async function consumptionRows(inList) {
   return query(
     `SELECT consumer_project_id AS project_id,
             SUM(CASE
-              WHEN cost_complete_reporting = 1 AND COALESCE(cost_stale, 0) = 0 THEN cost_reporting
+              WHEN cost_complete_reporting = 1 AND COALESCE(cost_stale, 0) = 0
+                THEN IF(movement_type = 'PROJECT_RETURN_IN', -cost_reporting, cost_reporting)
               ELSE NULL
             END) AS consumption_reporting,
-            SUM(COALESCE(cost_reporting_known, cost_reporting)) AS consumption_known,
+            SUM(IF(movement_type = 'PROJECT_RETURN_IN', -1, 1) * COALESCE(cost_reporting_known, cost_reporting)) AS consumption_known,
             SUM(CASE
               WHEN cost_complete_reporting = 1 AND COALESCE(cost_stale, 0) = 0 THEN 0
               ELSE 1
             END) AS uncosted
      FROM stock_movements
      WHERE consumer_project_id IN (${inList.sql})
-       AND movement_type = 'PROJECT_ISSUE_OUT'
+       AND movement_type IN ('PROJECT_ISSUE_OUT', 'PROJECT_RETURN_IN')
      GROUP BY consumer_project_id`,
     inList.params
   );

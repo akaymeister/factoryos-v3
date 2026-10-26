@@ -98,6 +98,7 @@ const { StockError, userCanViewCost } = require('../services/stockCommon');
 const { listMovements } = require('../services/stockMovementService');
 
 const { createStockOut, getProjectPurchasedQty, parseIdempotencyKey } = require('../services/stockOutService');
+const { createIssueReturn } = require('../services/stockReturnService');
 
 const { listProjects } = require('../services/projectService');
 
@@ -816,7 +817,8 @@ router.get('/receipts/:id', permissionGate(['stock.receipts.view', 'module.stock
 
 router.post('/receipts/:id/accept', permissionGate(['stock.receipts.create', 'module.stock']), async (req, res) => {
   try {
-    const result = await acceptPurchaseReceipt(req.session.userId, Number(req.params.id), req.body || {});
+    const idempotencyKey = parseIdempotencyKey(req.get('Idempotency-Key'));
+    const result = await acceptPurchaseReceipt(req.session.userId, Number(req.params.id), req.body || {}, idempotencyKey);
     const order = await getReceiptOrderDetail(Number(req.params.id), req.session.userId);
     res.status(201).json({ ...result, order });
   } catch (err) {
@@ -976,6 +978,19 @@ router.post('/out', permissionGate('stock.out.create'), async (req, res) => {
 
   }
 
+});
+
+router.post('/out/returns', permissionGate(['stock.out.view', 'stock.out.return'], 'all'), async (req, res) => {
+  try {
+    const result = await createIssueReturn(req.session.userId, req.body || {}, req.get('Idempotency-Key'));
+    res.status(201).json(result.payload);
+  } catch (err) {
+    if (err instanceof StockError) {
+      return res.status(err.status).json({ error: err.code, message: err.message });
+    }
+    console.error(err);
+    return res.status(500).json({ error: 'INTERNAL', message: 'Sunucu hatası' });
+  }
 });
 
 

@@ -1796,6 +1796,7 @@
   "stock.movements.type.manual_approved": "Approved manual receipt",
   "stock.movements.type.manual_request": "Manual receipt request",
   "stock.movements.type.project_issue_out": "Project issue",
+  "stock.movements.type.project_return_in": "Project return",
   "stock.movements.type.receipt_in": "Goods receipt",
   "stock.movements.type.shipment_out": "Shipment issue",
   "stock.out.allocation.column.project": "Project",

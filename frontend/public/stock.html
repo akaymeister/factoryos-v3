@@ -1630,6 +1630,9 @@
     function openReceiptOrderModal(order, { acceptMode = false } = {}) {
       if (!order?.orderNo) return;
       const canAccept = acceptMode && hasPermission('stock.receipts.create') && order.canAccept;
+      const receiptKey = globalThis.crypto?.randomUUID
+        ? crypto.randomUUID()
+        : `receipt-${Date.now()}-${Math.random().toString(16).slice(2)}`;
       modal.open({
         title: t('stock.receipts.modal.title'),
         modalClass: 'fos-modal-receipt fos-modal-doc',
@@ -1649,7 +1652,7 @@
           if (!lines.length) throw new Error(t('stock.receipts.validation.qty_required'));
           await fetchJson(`/api/stock/receipts/${order.id}/accept`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Idempotency-Key': receiptKey },
             body: JSON.stringify({ lines })
           });
           await loadAll();

@@ -27,6 +27,7 @@ const STOCK_MOVEMENT_TYPE_I18N = {
   MANUAL_APPROVED: 'stock.movements.type.manual_approved',
   RECEIPT_IN: 'stock.movements.type.receipt_in',
   PROJECT_ISSUE_OUT: 'stock.movements.type.project_issue_out',
+  PROJECT_RETURN_IN: 'stock.movements.type.project_return_in',
   SHIPMENT_OUT: 'stock.movements.type.shipment_out'
 };
 

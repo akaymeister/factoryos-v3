@@ -31,7 +31,7 @@ async function projectSupply(projectId, { canViewPurchaseCost, canViewStockCost 
   );
 
   const issues = await query(
-    `SELECT sm.id, sm.movement_no, sm.quantity, sm.unit_code, sm.warehouse_id, sm.movement_date,
+    `SELECT sm.id, sm.movement_no, sm.movement_type, sm.quantity, sm.unit_code, sm.warehouse_id, sm.movement_date,
             sm.cost_local, sm.cost_reporting, sm.cost_local_known, sm.cost_reporting_known,
             sm.cost_complete_local, sm.cost_complete_reporting, sm.cost_stale, sm.cost_review,
             sm.project_id AS stock_project_id,
@@ -41,10 +41,19 @@ async function projectSupply(projectId, { canViewPurchaseCost, canViewStockCost 
      INNER JOIN stock_warehouses w ON w.id = sm.warehouse_id
      LEFT JOIN projects sp ON sp.id = sm.project_id
      WHERE sm.consumer_project_id = :projectId
-       AND sm.movement_type = 'PROJECT_ISSUE_OUT'
+       AND sm.movement_type IN ('PROJECT_ISSUE_OUT', 'PROJECT_RETURN_IN')
      ORDER BY sm.movement_date, sm.id`,
     { projectId }
   );
+  // İade satırı tüketimi azaltır: miktar ve tutarlar eksi işaretle döner, toplamlar net tüketimdir.
+  const signed = (row, value) => (value == null ? null : (row.movement_type === 'PROJECT_RETURN_IN' ? -Number(value) : Number(value)));
+  for (const row of issues) {
+    row.quantity = signed(row, row.quantity);
+    row.cost_local = signed(row, row.cost_local);
+    row.cost_reporting = signed(row, row.cost_reporting);
+    row.cost_local_known = signed(row, row.cost_local_known);
+    row.cost_reporting_known = signed(row, row.cost_reporting_known);
+  }
 
   const priced = purchases.filter((row) => row.line_total_reporting != null);
   const finalReporting = (row) => Number(row.cost_complete_reporting) === 1 && Number(row.cost_stale || 0) === 0;
@@ -71,6 +80,7 @@ async function projectSupply(projectId, { canViewPurchaseCost, canViewStockCost 
     purchaseUnpricedLines: purchases.filter((row) => row.line_total_reporting == null).length,
     issues: issues.map((row) => ({
       movementNo: row.movement_no,
+      movementType: row.movement_type,
       product: row.display_name,
       warehouse: row.warehouse_name,
       stockSource: row.stock_project_id == null
