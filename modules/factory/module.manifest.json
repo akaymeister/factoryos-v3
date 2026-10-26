@@ -11,7 +11,8 @@
     { "permKey": "module.factory", "name": "Fabrika modülü", "moduleKey": "factory" },
     { "permKey": "factory.hub.view", "name": "Fabrika hub", "moduleKey": "factory" },
     { "permKey": "factory.identity.view", "name": "Fabrika kimliği görüntüleme", "moduleKey": "factory" },
-    { "permKey": "factory.identity.manage", "name": "Fabrika kimliği düzenleme", "moduleKey": "factory" }
+    { "permKey": "factory.identity.manage", "name": "Fabrika kimliği düzenleme", "moduleKey": "factory" },
+    { "permKey": "factory.purchasing.view", "name": "Fabrika satınalma kayıtlarını görüntüleme", "moduleKey": "factory" }
   ],
   "pages": [
     {

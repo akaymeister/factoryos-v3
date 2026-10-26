@@ -118,7 +118,7 @@ async function loadStockPositions(runner, { productId, warehouseId, unitCode }) 
       AND pol.unit_code = :unitCode
       AND pol.line_status = 'active'
       AND po.status <> 'cancelled'
-      AND (pol.request_line_id IS NULL OR prl.id IS NULL OR prl.project_id IS NULL)
+      AND (pol.request_line_id IS NULL OR prl.id IS NULL OR (prl.project_id IS NULL AND prl.factory_id IS NULL))
     LIMIT 1
   `, params);
   if (broken.length) {

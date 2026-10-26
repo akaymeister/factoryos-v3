@@ -20,8 +20,19 @@ const {
 const { createPurchaseOrderFromRequest } = require('./purchasingOrderService');
 const { listAttachments } = require('./purchasingAttachmentService');
 const { formatStockDisplay } = require('./purchasingProductService');
+const {
+  resolveRequestTarget,
+  normalizeTargetLines,
+  targetFields,
+  targetFilterSql
+} = require('./purchasingTargetService');
 
 const REQUEST_PREFIX = 'PRQ';
+
+const REQUEST_TARGET_SELECT = `p.project_name AS project_name, p.project_code,
+            f.code AS factory_code, f.name AS factory_name`;
+const REQUEST_TARGET_JOIN = `LEFT JOIN projects p ON p.id = r.project_id
+     LEFT JOIN factories f ON f.id = r.factory_id`;
 
 function mapRequestRow(row) {
   if (!row) return null;
@@ -32,6 +43,7 @@ function mapRequestRow(row) {
     projectId: row.project_id,
     projectName: row.project_name || null,
     projectCode: row.project_code || null,
+    ...targetFields(row),
     requestedBy: row.requested_by,
     requestedByName: row.requested_by_name || null,
     notes: row.notes,
@@ -52,13 +64,16 @@ function mapLineRow(row) {
     requestId: row.request_id,
     lineNo: row.line_no,
     projectId: row.project_id,
+    factoryId: row.factory_id != null ? Number(row.factory_id) : null,
+    lineType: row.line_type || 'stock',
+    itemDescription: row.item_description || null,
     warehouseId: row.warehouse_id,
     warehouseName: row.warehouse_name || null,
     subcategoryId: row.subcategory_id,
     subcategoryName: row.subcategory_name || null,
     productId: row.product_id,
     productCode: row.product_code || null,
-    displayName: row.display_name || null,
+    displayName: row.display_name || row.item_description || null,
     unitCode: row.unit_code,
     requestedQty: Number(row.requested_qty),
     approvedQty: row.approved_qty != null ? Number(row.approved_qty) : null,
@@ -77,9 +92,9 @@ async function loadRequestLines(requestId) {
             p.product_code, p.display_name,
             COALESCE(psb.quantity, 0) AS stock_qty
      FROM purchase_request_lines l
-     INNER JOIN stock_warehouses w ON w.id = l.warehouse_id
+     LEFT JOIN stock_warehouses w ON w.id = l.warehouse_id
      LEFT JOIN stock_categories sc ON sc.id = l.subcategory_id
-     INNER JOIN stock_products p ON p.id = l.product_id
+     LEFT JOIN stock_products p ON p.id = l.product_id
      LEFT JOIN product_stock_balances psb
        ON psb.product_id = l.product_id AND psb.warehouse_id = l.warehouse_id
      WHERE l.request_id = :requestId
@@ -88,16 +103,16 @@ async function loadRequestLines(requestId) {
   );
   return rows.map((row) => ({
     ...mapLineRow(row),
-    stockDisplay: formatStockDisplay(row.stock_qty, row.unit_code)
+    stockDisplay: row.product_id != null ? formatStockDisplay(row.stock_qty, row.unit_code) : null
   }));
 }
 
 async function getRequestById(id, userId, { canViewCost = false } = {}) {
   const rows = await query(
-    `SELECT r.*, p.project_name AS project_name, p.project_code,
+    `SELECT r.*, ${REQUEST_TARGET_SELECT},
             u.full_name AS requested_by_name
      FROM purchase_requests r
-     INNER JOIN projects p ON p.id = r.project_id
+     ${REQUEST_TARGET_JOIN}
      LEFT JOIN users u ON u.id = r.requested_by
      WHERE r.id = :id`,
     { id }
@@ -136,7 +151,7 @@ function bucketWhere(bucket, alias = 'r') {
 
 async function listRequests(userId, queryParams = {}) {
   const { bucket, limit, offset } = parseListFilter(queryParams);
-  let extra = bucketWhere(bucket);
+  let extra = bucketWhere(bucket) + targetFilterSql(queryParams.target);
   const params = { limit, offset };
 
   if (bucket === 'drafts' || bucket === 'my_revision') {
@@ -149,9 +164,9 @@ async function listRequests(userId, queryParams = {}) {
     params
   );
   const rows = await query(
-    `SELECT r.*, p.project_name AS project_name, p.project_code, u.full_name AS requested_by_name
+    `SELECT r.*, ${REQUEST_TARGET_SELECT}, u.full_name AS requested_by_name
      FROM purchase_requests r
-     INNER JOIN projects p ON p.id = r.project_id
+     ${REQUEST_TARGET_JOIN}
      LEFT JOIN users u ON u.id = r.requested_by
      WHERE 1=1 ${extra}
      ORDER BY r.updated_at DESC
@@ -168,48 +183,44 @@ async function listRequests(userId, queryParams = {}) {
   };
 }
 
-function normalizeLines(body = {}) {
-  const lines = Array.isArray(body.lines) ? body.lines : [];
-  if (!lines.length) throw new PurchasingError('VALIDATION', 'En az bir satır gerekli', 400);
-  return lines.map((line, idx) => ({
-    lineNo: idx + 1,
-    projectId: Number(line.projectId || body.projectId),
-    warehouseId: Number(line.warehouseId),
-    subcategoryId: line.subcategoryId ? Number(line.subcategoryId) : null,
-    productId: Number(line.productId),
-    unitCode: String(line.unitCode || '').trim(),
-    requestedQty: parsePositiveQty(line.requestedQty || line.quantity, 'miktar'),
-    lineNote: String(line.lineNote || line.line_note || '').trim() || null,
-    lineImagePath: line.lineImagePath || line.line_image_path || null,
-    linePdfPath: line.linePdfPath || line.line_pdf_path || null
-  }));
+async function insertRequestLines(conn, requestId, lines) {
+  for (const line of lines) {
+    await conn.query(
+      `INSERT INTO purchase_request_lines
+       (request_id, line_no, project_id, factory_id, line_type, warehouse_id, subcategory_id, product_id, item_description,
+        unit_code, requested_qty, line_status, line_note, line_image_path, line_pdf_path)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
+      [
+        requestId, line.lineNo, line.projectId, line.factoryId, line.lineType, line.warehouseId, line.subcategoryId,
+        line.productId, line.itemDescription, line.unitCode, line.requestedQty, line.lineNote, line.lineImagePath, line.linePdfPath
+      ]
+    );
+  }
 }
 
 async function createRequest(userId, body = {}) {
-  const projectId = Number(body.projectId);
-  if (!projectId) throw new PurchasingError('VALIDATION', 'Proje zorunludur', 400);
-  const lines = normalizeLines(body);
+  const target = await resolveRequestTarget(userId, body);
+  const lines = normalizeTargetLines(body, target);
   const requestNo = await nextDocumentNo('purchase_requests', 'request_no', REQUEST_PREFIX);
   const pool = getPool();
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     const [ins] = await conn.query(
-      `INSERT INTO purchase_requests (request_no, status, project_id, requested_by, title, notes)
-       VALUES (?, 'draft', ?, ?, ?, ?)`,
-      [requestNo, projectId, userId, body.title || null, body.notes || null]
+      `INSERT INTO purchase_requests (request_no, status, target_type, project_id, factory_id, requested_by, title, notes)
+       VALUES (?, 'draft', ?, ?, ?, ?, ?, ?)`,
+      [requestNo, target.targetType, target.projectId, target.factoryId, userId, body.title || null, body.notes || null]
     );
     const requestId = ins.insertId;
-    for (const line of lines) {
-      await conn.query(
-        `INSERT INTO purchase_request_lines
-         (request_id, line_no, project_id, warehouse_id, subcategory_id, product_id, unit_code, requested_qty, line_note, line_image_path, line_pdf_path)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [requestId, line.lineNo, line.projectId, line.warehouseId, line.subcategoryId, line.productId, line.unitCode, line.requestedQty, line.lineNote, line.lineImagePath, line.linePdfPath]
-      );
-    }
+    await insertRequestLines(conn, requestId, lines);
     await conn.commit();
-    await logPurchaseAudit({ entityType: 'request', entityId: requestId, action: 'create', actorUserId: userId });
+    await logPurchaseAudit({
+      entityType: 'request',
+      entityId: requestId,
+      action: 'create',
+      actorUserId: userId,
+      metadata: { targetType: target.targetType, factoryId: target.factoryId }
+    });
     return getRequestById(requestId, userId);
   } catch (err) {
     await conn.rollback();
@@ -227,27 +238,26 @@ async function updateRequest(userId, id, body = {}) {
   if (existing.requestedBy !== userId) {
     throw new PurchasingError('FORBIDDEN', 'Yalnızca kendi talebinizi düzenleyebilirsiniz', 403);
   }
-  const projectId = Number(body.projectId || existing.projectId);
-  const lines = body.lines ? normalizeLines({ ...body, projectId }) : null;
+  const target = await resolveRequestTarget(userId, body, existing);
+  const targetChanged = target.targetType !== existing.targetType
+    || Number(target.projectId || 0) !== Number(existing.projectId || 0)
+    || Number(target.factoryId || 0) !== Number(existing.factoryId || 0);
+  if (targetChanged && !body.lines) {
+    throw new PurchasingError('VALIDATION', 'Hedef değişince satırlar yeniden gönderilmelidir', 400);
+  }
+  const lines = body.lines ? normalizeTargetLines(body, target) : null;
   const pool = getPool();
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    if (lines) await conn.query(`DELETE FROM purchase_request_lines WHERE request_id = ?`, [id]);
     await conn.query(
-      `UPDATE purchase_requests SET project_id = ?, title = ?, notes = ?, updated_at = NOW() WHERE id = ?`,
-      [projectId, body.title ?? existing.title, body.notes ?? existing.notes, id]
+      `UPDATE purchase_requests
+       SET target_type = ?, project_id = ?, factory_id = ?, title = ?, notes = ?, updated_at = NOW()
+       WHERE id = ?`,
+      [target.targetType, target.projectId, target.factoryId, body.title ?? existing.title, body.notes ?? existing.notes, id]
     );
-    if (lines) {
-      await conn.query(`DELETE FROM purchase_request_lines WHERE request_id = ?`, [id]);
-      for (const line of lines) {
-        await conn.query(
-          `INSERT INTO purchase_request_lines
-           (request_id, line_no, project_id, warehouse_id, subcategory_id, product_id, unit_code, requested_qty, line_status, line_note, line_image_path, line_pdf_path)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)`,
-          [id, line.lineNo, line.projectId, line.warehouseId, line.subcategoryId, line.productId, line.unitCode, line.requestedQty, line.lineNote, line.lineImagePath, line.linePdfPath]
-        );
-      }
-    }
+    if (lines) await insertRequestLines(conn, id, lines);
     await conn.commit();
     await logPurchaseAudit({ entityType: 'request', entityId: id, action: 'update', actorUserId: userId });
     return getRequestById(id, userId);

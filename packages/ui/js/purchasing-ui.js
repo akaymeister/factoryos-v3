@@ -19,6 +19,22 @@ export function linePdfMark(path, label) {
   return `<a href="${escapeHtml(path)}" target="_blank" rel="noopener" class="fos-purchasing-pdf-link" title="${escapeHtml(label || 'PDF')}" aria-label="${escapeHtml(label || 'PDF')}">${PDF_ICON}</a>`;
 }
 
+/** Stok dışı satır (hizmet / duran varlık) için tür etiketi. Stok malzemesinde boş döner. */
+export function lineTypeHint(line, t) {
+  const type = line?.lineType || 'stock';
+  if (type === 'stock') return '';
+  return `<div class="fos-field-hint">${escapeHtml(t(`purchasing.line_type.${type}`))}</div>`;
+}
+
+/** Proje veya fabrika hedefinin görünen adı. */
+export function purchaseTargetText(row) {
+  if (!row) return '—';
+  if (row.targetType === 'factory') {
+    return [row.factoryCode, row.factoryName].filter(Boolean).join(' — ') || '—';
+  }
+  return row.projectName || row.projectCode || '—';
+}
+
 /** Talep görüntüleme ve yazdırma. Alt depo, stok kodu, mevcut stok ve satır durumu yok. */
 export function renderRequestLinesTable(lines, { t, showActions = false, requestId = null, hasPermission = () => false } = {}) {
   const rows = (lines || []).map((line) => {
@@ -29,7 +45,7 @@ export function renderRequestLinesTable(lines, { t, showActions = false, request
          <button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-line-revise-qty="${requestId}:${line.id}">${escapeHtml(t('purchasing.action.qty_revise'))}</button>`
       : '';
     return `<tr>
-      <td class="fos-purchasing-col-prod"><div class="fos-purchasing-prod-name">${escapeHtml(line.displayName || '—')}</div></td>
+      <td class="fos-purchasing-col-prod"><div class="fos-purchasing-prod-name">${escapeHtml(line.displayName || '—')}</div>${lineTypeHint(line, t)}</td>
       <td>${escapeHtml(line.warehouseName || '—')}</td>
       <td>${escapeHtml(String(qty ?? '—'))} ${escapeHtml(line.unitCode || '')}</td>
       <td class="fos-purchasing-col-media">${lineImageThumb(line.lineImagePath, t('purchasing.field.media_image'))}</td>

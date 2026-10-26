@@ -46,6 +46,25 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
     return prod.displayName || prod.name || '';
   }
 
+  const LINE_TYPES = ['stock', 'service', 'fixed_asset'];
+
+  function isFactoryTarget() {
+    return getState().requestTarget === 'factory';
+  }
+
+  function effectiveLineType(line) {
+    return isFactoryTarget() ? (line.lineType || 'stock') : 'stock';
+  }
+
+  function lineTypeSelectHtml(line) {
+    const current = effectiveLineType(line);
+    const label = escapeHtml(t('purchasing.field.line_type'));
+    const options = LINE_TYPES.map((type) =>
+      `<option value="${type}"${type === current ? ' selected' : ''}>${escapeHtml(t(`purchasing.line_type.${type}`))}</option>`
+    ).join('');
+    return `<select data-f="lineType" class="fos-purchasing-line-type" title="${label}" aria-label="${label}">${options}</select>`;
+  }
+
   function setLinesHeadVisible(visible) {
     const head = document.getElementById(LINES_HEAD_ID);
     if (head) head.hidden = !visible;
@@ -93,12 +112,17 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
     const st = getState();
     const copyLabel = escapeHtml(t('purchasing.request_create.copy_line'));
     const removeLabel = escapeHtml(t('purchasing.request_create.remove_line'));
-    const stockText = escapeHtml(line.stockDisplay?.text || '—');
     const label = (key) => escapeHtml(t(key));
+    const nonStock = effectiveLineType(line) !== 'stock';
+    const stockText = escapeHtml(nonStock ? '—' : (line.stockDisplay?.text || '—'));
+    const empty = '<span class="fos-text-muted">—</span>';
+    const itemCell = nonStock
+      ? `<input type="text" data-f="itemDescription" maxlength="255" value="${escapeHtml(line.itemDescription || '')}" placeholder="${label('purchasing.field.item_description')}" title="${escapeHtml(line.itemDescription || '')}" />`
+      : productPickerHtml(line);
     return `<tr data-line-id="${line._id}">
-      <td data-label="${label('stock.products.field.warehouse')}"><select data-f="warehouseId">${whOptions(st.warehouses, line.warehouseId)}</select></td>
-      <td data-label="${label('stock.subcategories.title')}"><select data-f="subcategoryId" ${line.warehouseId ? '' : 'disabled'}>${subOptions(line.subcategories, line.subcategoryId)}</select></td>
-      <td class="fos-purch-td-prod" data-label="${label('purchasing.field.product_name')}">${productPickerHtml(line)}</td>
+      <td data-label="${label('stock.products.field.warehouse')}">${nonStock ? empty : `<select data-f="warehouseId">${whOptions(st.warehouses, line.warehouseId)}</select>`}</td>
+      <td data-label="${label('stock.subcategories.title')}">${nonStock ? empty : `<select data-f="subcategoryId" ${line.warehouseId ? '' : 'disabled'}>${subOptions(line.subcategories, line.subcategoryId)}</select>`}</td>
+      <td class="fos-purch-td-prod" data-label="${label('purchasing.field.product_name')}">${isFactoryTarget() ? lineTypeSelectHtml(line) : ''}${itemCell}</td>
       <td class="fos-purch-td-center" data-label="${label('purchasing.field.stock_short')}" data-stock title="${stockText}"><span class="fos-purchasing-stock-val">${stockText}</span></td>
       <td class="fos-purch-td-center" data-label="${label('purchasing.field.quantity')}"><input type="number" min="0" step="any" data-f="requestedQty" value="${escapeHtml(line.requestedQty ?? '')}" /></td>
       <td class="fos-purch-td-center" data-label="${label('stock.products.field.unit')}"><select data-f="unitCode">${unitOptions(st.units, line.unitCode)}</select></td>
@@ -161,6 +185,8 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
     const st = getState();
     return {
       _id: nextId(),
+      lineType: 'stock',
+      itemDescription: '',
       warehouseId: st.warehouses[0]?.id || '',
       subcategoryId: '',
       productId: '',
@@ -259,7 +285,16 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
       }
 
       line[f] = e.target.value;
-      if (f === 'warehouseId') {
+      if (f === 'itemDescription') return;
+      if (f === 'lineType') {
+        if (line.lineType !== 'stock') {
+          line.productId = '';
+          line.stockDisplay = null;
+        } else if (!line.warehouseId) {
+          line.warehouseId = st.warehouses[0]?.id || '';
+          await loadSubcategories(line);
+        }
+      } else if (f === 'warehouseId') {
         line.subcategoryId = '';
         line.productId = '';
         line.products = [];
@@ -341,7 +376,7 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
     if (!product?.id) return;
     const st = getState();
     syncOpenRows();
-    let line = [...st.draftLines].reverse().find((l) => !l.productId);
+    let line = [...st.draftLines].reverse().find((l) => !l.productId && effectiveLineType(l) === 'stock');
     if (!line) {
       await addLine();
       line = st.draftLines[st.draftLines.length - 1];
@@ -375,10 +410,26 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
       const line = st.draftLines.find((l) => String(l._id) === row.dataset.lineId);
       if (!line) return;
       const qty = row.querySelector('[data-f="requestedQty"]')?.value;
+      const lineType = effectiveLineType(line);
+      if (lineType !== 'stock') {
+        const itemDescription = row.querySelector('[data-f="itemDescription"]')?.value?.trim();
+        if (!itemDescription || !qty) return;
+        lines.push({
+          lineType,
+          itemDescription,
+          unitCode: row.querySelector('[data-f="unitCode"]')?.value,
+          requestedQty: Number(qty),
+          lineNote: row.querySelector('[data-f="lineNote"]')?.value?.trim() || null,
+          lineImagePath: line.lineImagePath || null,
+          linePdfPath: line.linePdfPath || null
+        });
+        return;
+      }
       const productId = row.querySelector('[data-f="productId"]')?.value;
       const warehouseId = row.querySelector('[data-f="warehouseId"]')?.value;
       if (!productId || !warehouseId || !qty) return;
       lines.push({
+        lineType: 'stock',
         warehouseId: Number(warehouseId),
         subcategoryId: row.querySelector('[data-f="subcategoryId"]')?.value
           ? Number(row.querySelector('[data-f="subcategoryId"]').value) : null,
@@ -400,9 +451,11 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
       if (src.lineStatus && !['active', 'qty_revised'].includes(src.lineStatus)) continue;
       const line = {
         _id: nextId(),
-        warehouseId: src.warehouseId,
+        lineType: src.lineType || 'stock',
+        itemDescription: src.itemDescription || '',
+        warehouseId: src.warehouseId || '',
         subcategoryId: src.subcategoryId || '',
-        productId: src.productId,
+        productId: src.productId || '',
         unitCode: src.unitCode,
         requestedQty: src.requestedQty,
         lineNote: src.lineNote || '',
@@ -412,7 +465,7 @@ export function createRequestLineEditor({ t, fetchJson, getState, onChange }) {
         products: [],
         stockDisplay: src.stockDisplay || null
       };
-      await loadSubcategories(line);
+      if (line.warehouseId) await loadSubcategories(line);
       if (line.subcategoryId) await loadProducts(line);
       st.draftLines.push(line);
     }

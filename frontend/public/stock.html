@@ -1488,7 +1488,7 @@
       return `<tr data-receipt-order="${escapeHtml(row?.id || '')}" data-receipt-list="${listType}">
         <td>${escapeHtml(row?.orderNo || '—')}</td>
         <td>${escapeHtml(row?.requestNo || '—')}</td>
-        <td>${escapeHtml(row?.projectName || row?.projectCode || '—')}</td>
+        <td>${escapeHtml(row?.targetName || row?.projectName || row?.projectCode || '—')}</td>
         <td>${escapeHtml(row?.requesterName || '—')}</td>
         <td>${escapeHtml(formatReceiptDate(row?.orderDate))}</td>
         <td>${receiptStatusBadge(row?.status)}</td>

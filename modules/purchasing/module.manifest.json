@@ -11,6 +11,7 @@
     { "permKey": "module.purchasing", "name": "Satınalma modülü", "moduleKey": "purchasing" },
     { "permKey": "purchasing.hub.view", "name": "Satınalma hub", "moduleKey": "purchasing" },
     { "permKey": "purchasing.requests.create", "name": "Satınalma talebi oluşturma", "moduleKey": "purchasing" },
+    { "permKey": "purchasing.requests.factory", "name": "Fabrika adına satınalma talebi", "moduleKey": "purchasing" },
     { "permKey": "purchasing.requests.view", "name": "Satınalma talepleri görüntüleme", "moduleKey": "purchasing" },
     { "permKey": "purchasing.requests.approve", "name": "Satınalma talebi onaylama", "moduleKey": "purchasing" },
     { "permKey": "purchasing.requests.reject", "name": "Satınalma talebi reddetme", "moduleKey": "purchasing" },

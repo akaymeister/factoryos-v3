@@ -1944,7 +1944,7 @@ async function settlePurchaseLine(userId, body) {
     return await payableTx(async (conn) => {
       const [lines] = await conn.query(
         `SELECT l.id, l.line_no, l.line_status, l.quantity, l.received_qty, l.unit_price_transaction,
-                l.transaction_currency, l.fx_rate_to_local, l.product_id,
+                l.transaction_currency, l.fx_rate_to_local, l.product_id, l.item_description,
                 COALESCE(l.supplier_id, o.supplier_id) AS supplier_id,
                 o.status AS order_status, o.order_no
          FROM purchase_order_lines l
@@ -2009,7 +2009,8 @@ async function settlePurchaseLine(userId, body) {
       const lockedThrough = await lockPolicy(conn);
       assertPostingOpen(lockedThrough, day);
       let dueDate = party.default_term_days != null ? addDays(day, party.default_term_days) : day;
-      const description = [line.order_no, product.display_name, product.brand_name].filter(Boolean).join(' · ').slice(0, 500);
+      const description = [line.order_no, product.display_name || line.item_description, product.brand_name]
+        .filter(Boolean).join(' · ').slice(0, 500);
 
       let account = null;
       let payAmount = amount;

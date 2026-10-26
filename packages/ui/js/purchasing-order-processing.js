@@ -6,6 +6,7 @@
 
 import { escapeHtml } from '/packages/ui/js/page-helpers.js';
 import { formatMoney } from '/packages/ui/js/money.js';
+import { lineTypeHint } from '/packages/ui/js/purchasing-ui.js';
 
 function showMoney(amount, currency) {
   if (amount == null || !currency) return '—';
@@ -128,7 +129,9 @@ export function renderOrderProcessingTable(order, suppliers, { t, canEdit = fals
     return `<tr data-order-line-row="${line.id}" class="${cancelled ? 'fos-row-muted' : ''}" data-pay-qty="${ordered}" data-pay-price="${line.unitPriceTransaction ?? ''}" data-pay-fx="${line.fxRateToLocal ?? ''}" data-pay-ccy="${escapeHtml(line.transactionCurrency || '')}">
       <td class="fos-purchasing-col-prod">
         <div class="fos-purchasing-prod-name">${escapeHtml(line.displayName || '—')}</div>
-        <div class="fos-field-hint">${escapeHtml(t('purchasing.field.stock_on_hand'))}: ${escapeHtml(line.stockOnHand != null ? String(line.stockOnHand) : '—')} ${escapeHtml(line.unitCode || '')}</div>
+        ${(line.lineType || 'stock') === 'stock'
+          ? `<div class="fos-field-hint">${escapeHtml(t('purchasing.field.stock_on_hand'))}: ${escapeHtml(line.stockOnHand != null ? String(line.stockOnHand) : '—')} ${escapeHtml(line.unitCode || '')}</div>`
+          : lineTypeHint(line, t)}
         ${line.cancelReason ? `<div class="fos-field-hint">${escapeHtml(line.cancelReason)}</div>` : ''}
         ${line.brandName ? `<div class="fos-field-hint">${escapeHtml(t('purchasing.field.brand'))}: ${escapeHtml(line.brandName)}</div>` : ''}
       </td>
@@ -272,7 +275,7 @@ export function renderOrderLinesPrintTable(lines, { t, canViewCost = false, orde
     const received = Number(line.receivedQty || 0);
     const remaining = Math.max(0, Number(line.quantity || 0) - received);
     return `<tr>
-      <td>${escapeHtml(line.displayName || '—')}</td>
+      <td>${escapeHtml(line.displayName || '—')}${lineTypeHint(line, t)}</td>
       <td>${escapeHtml(line.warehouseName || '—')}</td>
       <td>${escapeHtml(String(line.quantity ?? '—'))} ${escapeHtml(line.unitCode || '')}</td>
       <td>${escapeHtml(String(received))}</td>

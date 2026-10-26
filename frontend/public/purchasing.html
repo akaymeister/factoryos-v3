@@ -72,6 +72,7 @@
     #paymentOrders .fos-accordion-trigger,
     #paymentOrders .fos-table td { color: var(--fos-text); }
     .fos-purchasing-request-wrap { container-type: inline-size; }
+    .fos-purchasing-request-table .fos-purchasing-line-type { margin-bottom: 4px; }
     @container (max-width: 900px) {
       .fos-purchasing-request-table,
       .fos-purchasing-request-table tbody { display: block; width: 100%; }
@@ -155,7 +156,8 @@
       renderRequestLinesTable,
       renderDocumentHeader,
       openPurchasingPrintWindow,
-      attachmentsPrintSection
+      attachmentsPrintSection,
+      purchaseTargetText
     } from '/packages/ui/js/purchasing-ui.js';
 
     await initI18n('/locales');
@@ -205,9 +207,20 @@
               </div>
             </div>
             <div class="fos-field-row fos-purchasing-request-header">
-              <div class="fos-field">
+              <div class="fos-field" id="requestCreateTargetField" hidden>
+                <label for="requestCreateTarget" data-i18n="purchasing.field.target_type">Satınalma hedefi</label>
+                <select id="requestCreateTarget">
+                  <option value="project" data-i18n="purchasing.target.project">Proje</option>
+                  <option value="factory" data-i18n="purchasing.target.factory">Fabrika</option>
+                </select>
+              </div>
+              <div class="fos-field" id="requestCreateProjectField">
                 <label data-i18n="purchasing.field.project">Proje</label>
                 <select id="requestCreateProject"><option value="" data-i18n="purchasing.field.select_project">Proje seçin</option></select>
+              </div>
+              <div class="fos-field" id="requestCreateFactoryField" hidden>
+                <label for="requestCreateFactory" data-i18n="purchasing.target.factory">Fabrika</label>
+                <input type="text" id="requestCreateFactory" readonly class="fos-input-readonly" />
               </div>
               <div class="fos-field">
                 <label data-i18n="purchasing.field.next_request_no">Sonraki talep no</label>
@@ -269,7 +282,7 @@
               <table class="fos-table" id="revisionRequestsTable">
                 <thead><tr>
                   <th data-i18n="purchasing.field.request_no">Talep No</th>
-                  <th data-i18n="purchasing.field.project">Proje</th>
+                  <th data-i18n="purchasing.field.target">Proje / Fabrika</th>
                   <th data-i18n="purchasing.field.status">Durum</th>
                   <th data-i18n="purchasing.field.revision_note">Revizyon notu</th>
                   <th data-i18n="purchasing.field.updated_at">Güncellenme</th>
@@ -296,7 +309,7 @@
               <table class="fos-table" id="requestsTable">
                 <thead><tr>
                   <th data-i18n="purchasing.field.request_no">Talep No</th>
-                  <th data-i18n="purchasing.field.project">Proje</th>
+                  <th data-i18n="purchasing.field.target">Proje / Fabrika</th>
                   <th data-i18n="purchasing.field.requested_by">Talep eden</th>
                   <th data-i18n="purchasing.field.status">Durum</th>
                   <th data-i18n="purchasing.field.submitted_at">Gönderim</th>
@@ -323,7 +336,7 @@
                   <table class="fos-table">
                     <thead><tr>
                       <th data-i18n="purchasing.field.order_no">Fiş No</th>
-                      <th data-i18n="purchasing.field.project">Proje</th>
+                      <th data-i18n="purchasing.field.target">Proje / Fabrika</th>
                       <th data-i18n="purchasing.field.receipt_status">Mal kabul</th>
                       <th data-i18n="purchasing.field.pricing_status">Fiyatlama</th>
                       <th data-i18n="purchasing.field.status">Durum</th>
@@ -348,7 +361,7 @@
                   <table class="fos-table">
                     <thead><tr>
                       <th data-i18n="purchasing.field.order_no">Fiş No</th>
-                      <th data-i18n="purchasing.field.project">Proje</th>
+                      <th data-i18n="purchasing.field.target">Proje / Fabrika</th>
                       <th data-i18n="purchasing.field.receipt_status">Mal kabul</th>
                       <th data-i18n="purchasing.field.pricing_status">Fiyatlama</th>
                       <th data-i18n="purchasing.field.status">Durum</th>
@@ -373,7 +386,7 @@
                   <table class="fos-table">
                     <thead><tr>
                       <th data-i18n="purchasing.field.order_no">Fiş No</th>
-                      <th data-i18n="purchasing.field.project">Proje</th>
+                      <th data-i18n="purchasing.field.target">Proje / Fabrika</th>
                       <th data-i18n="purchasing.field.receipt_status">Mal kabul</th>
                       <th data-i18n="purchasing.field.pricing_status">Fiyatlama</th>
                       <th data-i18n="purchasing.field.status">Durum</th>
@@ -421,6 +434,9 @@
       codePreview: 'STK-0001',
       draftRequestId: null,
       draftLines: [],
+      requestTarget: 'project',
+      requestFactoryLabel: null,
+      targets: { factory: null },
       requestsBucket: 'pending',
       requests: [],
       revisionRequests: [],
@@ -579,7 +595,7 @@
           <button type="button" class="fos-accordion-trigger${opened ? ' fos-accordion-open' : ''}" data-payment-toggle="${orderId}" aria-expanded="${opened ? 'true' : 'false'}">
             <span class="fos-orders-card-title">
               <span class="fos-pay-order-no">${escapeHtml(lines[0].orderNo || '—')}</span>
-              <span class="fos-pay-order-project">${escapeHtml(lines[0].projectName || lines[0].projectCode || '')}</span>
+              <span class="fos-pay-order-project">${escapeHtml(purchaseTargetText(lines[0]))}</span>
               <span class="fos-badge fos-badge-neutral fos-badge-sm">${lines.length}</span>
             </span>
             <span class="fos-accordion-icon" aria-hidden="true">▸</span>
@@ -771,6 +787,51 @@
       sel.innerHTML = opts.join('');
     }
 
+    function factoryTargetLabel(factory) {
+      return factory ? [factory.code, factory.name].filter(Boolean).join(' — ') : '';
+    }
+
+    function syncTargetFields() {
+      const factory = state.targets?.factory || null;
+      const isFactory = state.requestTarget === 'factory';
+      const targetField = document.getElementById('requestCreateTargetField');
+      const targetSelect = document.getElementById('requestCreateTarget');
+      const projectField = document.getElementById('requestCreateProjectField');
+      const factoryField = document.getElementById('requestCreateFactoryField');
+      const factoryInput = document.getElementById('requestCreateFactory');
+      if (targetField) targetField.hidden = !factory;
+      if (targetSelect) targetSelect.value = isFactory ? 'factory' : 'project';
+      if (projectField) projectField.hidden = isFactory;
+      if (factoryField) factoryField.hidden = !isFactory;
+      if (factoryInput) factoryInput.value = isFactory ? (state.requestFactoryLabel || factoryTargetLabel(factory)) : '';
+    }
+
+    function setRequestTarget(value) {
+      state.requestTarget = value === 'factory' && state.targets?.factory ? 'factory' : 'project';
+      state.requestFactoryLabel = null;
+      if (state.requestTarget === 'project') {
+        lineEditor.syncOpenRows();
+        state.draftLines.forEach((line) => {
+          if ((line.lineType || 'stock') !== 'stock') {
+            line.lineType = 'stock';
+            line.itemDescription = '';
+          }
+        });
+      }
+      syncTargetFields();
+      lineEditor.render();
+    }
+
+    async function loadPurchasingTargets() {
+      if (!hasPermission('purchasing.requests.create')) return;
+      try {
+        state.targets = await fetchJson('/api/purchasing/targets');
+      } catch {
+        state.targets = { factory: null };
+      }
+      syncTargetFields();
+    }
+
     async function loadNextRequestCode() {
       if (!hasPermission('purchasing.requests.create')) return;
       try {
@@ -790,6 +851,9 @@
       const title = document.getElementById('requestCreateTitle');
       if (notes) notes.value = '';
       if (title) title.value = '';
+      state.requestTarget = 'project';
+      state.requestFactoryLabel = null;
+      syncTargetFields();
       populateProjectSelect('requestCreateProject');
       loadNextRequestCode();
       ensureInitialDraftLine();
@@ -807,6 +871,11 @@
 
     async function loadRequestIntoForm(request) {
       state.draftRequestId = request.id;
+      state.requestTarget = request.targetType === 'factory' ? 'factory' : 'project';
+      state.requestFactoryLabel = request.targetType === 'factory'
+        ? factoryTargetLabel({ code: request.factoryCode, name: request.factoryName })
+        : null;
+      syncTargetFields();
       populateProjectSelect('requestCreateProject', request.projectId);
       const notes = document.getElementById('requestCreateNotes');
       const title = document.getElementById('requestCreateTitle');
@@ -844,7 +913,7 @@
         ? state.revisionRequests.map((r) => `
           <tr>
             <td><strong>${escapeHtml(r.requestNo)}</strong></td>
-            <td>${escapeHtml(r.projectName || r.projectCode || '—')}</td>
+            <td>${escapeHtml(purchaseTargetText(r))}</td>
             <td>${requestStatusBadge(r.status)}</td>
             <td>${escapeHtml(r.revisionNote || '—')}</td>
             <td>${escapeHtml(formatDateTime(r.updatedAt))}</td>
@@ -870,7 +939,7 @@
         ? state.requests.map((r) => `
           <tr class="${isOwnRevision(r) ? 'fos-table-row-clickable' : ''}" ${isOwnRevision(r) ? `data-request-edit="${r.id}"` : ''}>
             <td><strong>${escapeHtml(r.requestNo)}</strong></td>
-            <td>${escapeHtml(r.projectName || r.projectCode || '—')}</td>
+            <td>${escapeHtml(purchaseTargetText(r))}</td>
             <td>${escapeHtml(r.requestedByName || '—')}</td>
             <td>${requestStatusBadge(r.status)}</td>
             <td>${escapeHtml(formatDateTime(r.submittedAt || r.createdAt))}</td>
@@ -919,7 +988,7 @@
           ? items.map((o) => `
             <tr class="fos-table-row-clickable" data-order-row="${o.id}">
               <td><strong>${escapeHtml(o.orderNo)}</strong></td>
-              <td>${escapeHtml(o.projectName || o.projectCode || '—')}</td>
+              <td>${escapeHtml(purchaseTargetText(o))}</td>
               <td>${receiptStatusBadge(o.receiptStatus)}</td>
               <td>${orderPricingBadge(o)}</td>
               <td>${orderStatusBadge(o.status)}</td>
@@ -1058,7 +1127,7 @@
     function printRequestForm(request) {
       const body = `${renderDocumentHeader(state.companyBranding, [
         { label: t('purchasing.field.request_no'), value: escapeHtml(request.requestNo || '—') },
-        { label: t('purchasing.field.project'), value: escapeHtml(request.projectName || request.projectCode || '—') },
+        { label: t('purchasing.field.target'), value: escapeHtml(purchaseTargetText(request)) },
         { label: t('purchasing.field.requested_by'), value: escapeHtml(request.requestedByName || '—') },
         { label: t('purchasing.field.status'), value: escapeHtml(t(`purchasing.status.request.${request.status}`) || request.status) }
       ])}
@@ -1075,7 +1144,7 @@
       const body = `${renderDocumentHeader(state.companyBranding, [
         { label: t('purchasing.field.order_no'), value: escapeHtml(order.orderNo || '—') },
         { label: t('purchasing.field.request_no'), value: escapeHtml(order.requestNo || '—') },
-        { label: t('purchasing.field.project'), value: escapeHtml(order.projectName || order.projectCode || '—') },
+        { label: t('purchasing.field.target'), value: escapeHtml(purchaseTargetText(order)) },
         { label: t('purchasing.field.supplier'), value: escapeHtml(order.supplierName || '—') },
         { label: t('purchasing.field.status'), value: escapeHtml(t(`purchasing.status.order.${order.status}`) || order.status) }
       ])}
@@ -1104,7 +1173,7 @@
           <div id="purchasingPrintArea">
             ${renderDocumentHeader(state.companyBranding, [
               { label: t('purchasing.field.request_no'), value: escapeHtml(request.requestNo || '—') },
-              { label: t('purchasing.field.project'), value: escapeHtml(request.projectName || request.projectCode || '—') },
+              { label: t('purchasing.field.target'), value: escapeHtml(purchaseTargetText(request)) },
               { label: t('purchasing.field.requested_by'), value: escapeHtml(request.requestedByName || '—') },
               { label: t('purchasing.field.status'), value: requestStatusBadge(request.status) },
               { label: t('purchasing.field.submitted_at'), value: escapeHtml(formatDateTime(request.submittedAt || request.createdAt)) }
@@ -1213,7 +1282,7 @@
             ${renderDocumentHeader(state.companyBranding, [
               { label: t('purchasing.field.order_no'), value: escapeHtml(order.orderNo || '—') },
               { label: t('purchasing.field.request_no'), value: escapeHtml(order.requestNo || '—') },
-              { label: t('purchasing.field.project'), value: escapeHtml(order.projectName || order.projectCode || '—') },
+              { label: t('purchasing.field.target'), value: escapeHtml(purchaseTargetText(order)) },
               { label: t('purchasing.field.status'), value: orderStatusBadge(order.status) },
               { label: t('purchasing.field.receipt_status'), value: receiptStatusBadge(order.receiptStatus) }
             ])}
@@ -1422,12 +1491,15 @@
     }
 
     function buildRequestPayload() {
+      const targetType = state.requestTarget === 'factory' ? 'factory' : 'project';
       const projectId = document.getElementById('requestCreateProject')?.value;
-      if (!projectId) throw new Error(t('purchasing.validation.project_required'));
+      if (targetType === 'project' && !projectId) throw new Error(t('purchasing.validation.project_required'));
       const lines = lineEditor.collectLines();
       if (!lines.length) throw new Error(t('purchasing.validation.lines_required'));
       return {
-        projectId: Number(projectId),
+        targetType,
+        projectId: targetType === 'project' ? Number(projectId) : null,
+        factoryId: targetType === 'factory' ? (state.targets?.factory?.id ?? null) : null,
         title: document.getElementById('requestCreateTitle')?.value.trim() || null,
         notes: document.getElementById('requestCreateNotes')?.value.trim() || null,
         lines
@@ -1471,6 +1543,7 @@
 
     document.getElementById('btnRefresh')?.addEventListener('click', () => loadAll().catch(() => {}));
     document.getElementById('btnRequestAddLine')?.addEventListener('click', () => lineEditor.addLine());
+    document.getElementById('requestCreateTarget')?.addEventListener('change', (e) => setRequestTarget(e.target.value));
     document.getElementById('btnRequestNewProduct')?.addEventListener('click', () => {
       if (!hasPermission('stock.products.create')) return;
       lineEditor.syncOpenRows();
@@ -1667,6 +1740,7 @@
       if (hasPermission('purchasing.requests.create')) await lineEditor.refreshCatalogs();
     }, { scopes: ['purchasing', 'stock', 'projects'] });
     await loadAll();
+    await loadPurchasingTargets();
     await loadNextRequestCode();
     await ensureInitialDraftLine();
   </script>

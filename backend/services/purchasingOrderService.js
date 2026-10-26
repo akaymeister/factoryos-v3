@@ -18,6 +18,12 @@ const {
 const { logPurchaseAudit } = require('./purchasingAuditService');
 const { notifyOrderCompleted } = require('./purchasingNotificationService');
 const { syncPurchaseCostsToStock } = require('./stockCostEngine');
+const { targetFields, targetFilterSql } = require('./purchasingTargetService');
+
+const ORDER_TARGET_SELECT = `p.project_name AS project_name, p.project_code,
+            r.target_type, r.factory_id, f.code AS factory_code, f.name AS factory_name`;
+const ORDER_TARGET_JOIN = `LEFT JOIN projects p ON p.id = r.project_id
+     LEFT JOIN factories f ON f.id = r.factory_id`;
 
 function mapOrderRow(row) {
   if (!row) return null;
@@ -42,6 +48,7 @@ function mapOrderRow(row) {
     notes: row.notes,
     projectName: row.project_name || null,
     projectCode: row.project_code || null,
+    ...targetFields(row),
     requestedByName: row.requested_by_name || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -53,9 +60,11 @@ function mapOrderLineRow(row) {
     id: row.id,
     orderId: row.order_id,
     lineNo: row.line_no,
+    lineType: row.line_type || 'stock',
+    itemDescription: row.item_description || null,
     productId: row.product_id,
     productCode: row.product_code || null,
-    displayName: row.display_name || null,
+    displayName: row.display_name || row.item_description || null,
     warehouseId: row.warehouse_id,
     warehouseName: row.warehouse_name || null,
     subcategoryId: row.subcategory_id || null,
@@ -86,8 +95,8 @@ async function loadOrderLines(orderId) {
             sc.category_name AS subcategory_name, COALESCE(fp.name, s.supplier_name) AS supplier_name,
             prl.subcategory_id, COALESCE(psb.quantity, 0) AS stock_qty
      FROM purchase_order_lines l
-     INNER JOIN stock_warehouses w ON w.id = l.warehouse_id
-     INNER JOIN stock_products p ON p.id = l.product_id
+     LEFT JOIN stock_warehouses w ON w.id = l.warehouse_id
+     LEFT JOIN stock_products p ON p.id = l.product_id
      LEFT JOIN stock_brands br ON br.id = p.brand_id
      LEFT JOIN purchase_suppliers s ON s.id = l.supplier_id
      LEFT JOIN finance_party_supplier_links psl ON psl.purchase_supplier_id = s.id
@@ -105,13 +114,13 @@ async function loadOrderLines(orderId) {
 
 async function getOrderById(id, canViewCost = false) {
   const rows = await query(
-    `SELECT o.*, r.request_no, p.project_name AS project_name, p.project_code,
+    `SELECT o.*, r.request_no, ${ORDER_TARGET_SELECT},
             COALESCE(fp.name, s.supplier_name) AS supplier_name,
             fp.party_code AS company_code, s.supplier_code AS legacy_supplier_code,
             u.full_name AS requested_by_name
      FROM purchase_orders o
      INNER JOIN purchase_requests r ON r.id = o.request_id
-     INNER JOIN projects p ON p.id = r.project_id
+     ${ORDER_TARGET_JOIN}
      LEFT JOIN purchase_suppliers s ON s.id = o.supplier_id
      LEFT JOIN finance_party_supplier_links psl ON psl.purchase_supplier_id = s.id
      LEFT JOIN finance_parties fp ON fp.id = psl.party_id
@@ -152,18 +161,23 @@ async function listOrders(queryParams = {}, canViewCost = false) {
   const bucket = String(queryParams.bucket || queryParams.listType || 'all').toLowerCase();
   const limit = Math.min(Math.max(parseInt(queryParams.limit, 10) || 50, 1), 50);
   const offset = Math.max(parseInt(queryParams.offset, 10) || 0, 0);
-  const extra = bucketWhere(bucket);
+  const extra = bucketWhere(bucket) + targetFilterSql(queryParams.target);
   const params = { limit, offset };
 
-  const totalRows = await query(`SELECT COUNT(*) AS total FROM purchase_orders o WHERE 1=1 ${extra}`, params);
+  const totalRows = await query(
+    `SELECT COUNT(*) AS total FROM purchase_orders o
+     INNER JOIN purchase_requests r ON r.id = o.request_id
+     WHERE 1=1 ${extra}`,
+    params
+  );
   const rows = await query(
-    `SELECT o.*, r.request_no, p.project_name AS project_name, p.project_code,
+    `SELECT o.*, r.request_no, ${ORDER_TARGET_SELECT},
             COALESCE(fp.name, s.supplier_name) AS supplier_name,
             fp.party_code AS company_code, s.supplier_code AS legacy_supplier_code,
             u.full_name AS requested_by_name
      FROM purchase_orders o
      INNER JOIN purchase_requests r ON r.id = o.request_id
-     INNER JOIN projects p ON p.id = r.project_id
+     ${ORDER_TARGET_JOIN}
      LEFT JOIN purchase_suppliers s ON s.id = o.supplier_id
      LEFT JOIN finance_party_supplier_links psl ON psl.purchase_supplier_id = s.id
      LEFT JOIN finance_parties fp ON fp.id = psl.party_id
@@ -207,9 +221,9 @@ async function createPurchaseOrderFromRequest(userId, requestId) {
       const qty = line.approved_qty != null ? line.approved_qty : line.requested_qty;
       await conn.query(
         `INSERT INTO purchase_order_lines
-         (order_id, request_line_id, line_no, product_id, warehouse_id, unit_code, quantity, line_status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'active')`,
-        [orderId, line.id, line.line_no, line.product_id, line.warehouse_id, line.unit_code, qty]
+         (order_id, request_line_id, line_no, line_type, product_id, item_description, warehouse_id, unit_code, quantity, line_status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+        [orderId, line.id, line.line_no, line.line_type || 'stock', line.product_id, line.item_description || null, line.warehouse_id, line.unit_code, qty]
       );
     }
     await conn.commit();
@@ -500,14 +514,16 @@ async function splitOrderLine(userId, orderId, lineId, body = {}) {
     const lineNo = Number(maxRows[0].max_no) + 1;
     await conn.query(
       `INSERT INTO purchase_order_lines
-        (order_id, request_line_id, line_no, product_id, warehouse_id, supplier_id, unit_code,
+        (order_id, request_line_id, line_no, line_type, product_id, item_description, warehouse_id, supplier_id, unit_code,
          quantity, received_qty, transaction_currency, fx_rate_to_local, fx_rate_to_reporting, line_status)
-       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, 0, ?, ?, ?, 'active')`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, 0, ?, ?, ?, 'active')`,
       [
         orderId,
         line.request_line_id,
         lineNo,
+        line.line_type || 'stock',
         line.product_id,
+        line.item_description || null,
         line.warehouse_id,
         line.unit_code,
         splitQty,

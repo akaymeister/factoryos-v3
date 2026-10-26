@@ -3,6 +3,10 @@
 const { query } = require('../config/db');
 const { getCompanySettings } = require('./companySettingsService');
 const { userCanViewPurchasingCost } = require('./purchasingCommon');
+const { targetFields } = require('./purchasingTargetService');
+
+const RECEIPT_TARGET_JOIN = `LEFT JOIN projects p ON p.id = r.project_id
+     LEFT JOIN factories f ON f.id = r.factory_id`;
 
 /**
  * Mal Kabul read API — onaylı satınalma fişlerini purchase_orders üzerinden listeler.
@@ -35,6 +39,7 @@ function mapReceiptOrder(row) {
     requestNo: row.request_no,
     projectName: row.project_name || null,
     projectCode: row.project_code || null,
+    ...targetFields(row),
     requesterName: row.requester_name || null,
     orderDate: row.created_at,
     status: receiptStatusFromOrder(row),
@@ -67,7 +72,8 @@ function buildFilterSql(filters, params) {
     params.product = `%${filters.product}%`;
   }
   if (filters.project) {
-    sql += ' AND (p.project_name LIKE :project OR p.project_code LIKE :project)';
+    sql += ` AND (p.project_name LIKE :project OR p.project_code LIKE :project
+      OR f.name LIKE :project OR f.code LIKE :project)`;
     params.project = `%${filters.project}%`;
   }
   if (filters.requestNo) {
@@ -149,7 +155,7 @@ async function listReceiptOrders(queryParams = {}) {
     `SELECT COUNT(*) AS total
      FROM purchase_orders o
      INNER JOIN purchase_requests r ON r.id = o.request_id
-     INNER JOIN projects p ON p.id = r.project_id
+     ${RECEIPT_TARGET_JOIN}
      LEFT JOIN users u ON u.id = r.requested_by
      WHERE 1=1 ${typeWhere} ${filterWhere}`,
     params
@@ -157,10 +163,12 @@ async function listReceiptOrders(queryParams = {}) {
 
   const rows = await query(
     `SELECT o.id, o.order_no, o.status, o.receipt_status, o.created_at,
-            r.request_no, p.project_name, p.project_code, u.full_name AS requester_name
+            r.request_no, p.project_name, p.project_code,
+            r.target_type, r.factory_id, f.code AS factory_code, f.name AS factory_name,
+            u.full_name AS requester_name
      FROM purchase_orders o
      INNER JOIN purchase_requests r ON r.id = o.request_id
-     INNER JOIN projects p ON p.id = r.project_id
+     ${RECEIPT_TARGET_JOIN}
      LEFT JOIN users u ON u.id = r.requested_by
      WHERE 1=1 ${typeWhere} ${filterWhere}
      ORDER BY o.created_at DESC
@@ -181,10 +189,11 @@ async function listReceiptOrders(queryParams = {}) {
 async function getReceiptOrderDetail(orderId, userId) {
   const rows = await query(
     `SELECT o.*, r.request_no, r.notes AS request_notes, p.project_name, p.project_code,
+            r.target_type, r.factory_id, f.code AS factory_code, f.name AS factory_name,
             u.full_name AS requester_name, COALESCE(fp.name, s.supplier_name) AS supplier_name
      FROM purchase_orders o
      INNER JOIN purchase_requests r ON r.id = o.request_id
-     INNER JOIN projects p ON p.id = r.project_id
+     ${RECEIPT_TARGET_JOIN}
      LEFT JOIN users u ON u.id = r.requested_by
      LEFT JOIN purchase_suppliers s ON s.id = o.supplier_id
      LEFT JOIN finance_party_supplier_links psl ON psl.purchase_supplier_id = s.id
@@ -198,8 +207,8 @@ async function getReceiptOrderDetail(orderId, userId) {
     `SELECT pol.*, sp.product_code, sp.display_name, sp.material_name, w.name AS warehouse_name,
             sc.category_name AS subcategory_name
      FROM purchase_order_lines pol
-     INNER JOIN stock_products sp ON sp.id = pol.product_id
-     INNER JOIN stock_warehouses w ON w.id = pol.warehouse_id
+     LEFT JOIN stock_products sp ON sp.id = pol.product_id
+     LEFT JOIN stock_warehouses w ON w.id = pol.warehouse_id
      LEFT JOIN purchase_request_lines prl ON prl.id = pol.request_line_id
      LEFT JOIN stock_categories sc ON sc.id = prl.subcategory_id
      WHERE pol.order_id = :orderId AND pol.line_status = 'active'
@@ -221,9 +230,11 @@ async function getReceiptOrderDetail(orderId, userId) {
     else if (received > 0) status = 'partial';
     return {
       id: line.id,
+      lineType: line.line_type || 'stock',
+      itemDescription: line.item_description || null,
       productCode: line.product_code,
-      productName: line.display_name || line.material_name,
-      warehouseName: line.warehouse_name,
+      productName: line.display_name || line.material_name || line.item_description,
+      warehouseName: line.warehouse_name || '—',
       subcategoryName: line.subcategory_name || '—',
       orderedQty: ordered,
       receivedQty: received,

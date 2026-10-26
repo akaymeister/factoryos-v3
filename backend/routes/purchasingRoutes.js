@@ -35,6 +35,7 @@ const {
 } = require('../services/purchasingAttachmentService');
 const { listProductsForRequest, previewNextRequestNo } = require('../services/purchasingProductService');
 const { listPaymentLines, settleLine } = require('../services/purchasePaymentService');
+const { listPurchasingTargets } = require('../services/purchasingTargetService');
 
 const router = express.Router();
 
@@ -60,6 +61,14 @@ router.get('/hub', permissionGate(['purchasing.hub.view', 'module.purchasing']),
 router.get('/next-request-code', permissionGate(['purchasing.requests.create', 'module.purchasing']), async (_req, res) => {
   try {
     res.json(await previewNextRequestNo());
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/targets', permissionGate(['module.purchasing', 'purchasing.requests.create'], 'all'), async (req, res) => {
+  try {
+    res.json(await listPurchasingTargets(req.session.userId));
   } catch (err) {
     return handleError(err, res);
   }

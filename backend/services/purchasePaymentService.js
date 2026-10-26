@@ -3,12 +3,15 @@
 const { query } = require('../config/db');
 const { AmountError, parseExact, toDb, SCALE } = require('../utils/exactMoney');
 const payables = require('./financePayablesService');
+const { targetFields } = require('./purchasingTargetService');
 
 const LINE_SQL = `
   SELECT l.id, l.line_no, l.line_status, l.received_qty, l.quantity, l.unit_code,
          l.unit_price_transaction, l.transaction_currency, l.fx_rate_to_local,
          o.id AS order_id, o.order_no, o.status AS order_status,
          prj.project_name, prj.project_code,
+         req.target_type, req.factory_id, fac.code AS factory_code, fac.name AS factory_name,
+         l.line_type, l.item_description,
          p.display_name, br.brand_name,
          COALESCE(fp.name, s.supplier_name) AS supplier_name,
          fp.id AS party_id,
@@ -18,8 +21,9 @@ const LINE_SQL = `
   FROM purchase_order_lines l
   INNER JOIN purchase_orders o ON o.id = l.order_id
   INNER JOIN purchase_requests req ON req.id = o.request_id
-  INNER JOIN projects prj ON prj.id = req.project_id
-  INNER JOIN stock_products p ON p.id = l.product_id
+  LEFT JOIN projects prj ON prj.id = req.project_id
+  LEFT JOIN factories fac ON fac.id = req.factory_id
+  LEFT JOIN stock_products p ON p.id = l.product_id
   LEFT JOIN stock_brands br ON br.id = p.brand_id
   LEFT JOIN purchase_suppliers s ON s.id = COALESCE(l.supplier_id, o.supplier_id)
   LEFT JOIN finance_party_supplier_links psl ON psl.purchase_supplier_id = s.id
@@ -58,7 +62,9 @@ function mapLine(row) {
     orderNo: row.order_no,
     projectName: row.project_name || null,
     projectCode: row.project_code || null,
-    product: row.display_name || null,
+    ...targetFields(row),
+    lineType: row.line_type || 'stock',
+    product: row.display_name || row.item_description || null,
     brandName: row.brand_name || null,
     supplierName: row.supplier_name || null,
     partyId: row.party_id ? Number(row.party_id) : null,

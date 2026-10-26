@@ -10,6 +10,8 @@ const {
   requireFactoryIdentity,
   updateFactoryName
 } = require('../services/factoryService');
+const { userCanViewPurchasingCost, getCurrencyCodes } = require('../services/purchasingCommon');
+const { listFactoryPurchasing } = require('../services/purchasingTargetService');
 
 const router = express.Router();
 
@@ -36,6 +38,23 @@ router.get('/identity', permissionGate(['module.factory', 'factory.identity.view
   try {
     const factory = await requireFactoryIdentity();
     res.json({ factory });
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/purchasing', permissionGate(['module.factory', 'factory.purchasing.view'], 'all'), async (req, res) => {
+  try {
+    const factory = await requireFactoryIdentity();
+    const canViewCost = await userCanViewPurchasingCost(req.session.userId);
+    const data = await listFactoryPurchasing(factory.id, { canViewCost, limit: req.query.limit });
+    const { localCurrencyCode } = await getCurrencyCodes();
+    res.json({
+      factory: { id: factory.id, code: factory.code, name: factory.name },
+      canViewCost,
+      localCurrencyCode: canViewCost ? localCurrencyCode : null,
+      ...data
+    });
   } catch (err) {
     return handleError(err, res);
   }

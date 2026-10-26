@@ -44,7 +44,7 @@ async function acceptPurchaseReceipt(userId, orderId, body = {}) {
   try {
     await conn.beginTransaction();
     const [orderRows] = await conn.query(
-      `SELECT o.*, r.project_id
+      `SELECT o.*, r.project_id, r.target_type, r.factory_id
        FROM purchase_orders o
        INNER JOIN purchase_requests r ON r.id = o.request_id
        WHERE o.id = ? FOR UPDATE`,
@@ -60,7 +60,7 @@ async function acceptPurchaseReceipt(userId, orderId, body = {}) {
     }
 
     const [lineRows] = await conn.query(
-      `SELECT pol.*, prl.project_id AS line_project_id
+      `SELECT pol.*, prl.project_id AS line_project_id, prl.factory_id AS line_factory_id
        FROM purchase_order_lines pol
        LEFT JOIN purchase_request_lines prl ON prl.id = pol.request_line_id
        WHERE pol.order_id = ? AND pol.line_status = 'active'
@@ -108,32 +108,42 @@ async function acceptPurchaseReceipt(userId, orderId, body = {}) {
         : (line.unit_price_reporting != null ? Number(line.unit_price_reporting) : null);
       const fxReporting = priced.fx_rate_to_reporting;
 
-      if (line.line_project_id == null) {
+      const isFactoryLine = line.line_project_id == null && line.line_factory_id != null;
+      if (line.line_project_id == null && !isFactoryLine) {
         throw new StockError(
           'PROJECT_LINE_MISSING',
           'Mal kabul satırının talep satırı veya proje kimliği yok. Üst talebin projesine düşülmez.',
           409
         );
       }
-      const { movementId } = await recordInbound(conn, {
-        userId,
-        productId: line.product_id,
-        warehouseId: line.warehouse_id,
-        quantity: receivedQty,
-        unitCode: line.unit_code,
-        movementType: 'RECEIPT_IN',
-        projectId: Number(line.line_project_id),
-        sourceType: 'goods_receipt',
-        sourceId: receiptId,
-        notes: input.lineNote || input.note || null,
-        unitCostTransaction: line.unit_price_transaction,
-        transactionCurrency: line.transaction_currency,
-        unitCostLocal,
-        unitCostBase,
-        fxRateToLocal: line.fx_rate_to_local,
-        fxRateToBase: fxReporting,
-        pendingCost: unitCostLocal == null
-      });
+      const lineType = line.line_type || 'stock';
+      if (lineType !== 'stock' && !isFactoryLine) {
+        throw new StockError('VALIDATION', 'Stok dışı satır yalnız fabrika siparişinde kabul edilir', 409);
+      }
+
+      // Hizmet ve duran varlık satırı teslim alındı olarak işaretlenir; stok miktarı ve maliyet katmanı oluşmaz.
+      let movementId = null;
+      if (lineType === 'stock') {
+        ({ movementId } = await recordInbound(conn, {
+          userId,
+          productId: line.product_id,
+          warehouseId: line.warehouse_id,
+          quantity: receivedQty,
+          unitCode: line.unit_code,
+          movementType: 'RECEIPT_IN',
+          projectId: isFactoryLine ? null : Number(line.line_project_id),
+          sourceType: 'goods_receipt',
+          sourceId: receiptId,
+          notes: input.lineNote || input.note || null,
+          unitCostTransaction: line.unit_price_transaction,
+          transactionCurrency: line.transaction_currency,
+          unitCostLocal,
+          unitCostBase,
+          fxRateToLocal: line.fx_rate_to_local,
+          fxRateToBase: fxReporting,
+          pendingCost: unitCostLocal == null
+        }));
+      }
 
       await conn.query(
         `UPDATE purchase_order_lines SET received_qty = ? WHERE id = ?`,
