@@ -14,7 +14,8 @@
     { "permKey": "factory.identity.manage", "name": "Fabrika kimliği düzenleme", "moduleKey": "factory" },
     { "permKey": "factory.purchasing.view", "name": "Fabrika satınalma kayıtlarını görüntüleme", "moduleKey": "factory" },
     { "permKey": "factory.overhead.view", "name": "Fabrika genel gider havuzunu görüntüleme", "moduleKey": "factory" },
-    { "permKey": "factory.overhead.manage", "name": "Fabrika genel gider sınıflandırması", "moduleKey": "factory" }
+    { "permKey": "factory.overhead.manage", "name": "Fabrika genel gider sınıflandırması", "moduleKey": "factory" },
+    { "permKey": "factory.overhead.distribute", "name": "Fabrika genel gider kesin dağıtımı ve düzeltmesi", "moduleKey": "factory" }
   ],
   "pages": [
     {

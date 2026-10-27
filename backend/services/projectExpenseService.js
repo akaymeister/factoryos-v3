@@ -4,6 +4,7 @@ const { query } = require('../config/db');
 const { getProjectById, ProjectError } = require('./projectService');
 const { resolveMoneySettings } = require('./moneyService');
 const { money, sumMoney } = require('./projectFx');
+const { lockedDistributions, distributionSources } = require('./factoryOverheadDistributionStore');
 
 function inParams(ids, prefix = 'p') {
   return {
@@ -83,10 +84,13 @@ async function allocationData(reportingCurrency) {
        GROUP BY p.id`
     )
   ]);
-  return { factory, work, weights };
+  const distributions = await lockedDistributions(reportingCurrency);
+  return { factory, work, weights, distributions };
 }
 
-function allocatedByProject({ factory, work, weights }) {
+/** Kilitli dağıtımı olan ayda eski canlı paylaştırma yerine kayıtlı dağıtım satırları kullanılır. */
+function allocatedByProject({ factory, work, weights, distributions = [] }) {
+  const replaced = new Set(distributions.filter((item) => item.replacesLegacy).map((item) => item.month));
   const weightMap = new Map(weights.map((row) => [Number(row.project_id), Number(row.weight_reporting || 0)]));
   const projectsByMonth = new Map();
   for (const row of work) {
@@ -97,6 +101,7 @@ function allocatedByProject({ factory, work, weights }) {
   const incompleteByProject = new Map();
   const months = [];
   for (const row of factory) {
+    if (replaced.has(row.month_key)) continue;
     const candidates = (projectsByMonth.get(row.month_key) || [])
       .map((projectId) => ({ projectId, weight: weightMap.get(projectId) || 0 }))
       .filter((item) => item.weight > 0)
@@ -119,13 +124,36 @@ function allocatedByProject({ factory, work, weights }) {
     });
     months.push({
       month: row.month_key,
+      basis: 'legacy',
       totalReporting: total,
       incompleteCount: incomplete,
       denominatorReporting: denominator,
       allocations
     });
   }
+  for (const item of distributions) {
+    const allocations = item.lines.map((line) => ({ projectId: line.projectId, amount: Number(line.amountReporting) }));
+    for (const line of allocations) {
+      byProject.set(line.projectId, money((byProject.get(line.projectId) || 0) + line.amount));
+    }
+    months.push({
+      month: item.month,
+      basis: 'distribution',
+      distributionId: item.distributionId,
+      totalReporting: Number(item.poolReporting),
+      incompleteCount: 0,
+      allocations
+    });
+  }
+  months.sort((a, b) => (a.month === b.month ? (a.distributionId || 0) - (b.distributionId || 0) : a.month.localeCompare(b.month)));
   return { byProject, incompleteByProject, months };
+}
+
+/** Önizleme için: dağıtım kaydı yok sayılarak eski yöntemin o aya yazdığı proje payları. */
+async function legacyMonthAllocation(monthKey, reportingCurrency) {
+  const data = await allocationData(reportingCurrency);
+  const month = allocatedByProject({ ...data, distributions: [] }).months.find((item) => item.month === monthKey);
+  return month || null;
 }
 
 async function expenseSummary(projectIds) {
@@ -251,13 +279,35 @@ async function projectExpenses(projectId) {
     if (!sourcesByMonth.has(line.month)) sourcesByMonth.set(line.month, []);
     sourcesByMonth.get(line.month).push(line);
   }
+  const distributionIds = allocation.months
+    .filter((month) => month.basis === 'distribution' && month.allocations.some((entry) => entry.projectId === id))
+    .map((month) => month.distributionId);
+  const sourcesByDistribution = new Map();
+  for (const row of await distributionSources(distributionIds)) {
+    const key = Number(row.distribution_id);
+    if (!sourcesByDistribution.has(key)) sourcesByDistribution.set(key, []);
+    sourcesByDistribution.get(key).push({
+      documentId: row.source_key,
+      documentNo: row.source_document_no,
+      sourceKind: row.source_kind,
+      occurredOn: row.occurred_on,
+      amount: Number(row.amount),
+      currencyCode: row.currency_code,
+      amountReporting: money(Number(row.amount_reporting || 0)),
+      categoryName: row.category || '',
+      expenseName: row.description || '',
+      payeeName: ''
+    });
+  }
   const allocatedMonths = allocation.months
     .map((month) => {
       const item = month.allocations.find((entry) => entry.projectId === id);
       if (!item) return null;
-      const lines = sourcesByMonth.get(month.month) || [];
+      const isDistribution = month.basis === 'distribution';
+      const lines = isDistribution ? sourcesByDistribution.get(month.distributionId) || [] : sourcesByMonth.get(month.month) || [];
       const shares = lineShares(item.amount, lines);
       return {
+        ...(isDistribution ? { basis: 'distribution', distributionId: month.distributionId } : {}),
         month: month.month,
         amountReporting: item.amount,
         factoryTotalReporting: month.totalReporting,
@@ -297,4 +347,4 @@ async function projectExpenses(projectId) {
   };
 }
 
-module.exports = { expenseSummary, projectExpenses };
+module.exports = { expenseSummary, projectExpenses, legacyMonthAllocation };

@@ -13,6 +13,7 @@ const {
 const { userCanViewPurchasingCost, getCurrencyCodes } = require('../services/purchasingCommon');
 const { listFactoryPurchasing } = require('../services/purchasingTargetService');
 const overhead = require('../services/factoryOverheadService');
+const distribution = require('../services/factoryOverheadDistributionService');
 
 const router = express.Router();
 
@@ -21,7 +22,10 @@ router.use(moduleRegistryGuard('factory'));
 
 function handleError(err, res) {
   if (err instanceof FactoryError) {
-    return res.status(err.status).json({ error: err.code, message: err.message });
+    const body = { error: err.code, message: err.message };
+    if (err.blockers) body.blockers = err.blockers;
+    if (err.fingerprint) body.fingerprint = err.fingerprint;
+    return res.status(err.status).json(body);
   }
   if (err && Number.isInteger(err.status) && err.status >= 400 && err.status < 500 && err.code) {
     return res.status(err.status).json({ error: err.code, message: err.message });
@@ -87,6 +91,50 @@ router.put('/overhead-classifications', permissionGate(['module.factory', 'facto
       req.body || {},
       req.ip || req.socket?.remoteAddress || null
     ));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/overhead/:month/distribution', permissionGate(['module.factory', 'factory.overhead.view'], 'all'), async (req, res) => {
+  try {
+    res.json(await distribution.buildPreview(req.query.factoryId, req.params.month));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.post('/overhead/:month/distribution', permissionGate(['module.factory', 'factory.overhead.distribute'], 'all'), async (req, res) => {
+  try {
+    res.status(201).json(await distribution.distribute(
+      req.session.userId,
+      req.body?.factoryId,
+      req.params.month,
+      req.body || {},
+      req.ip || req.socket?.remoteAddress || null
+    ));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.post('/overhead/:month/distribution/correction', permissionGate(['module.factory', 'factory.overhead.distribute'], 'all'), async (req, res) => {
+  try {
+    res.status(201).json(await distribution.correct(
+      req.session.userId,
+      req.body?.factoryId,
+      req.params.month,
+      req.body || {},
+      req.ip || req.socket?.remoteAddress || null
+    ));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/overhead-distributions', permissionGate(['module.factory', 'factory.overhead.view'], 'all'), async (req, res) => {
+  try {
+    res.json({ distributions: await distribution.history(req.query.factoryId, req.query.month || null) });
   } catch (err) {
     return handleError(err, res);
   }
