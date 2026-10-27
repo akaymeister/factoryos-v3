@@ -45,6 +45,22 @@ async function projectSupply(projectId, { canViewPurchaseCost, canViewStockCost 
      ORDER BY sm.movement_date, sm.id`,
     { projectId }
   );
+  let adjustments = [];
+  try {
+    adjustments = await query(
+      `SELECT a.delta_local, a.delta_reporting, a.recorded_cost_local, a.recorded_cost_reporting,
+              a.corrected_cost_local, a.corrected_cost_reporting, sm.movement_no, p.display_name, c.correction_key
+       FROM stock_cost_adjustments a
+       INNER JOIN stock_corrections c ON c.id = a.correction_id
+       INNER JOIN stock_movements sm ON sm.id = a.movement_id
+       INNER JOIN stock_products p ON p.id = sm.product_id
+       WHERE a.consumer_project_id = :projectId AND c.status = 'applied'
+       ORDER BY sm.id`,
+      { projectId }
+    );
+  } catch (err) {
+    if (!(err && err.code === 'ER_NO_SUCH_TABLE')) throw err;
+  }
   // İade satırı tüketimi azaltır: miktar ve tutarlar eksi işaretle döner, toplamlar net tüketimdir.
   const signed = (row, value) => (value == null ? null : (row.movement_type === 'PROJECT_RETURN_IN' ? -Number(value) : Number(value)));
   for (const row of issues) {
@@ -101,12 +117,30 @@ async function projectSupply(projectId, { canViewPurchaseCost, canViewStockCost 
       costRecorded: finalReporting(row)
     })),
     consumptionTotalLocal: canViewStockCost && !localIncomplete
-      ? sumMoney(issues.filter(finalLocal).map((row) => row.cost_local))
+      ? sumMoney([...issues.filter(finalLocal).map((row) => row.cost_local), ...adjustments.map((row) => row.delta_local)])
       : null,
     consumptionTotalReporting: canViewStockCost && !reportingIncomplete
-      ? sumMoney(issues.filter(finalReporting).map((row) => row.cost_reporting))
+      ? sumMoney([...issues.filter(finalReporting).map((row) => row.cost_reporting), ...adjustments.map((row) => row.delta_reporting)])
       : null,
-    consumptionKnownReporting: canViewStockCost && knownReportingValues.length ? sumMoney(knownReportingValues) : null,
+    consumptionKnownReporting: canViewStockCost && knownReportingValues.length
+      ? sumMoney([...knownReportingValues, ...adjustments.map((row) => row.delta_reporting)])
+      : null,
+    costAdjustments: canViewStockCost
+      ? adjustments.map((row) => ({
+        movementNo: row.movement_no,
+        product: row.display_name,
+        correctionKey: row.correction_key,
+        recordedCostLocal: Number(row.recorded_cost_local),
+        recordedCostReporting: Number(row.recorded_cost_reporting),
+        correctedCostLocal: Number(row.corrected_cost_local),
+        correctedCostReporting: Number(row.corrected_cost_reporting),
+        deltaLocal: Number(row.delta_local),
+        deltaReporting: Number(row.delta_reporting)
+      }))
+      : null,
+    costAdjustmentTotalReporting: canViewStockCost && adjustments.length
+      ? sumMoney(adjustments.map((row) => row.delta_reporting))
+      : null,
     consumptionUncosted: issues.filter((row) => !finalReporting(row)).length,
     money
   };

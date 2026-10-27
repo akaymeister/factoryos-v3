@@ -28,6 +28,9 @@ const STOCK_MOVEMENT_TYPE_I18N = {
   RECEIPT_IN: 'stock.movements.type.receipt_in',
   PROJECT_ISSUE_OUT: 'stock.movements.type.project_issue_out',
   PROJECT_RETURN_IN: 'stock.movements.type.project_return_in',
+  RECEIPT_REVERSAL_OUT: 'stock.movements.type.receipt_reversal_out',
+  OWNERSHIP_CORRECTION_OUT: 'stock.movements.type.ownership_correction_out',
+  OWNERSHIP_CORRECTION_IN: 'stock.movements.type.ownership_correction_in',
   SHIPMENT_OUT: 'stock.movements.type.shipment_out'
 };
 

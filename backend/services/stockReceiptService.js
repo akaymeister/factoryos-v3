@@ -51,7 +51,8 @@ function mapReceiptOrder(row) {
 function listTypeWhere(listType) {
   switch (String(listType || 'active').toLowerCase()) {
     case 'completed':
-      return ` AND o.receipt_status = 'received'`;
+      return ` AND (o.receipt_status = 'received'
+        OR (o.receipt_status = 'cancelled' AND EXISTS (SELECT 1 FROM goods_receipts gr WHERE gr.purchase_order_id = o.id)))`;
     case 'variances':
       return ` AND o.receipt_status = 'partial_received'`;
     case 'active':
@@ -111,7 +112,9 @@ async function getReceiptsSummary() {
   const rows = await query(
     `SELECT
       SUM(CASE WHEN o.receipt_status IN ('waiting_receipt','partial_received') AND o.status NOT IN ('cancelled') THEN 1 ELSE 0 END) AS active_orders,
-      SUM(CASE WHEN o.receipt_status = 'received' THEN 1 ELSE 0 END) AS completed_receipts,
+      SUM(CASE WHEN o.receipt_status = 'received'
+        OR (o.receipt_status = 'cancelled' AND EXISTS (SELECT 1 FROM goods_receipts gr WHERE gr.purchase_order_id = o.id))
+        THEN 1 ELSE 0 END) AS completed_receipts,
       SUM(CASE WHEN o.receipt_status = 'partial_received' THEN 1 ELSE 0 END) AS pending_variances
      FROM purchase_orders o`
   );
@@ -221,6 +224,10 @@ async function getReceiptOrderDetail(orderId, userId) {
   order.canViewCost = canViewCost;
   order.canAccept = ['finance_notified', 'completed', 'in_processing'].includes(rows[0].status)
     && rows[0].receipt_status !== 'received';
+  const { receiptActionsForOrder } = require('./stockReceiptCancelService');
+  const actions = await receiptActionsForOrder(orderId);
+  order.receipts = actions.receipts;
+  const closable = ['in_processing', 'finance_notified', 'completed'].includes(rows[0].status);
   order.lines = lineRows.map((line) => {
     const ordered = Number(line.quantity);
     const received = Number(line.received_qty || 0);
@@ -242,9 +249,27 @@ async function getReceiptOrderDetail(orderId, userId) {
       varianceQty: variance,
       note: '—',
       status,
-      unitCode: line.unit_code
+      unitCode: line.unit_code,
+      canCloseRemainder: closable && ordered - received > 0.000001 && !actions.blockedLines.has(Number(line.id)),
+      financeLinked: actions.blockedLines.has(Number(line.id))
     };
   });
+  const closedRows = await query(
+    `SELECT pol.id, pol.quantity, pol.unit_code, pol.cancel_reason,
+            COALESCE(sp.display_name, sp.material_name, pol.item_description) AS product_name
+     FROM purchase_order_lines pol
+     LEFT JOIN stock_products sp ON sp.id = pol.product_id
+     WHERE pol.order_id = :orderId AND pol.line_status = 'cancelled_with_reason'
+     ORDER BY pol.line_no`,
+    { orderId }
+  );
+  order.closedLines = closedRows.map((line) => ({
+    id: Number(line.id),
+    productName: line.product_name,
+    quantity: Number(line.quantity),
+    unitCode: line.unit_code,
+    reason: line.cancel_reason || null
+  }));
   order.companyBranding = await getCompanyBranding();
   return order;
 }

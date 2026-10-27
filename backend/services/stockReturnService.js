@@ -1,8 +1,9 @@
 'use strict';
 
 const crypto = require('crypto');
-const { withTransaction } = require('../config/db');
-const { StockError, nextSequence, parseQty } = require('./stockCommon');
+const { query, withTransaction } = require('../config/db');
+const { StockError, nextSequence, parseQty, getUserWarehouseScopeIds, warehouseScopeSql } = require('./stockCommon');
+const { getCurrencyCodes } = require('./purchasingCommon');
 const { assertWarehouseAccess } = require('./stockWarehouseService');
 const { adjustBalance } = require('./stockBalanceService');
 const { claimStockOutRequest, parseIdempotencyKey } = require('./stockOutService');
@@ -20,6 +21,21 @@ function returnFingerprint(movementId, quantity, notes) {
     quantity,
     notes
   })).digest('hex');
+}
+
+/** Çıkışın katman detayı düzeltmeyle kurulmuş veya maliyetine tarihsel fark yazılmışsa true. */
+async function historyCorrected(conn, movementId) {
+  try {
+    const [rows] = await conn.query(
+      `SELECT (SELECT COUNT(*) FROM stock_cost_consumptions WHERE movement_id = ? AND correction_id IS NOT NULL) AS rebuilt,
+              (SELECT COUNT(*) FROM stock_cost_adjustments WHERE movement_id = ?) AS adjusted`,
+      [movementId, movementId]
+    );
+    return Number(rows[0].rebuilt) > 0 || Number(rows[0].adjusted) > 0;
+  } catch (err) {
+    if (err && (err.code === 'ER_NO_SUCH_TABLE' || err.code === 'ER_BAD_FIELD_ERROR')) return false;
+    throw err;
+  }
 }
 
 /**
@@ -75,6 +91,13 @@ async function createIssueReturn(userId, body, idempotencyKey) {
       throw new StockError(
         'RETURN_SOURCE_UNTRACEABLE',
         'Çıkışın FIFO katman detayı eksik; iade kaynağı belirlenemiyor',
+        409
+      );
+    }
+    if (await historyCorrected(conn, movementId)) {
+      throw new StockError(
+        'RETURN_HISTORY_CORRECTED',
+        'Bu çıkış tarihsel FIFO düzeltmesine konu; iade katmanı ve maliyeti kesin değil. Ayrı onay gerekir.',
         409
       );
     }
@@ -199,4 +222,169 @@ async function createIssueReturn(userId, body, idempotencyKey) {
   });
 }
 
-module.exports = { createIssueReturn };
+async function optionalQuery(sql, params) {
+  try {
+    return await query(sql, params);
+  } catch (err) {
+    if (err && (err.code === 'ER_NO_SUCH_TABLE' || err.code === 'ER_BAD_FIELD_ERROR')) return [];
+    throw err;
+  }
+}
+
+function sourceType(row) {
+  if (row.project_id == null) return 'factory';
+  return Number(row.project_id) === Number(row.consumer_project_id) ? 'own' : 'project';
+}
+
+/**
+ * İade ekranı listesi: projeye yapılmış çıkışlar, iade edilen ve iade edilebilir miktar, FIFO katman detayı.
+ * Maliyet alanları yalnız stock.cost.view yetkisiyle döner.
+ */
+async function listReturnableIssues(userId, { projectId = null, status = 'open', limit = 100 } = {}, canViewCost = false) {
+  const scope = warehouseScopeSql('sm', await getUserWarehouseScopeIds(userId));
+  const maxRows = Math.min(Math.max(Math.floor(Number(limit)) || 100, 1), 500);
+  const params = { ...scope.params };
+  let projectSql = '';
+  if (projectId) {
+    projectSql = ' AND sm.consumer_project_id = :projectId';
+    params.projectId = Number(projectId);
+  }
+  const issues = await query(
+    `SELECT sm.id, sm.movement_no, sm.movement_date, sm.product_id, sm.warehouse_id, sm.quantity, sm.unit_code,
+            sm.project_id, sm.consumer_project_id, sm.cost_local, sm.cost_reporting, sm.notes,
+            sp.product_code, sp.display_name, w.name AS warehouse_name,
+            cp.project_code AS consumer_code, cp.project_name AS consumer_name,
+            spj.project_code AS source_code, spj.project_name AS source_name
+     FROM stock_movements sm
+     INNER JOIN stock_products sp ON sp.id = sm.product_id
+     INNER JOIN stock_warehouses w ON w.id = sm.warehouse_id
+     LEFT JOIN projects cp ON cp.id = sm.consumer_project_id
+     LEFT JOIN projects spj ON spj.id = sm.project_id
+     WHERE sm.movement_type = 'PROJECT_ISSUE_OUT' AND sm.consumer_project_id IS NOT NULL${projectSql}${scope.sql}
+     ORDER BY sm.id DESC${status === 'all' ? ` LIMIT ${maxRows}` : ''}`,
+    params
+  );
+  const ids = issues.map((row) => Number(row.id));
+  const consumptions = ids.length
+    ? await query(
+      `SELECT id, movement_id, layer_id, quantity, unit_cost_local_snapshot, unit_cost_reporting_snapshot
+       FROM stock_cost_consumptions WHERE movement_id IN (:ids) ORDER BY id`,
+      { ids }
+    )
+    : [];
+  const consIds = consumptions.map((row) => Number(row.id));
+  const returned = consIds.length
+    ? await optionalQuery(
+      `SELECT consumption_id, SUM(quantity) AS qty FROM stock_cost_returns WHERE consumption_id IN (:consIds) GROUP BY consumption_id`,
+      { consIds }
+    )
+    : [];
+  const corrected = ids.length
+    ? await optionalQuery(
+      `SELECT movement_id FROM stock_cost_consumptions WHERE movement_id IN (:ids) AND correction_id IS NOT NULL
+       UNION SELECT movement_id FROM stock_cost_adjustments WHERE movement_id IN (:ids)`,
+      { ids }
+    )
+    : [];
+  const returnedBy = new Map(returned.map((row) => [Number(row.consumption_id), Number(row.qty)]));
+  const correctedIds = new Set(corrected.map((row) => Number(row.movement_id)));
+  const consBy = new Map();
+  for (const row of consumptions) {
+    const list = consBy.get(Number(row.movement_id)) || [];
+    list.push(row);
+    consBy.set(Number(row.movement_id), list);
+  }
+
+  const items = issues.map((row) => {
+    const cons = consBy.get(Number(row.id)) || [];
+    const issued = Number(row.quantity);
+    const traced = cons.reduce((sum, c) => sum + Number(c.quantity), 0);
+    const returnedQty = round6(cons.reduce((sum, c) => sum + (returnedBy.get(Number(c.id)) || 0), 0));
+    let blockedReason = null;
+    if (!cons.length || Math.abs(traced - issued) > QTY_EPS) blockedReason = 'untraceable';
+    else if (correctedIds.has(Number(row.id))) blockedReason = 'history_corrected';
+    const cost = (value) => (canViewCost && value != null ? Number(value) : null);
+    return {
+      movementId: Number(row.id),
+      movementNo: row.movement_no,
+      movementDate: row.movement_date instanceof Date ? row.movement_date.toISOString().slice(0, 10) : String(row.movement_date).slice(0, 10),
+      productId: Number(row.product_id),
+      productCode: row.product_code,
+      productName: row.display_name,
+      warehouseId: Number(row.warehouse_id),
+      warehouseName: row.warehouse_name,
+      unitCode: row.unit_code,
+      consumerProjectId: Number(row.consumer_project_id),
+      consumerProjectCode: row.consumer_code,
+      consumerProjectName: row.consumer_name,
+      sourceType: sourceType(row),
+      sourceProjectId: row.project_id == null ? null : Number(row.project_id),
+      sourceProjectCode: row.source_code || null,
+      sourceProjectName: row.source_name || null,
+      issuedQty: issued,
+      returnedQty,
+      returnableQty: blockedReason ? 0 : round6(issued - returnedQty),
+      blockedReason,
+      notes: row.notes || null,
+      costLocal: cost(row.cost_local),
+      costReporting: cost(row.cost_reporting),
+      layers: cons.map((c) => {
+        const back = returnedBy.get(Number(c.id)) || 0;
+        return {
+          layerId: Number(c.layer_id),
+          quantity: Number(c.quantity),
+          returnedQty: back,
+          openQty: round6(Number(c.quantity) - back),
+          unitCostLocal: cost(c.unit_cost_local_snapshot),
+          unitCostReporting: cost(c.unit_cost_reporting_snapshot)
+        };
+      })
+    };
+  });
+
+  const returnsParams = { ...scope.params };
+  let returnsProject = '';
+  if (projectId) {
+    returnsProject = ' AND sm.consumer_project_id = :projectId';
+    returnsParams.projectId = Number(projectId);
+  }
+  const history = await optionalQuery(
+    `SELECT sm.id, sm.movement_no, sm.movement_date, sm.quantity, sm.unit_code, sm.cost_local, sm.cost_reporting, sm.notes,
+            sm.return_of_movement_id, o.movement_no AS return_of_no, sp.display_name,
+            cp.project_code AS consumer_code, cp.project_name AS consumer_name, u.full_name AS created_by_name
+     FROM stock_movements sm
+     INNER JOIN stock_movements o ON o.id = sm.return_of_movement_id
+     INNER JOIN stock_products sp ON sp.id = sm.product_id
+     LEFT JOIN projects cp ON cp.id = sm.consumer_project_id
+     LEFT JOIN users u ON u.id = sm.created_by
+     WHERE sm.movement_type = 'PROJECT_RETURN_IN'${returnsProject}${scope.sql}
+     ORDER BY sm.id DESC
+     LIMIT 50`,
+    returnsParams
+  );
+  const codes = await getCurrencyCodes();
+  return {
+    localCurrencyCode: codes.localCurrencyCode || null,
+    reportingCurrencyCode: codes.reportingCurrencyCode || null,
+    canViewCost,
+    issues: status === 'all' ? items : items.filter((item) => item.returnableQty > QTY_EPS).slice(0, maxRows),
+    returns: history.map((row) => ({
+      movementId: Number(row.id),
+      movementNo: row.movement_no,
+      movementDate: row.movement_date instanceof Date ? row.movement_date.toISOString().slice(0, 10) : String(row.movement_date).slice(0, 10),
+      returnOfMovementId: Number(row.return_of_movement_id),
+      returnOfMovementNo: row.return_of_no,
+      productName: row.display_name,
+      consumerProjectCode: row.consumer_code,
+      consumerProjectName: row.consumer_name,
+      quantity: Number(row.quantity),
+      unitCode: row.unit_code,
+      costLocal: canViewCost && row.cost_local != null ? Number(row.cost_local) : null,
+      costReporting: canViewCost && row.cost_reporting != null ? Number(row.cost_reporting) : null,
+      notes: row.notes || null,
+      createdByName: row.created_by_name || null
+    }))
+  };
+}
+
+module.exports = { createIssueReturn, listReturnableIssues };

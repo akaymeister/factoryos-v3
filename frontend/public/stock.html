@@ -583,6 +583,37 @@
               <button type="submit" class="fos-btn fos-btn-primary" data-perm="stock.out.create" data-i18n="stock.out.submit">Çıkış Kaydet</button>
             </form>
           </div>
+          <div class="fos-card fos-form-section" id="outReturnsCard">
+            <div class="fos-page-header fos-page-header-compact">
+              <div>
+                <h3 class="fos-settings-title" data-i18n="stock.returns.title">Proje iadeleri</h3>
+                <p class="fos-field-hint" data-i18n="stock.returns.subtitle">Projeye yapılmış çıkışı seçin. İade, çıkışın tükettiği FIFO katmanına aynı birim maliyetle döner ve proje malzeme maliyetini azaltır.</p>
+              </div>
+            </div>
+            <div class="fos-users-filter-bar">
+              <div class="fos-field">
+                <label for="returnsFilterProject" data-i18n="stock.returns.filter.project">Hedef proje</label>
+                <select id="returnsFilterProject"></select>
+              </div>
+              <div class="fos-field">
+                <label for="returnsFilterStatus" data-i18n="stock.returns.filter.status">Durum</label>
+                <select id="returnsFilterStatus">
+                  <option value="open" data-i18n="stock.returns.filter.open">İade edilebilir</option>
+                  <option value="all" data-i18n="stock.returns.filter.all">Tüm çıkışlar</option>
+                </select>
+              </div>
+            </div>
+            <div id="returnsMessage" class="fos-alert" hidden></div>
+            <p id="returnsEmpty" class="fos-empty-state" data-i18n="stock.returns.empty" hidden>İade edilebilir proje çıkışı yok.</p>
+            <div class="fos-table-wrap" id="returnsTableWrap" hidden>
+              <table class="fos-table" id="returnsTable"><thead></thead><tbody></tbody></table>
+            </div>
+            <h3 class="fos-settings-title" data-i18n="stock.returns.history.title">İade geçmişi</h3>
+            <p id="returnsHistoryEmpty" class="fos-empty-state" data-i18n="stock.returns.history.empty" hidden>Henüz iade kaydı yok.</p>
+            <div class="fos-table-wrap" id="returnsHistoryWrap" hidden>
+              <table class="fos-table" id="returnsHistoryTable"><thead></thead><tbody></tbody></table>
+            </div>
+          </div>
         </section>
 
         <section class="fos-panel" id="panel-movements" data-perm="stock.movements.view">
@@ -651,7 +682,8 @@
       },
       movements: [],
       projects: [],
-      outCoverage: null
+      outCoverage: null,
+      returns: { issues: [], returns: [], canViewCost: false, localCurrencyCode: null, reportingCurrencyCode: null }
     };
 
     const productModal = createStockProductModal({
@@ -1417,6 +1449,223 @@
         : `<tr><td colspan="7" class="fos-empty-state">${t('stock.movements.subtitle')}</td></tr>`;
     }
 
+    function projectLabel(code, name) {
+      return `${code || ''} ${name || ''}`.trim() || '—';
+    }
+
+    function returnSourceLabel(row) {
+      if (row.sourceType === 'factory') return t('stock.returns.source.factory');
+      if (row.sourceType === 'own') return t('stock.returns.source.own');
+      return projectLabel(row.sourceProjectCode, row.sourceProjectName);
+    }
+
+    function returnStatusCell(row, canReturn) {
+      if (row.blockedReason) {
+        const key = row.blockedReason === 'untraceable' ? 'stock.returns.blocked.untraceable' : 'stock.returns.blocked.history';
+        return `<span class="fos-badge fos-badge-warning fos-badge-sm">${escapeHtml(t(key))}</span>`;
+      }
+      if (row.returnableQty <= 0.000001) {
+        return `<span class="fos-badge fos-badge-neutral fos-badge-sm">${escapeHtml(t('stock.returns.status.fully_returned'))}</span>`;
+      }
+      return canReturn
+        ? `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-return-issue="${row.movementId}">${escapeHtml(t('stock.returns.action'))}</button>`
+        : '';
+    }
+
+    function populateReturnsProjectFilter() {
+      const select = document.getElementById('returnsFilterProject');
+      if (!select) return;
+      const current = select.value;
+      select.innerHTML = `<option value="">${escapeHtml(t('stock.products.filter.all'))}</option>${state.projects
+        .map((p) => `<option value="${p.id}">${escapeHtml(projectLabel(p.projectCode, p.projectName))}</option>`).join('')}`;
+      select.value = current;
+    }
+
+    function renderReturns() {
+      const data = state.returns;
+      const showCost = data.canViewCost;
+      const canReturn = hasPermission('stock.out.return');
+      const table = document.getElementById('returnsTable');
+      const wrap = document.getElementById('returnsTableWrap');
+      const empty = document.getElementById('returnsEmpty');
+      if (!table || !wrap || !empty) return;
+      table.querySelector('thead').innerHTML = `<tr>
+        <th>${escapeHtml(t('stock.returns.column.issue_no'))}</th>
+        <th>${escapeHtml(t('stock.movements.field.date'))}</th>
+        <th>${escapeHtml(t('page.stock.products'))}</th>
+        <th>${escapeHtml(t('page.stock.warehouses'))}</th>
+        <th>${escapeHtml(t('stock.returns.column.destination'))}</th>
+        <th>${escapeHtml(t('stock.returns.column.source'))}</th>
+        <th>${escapeHtml(t('stock.returns.column.issued'))}</th>
+        <th>${escapeHtml(t('stock.returns.column.returned'))}</th>
+        <th>${escapeHtml(t('stock.returns.column.returnable'))}</th>
+        ${showCost ? `<th>${escapeHtml(t('stock.returns.column.issue_cost'))}</th>` : ''}
+        <th class="fos-table-actions-col">${escapeHtml(t('admin.table.actions'))}</th>
+      </tr>`;
+      const rows = data.issues || [];
+      wrap.hidden = !rows.length;
+      empty.hidden = rows.length > 0;
+      table.querySelector('tbody').innerHTML = rows.map((row) => `<tr>
+        <td class="mono">${escapeHtml(row.movementNo)}</td>
+        <td>${escapeHtml(row.movementDate || '')}</td>
+        <td>${escapeHtml(row.productCode || '')} ${escapeHtml(row.productName || '')}</td>
+        <td>${escapeHtml(row.warehouseName || '')}</td>
+        <td>${escapeHtml(projectLabel(row.consumerProjectCode, row.consumerProjectName))}</td>
+        <td>${escapeHtml(returnSourceLabel(row))}</td>
+        <td>${escapeHtml(String(row.issuedQty))} ${escapeHtml(row.unitCode || '')}</td>
+        <td>${escapeHtml(String(row.returnedQty))}</td>
+        <td>${escapeHtml(String(row.returnableQty))}</td>
+        ${showCost ? `<td>${formatMoneyValue(row.costReporting, data.reportingCurrencyCode)}</td>` : ''}
+        <td>${returnStatusCell(row, canReturn)}</td>
+      </tr>`).join('');
+
+      const history = data.returns || [];
+      const historyTable = document.getElementById('returnsHistoryTable');
+      const historyWrap = document.getElementById('returnsHistoryWrap');
+      const historyEmpty = document.getElementById('returnsHistoryEmpty');
+      if (!historyTable || !historyWrap || !historyEmpty) return;
+      historyTable.querySelector('thead').innerHTML = `<tr>
+        <th>${escapeHtml(t('stock.returns.column.return_no'))}</th>
+        <th>${escapeHtml(t('stock.movements.field.date'))}</th>
+        <th>${escapeHtml(t('stock.returns.column.issue_no'))}</th>
+        <th>${escapeHtml(t('page.stock.products'))}</th>
+        <th>${escapeHtml(t('stock.returns.column.destination'))}</th>
+        <th>${escapeHtml(t('stock.movements.field.quantity'))}</th>
+        ${showCost ? `<th>${escapeHtml(t('stock.returns.column.return_cost'))}</th>` : ''}
+        <th>${escapeHtml(t('stock.out.field.notes'))}</th>
+      </tr>`;
+      historyWrap.hidden = !history.length;
+      historyEmpty.hidden = history.length > 0;
+      historyTable.querySelector('tbody').innerHTML = history.map((row) => `<tr>
+        <td class="mono">${escapeHtml(row.movementNo)}</td>
+        <td>${escapeHtml(row.movementDate || '')}</td>
+        <td class="mono">${escapeHtml(row.returnOfMovementNo || '')}</td>
+        <td>${escapeHtml(row.productName || '')}</td>
+        <td>${escapeHtml(projectLabel(row.consumerProjectCode, row.consumerProjectName))}</td>
+        <td>${escapeHtml(String(row.quantity))} ${escapeHtml(row.unitCode || '')}</td>
+        ${showCost ? `<td>${formatMoneyValue(row.costReporting, data.reportingCurrencyCode)}</td>` : ''}
+        <td>${escapeHtml(row.notes || '—')}</td>
+      </tr>`).join('');
+    }
+
+    async function loadReturnsData() {
+      if (!hasPermission('stock.out.view')) return;
+      const params = new URLSearchParams({ status: document.getElementById('returnsFilterStatus')?.value || 'open' });
+      const projectId = document.getElementById('returnsFilterProject')?.value;
+      if (projectId) params.set('projectId', projectId);
+      state.returns = await fetchJson(`/api/stock/out/returnable?${params.toString()}`);
+      renderReturns();
+    }
+
+    function returnLayerTable(issue, showCost) {
+      const currency = state.returns;
+      return `<div class="fos-table-wrap"><table class="fos-table fos-table-compact">
+        <thead><tr>
+          <th>${escapeHtml(t('stock.returns.layer.layer'))}</th>
+          <th>${escapeHtml(t('stock.returns.column.issued'))}</th>
+          <th>${escapeHtml(t('stock.returns.column.returned'))}</th>
+          <th>${escapeHtml(t('stock.returns.column.returnable'))}</th>
+          ${showCost ? `<th>${escapeHtml(t('stock.returns.layer.unit_cost_local'))}</th><th>${escapeHtml(t('stock.returns.layer.unit_cost_reporting'))}</th>` : ''}
+        </tr></thead>
+        <tbody>${issue.layers.map((layer) => `<tr>
+          <td class="mono">#${escapeHtml(String(layer.layerId))}</td>
+          <td>${escapeHtml(String(layer.quantity))}</td>
+          <td>${escapeHtml(String(layer.returnedQty))}</td>
+          <td>${escapeHtml(String(layer.openQty))}</td>
+          ${showCost ? `<td>${formatMoneyValue(layer.unitCostLocal, currency.localCurrencyCode)}</td><td>${formatMoneyValue(layer.unitCostReporting, currency.reportingCurrencyCode)}</td>` : ''}
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+    }
+
+    function returnErrorMessage(err) {
+      const map = {
+        RETURN_EXCEEDS: 'stock.returns.error.exceeds',
+        RETURN_HISTORY_CORRECTED: 'stock.returns.blocked.history',
+        RETURN_SOURCE_UNTRACEABLE: 'stock.returns.blocked.untraceable',
+        IDEMPOTENCY_CONFLICT: 'stock.returns.error.busy'
+      };
+      return map[err.code] ? t(map[err.code]) : (err.message || t('stock.returns.error.generic'));
+    }
+
+    function openReturnModal(issue) {
+      const showCost = state.returns.canViewCost;
+      const returnKey = globalThis.crypto?.randomUUID
+        ? crypto.randomUUID()
+        : `return-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const field = (label, value) => `<div class="fos-field"><label>${escapeHtml(label)}</label><input value="${escapeHtml(value)}" readonly /></div>`;
+      modal.open({
+        title: t('stock.returns.modal.title'),
+        modalClass: 'fos-modal-lg',
+        bodyHtml: `
+          ${field(t('stock.returns.column.issue_no'), `${issue.movementNo} · ${issue.movementDate}`)}
+          ${field(t('page.stock.products'), `${issue.productCode || ''} ${issue.productName || ''} · ${issue.warehouseName || ''}`)}
+          ${field(t('stock.returns.column.destination'), projectLabel(issue.consumerProjectCode, issue.consumerProjectName))}
+          ${field(t('stock.returns.column.source'), returnSourceLabel(issue))}
+          ${field(t('stock.returns.column.issued'), `${issue.issuedQty} ${issue.unitCode || ''}`)}
+          ${field(t('stock.returns.column.returned'), `${issue.returnedQty} ${issue.unitCode || ''}`)}
+          ${field(t('stock.returns.column.returnable'), `${issue.returnableQty} ${issue.unitCode || ''}`)}
+          <h3 class="fos-settings-title">${escapeHtml(t('stock.returns.layer.title'))}</h3>
+          <p class="fos-field-hint">${escapeHtml(t('stock.returns.layer.hint'))}</p>
+          ${returnLayerTable(issue, showCost)}
+          <div class="fos-field">
+            <label for="returnQuantity">${escapeHtml(t('stock.returns.field.quantity'))}</label>
+            <input id="returnQuantity" type="number" min="0.000001" step="any" max="${issue.returnableQty}" value="${issue.returnableQty}" />
+          </div>
+          <div class="fos-field">
+            <label for="returnNotes">${escapeHtml(t('stock.out.field.notes'))}</label>
+            <input id="returnNotes" />
+          </div>
+          <p class="fos-field-hint">${escapeHtml(t('stock.returns.modal.no_finance'))}</p>`,
+        saveLabel: t('stock.returns.modal.save'),
+        onSave: async () => {
+          const quantity = Number(document.getElementById('returnQuantity')?.value);
+          if (!Number.isFinite(quantity) || quantity <= 0) throw new Error(t('stock.returns.validation.quantity'));
+          if (quantity > issue.returnableQty + 0.000001) throw new Error(t('stock.returns.error.exceeds'));
+          const saveBtn = document.getElementById('entityEditModalSave');
+          if (saveBtn) saveBtn.disabled = true;
+          try {
+            const result = await fetchJson('/api/stock/out/returns', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Idempotency-Key': returnKey },
+              body: JSON.stringify({
+                movementId: issue.movementId,
+                quantity,
+                notes: document.getElementById('returnNotes')?.value.trim() || null
+              })
+            });
+            const message = document.getElementById('returnsMessage');
+            if (message) {
+              message.hidden = false;
+              message.className = 'fos-alert fos-alert-success';
+              message.textContent = t('stock.returns.success', {
+                no: result.movement?.movementNo || '',
+                issue: issue.movementNo,
+                qty: result.quantity
+              });
+            }
+          } catch (err) {
+            throw new Error(returnErrorMessage(err));
+          } finally {
+            if (saveBtn) saveBtn.disabled = false;
+          }
+          await loadReturnsData();
+          if (hasPermission('stock.movements.view')) {
+            const movementData = await fetchJson('/api/stock/movements');
+            state.movements = movementData.movements || [];
+            renderMovements();
+          }
+          if (hasPermission('stock.products.view')) {
+            const products = await fetchJson('/api/stock/products');
+            state.products = products.products || [];
+            populateOutForm();
+          }
+          if (hasPermission('stock.control.view')) await loadControlData();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
     function applySubcategoryOrder(warehouseId, subcategories) {
       const warehouse = state.warehouses.find((item) => String(item.id) === String(warehouseId));
       if (warehouse) {
@@ -1627,17 +1876,222 @@
       </table></div>`;
     }
 
+    function receiptDocumentsSection(order) {
+      const receipts = order.receipts || [];
+      if (!receipts.length) return '';
+      const canCancel = hasPermission('stock.receipts.cancel');
+      const rows = receipts.map((receipt) => {
+        const items = receipt.items.map((item) => `${item.productName || '—'} ${item.receivedQty} ${item.unitCode || ''}`.trim()).join('; ');
+        const statusBadge = receipt.status === 'cancelled'
+          ? `<span class="fos-badge fos-badge-neutral fos-badge-sm">${escapeHtml(t('stock.receipts.doc.status.cancelled'))}</span>`
+          : `<span class="fos-badge fos-badge-success fos-badge-sm">${escapeHtml(t('stock.receipts.doc.status.posted'))}</span>`;
+        let action = '';
+        if (receipt.canCancel && canCancel) {
+          action = `<button type="button" class="fos-btn fos-btn-danger fos-btn-sm" data-receipt-cancel="${receipt.id}">${escapeHtml(t('stock.receipts.cancel.action'))}</button>`;
+        } else if (receipt.blockedReason && receipt.blockedReason !== 'cancelled') {
+          action = `<span class="fos-badge fos-badge-warning fos-badge-sm">${escapeHtml(t(`stock.receipts.doc.blocked.${receipt.blockedReason}`))}</span>`;
+        }
+        const cancelNote = receipt.status === 'cancelled' && receipt.cancelReason
+          ? `<div class="fos-field-hint">${escapeHtml(receipt.cancelReason)}</div>`
+          : '';
+        return `<tr>
+          <td class="mono">${escapeHtml(receipt.receiptNo)}</td>
+          <td>${escapeHtml(formatReceiptDate(receipt.receivedAt))}</td>
+          <td>${escapeHtml(receipt.receivedByName || '—')}</td>
+          <td class="fos-table-cell-wrap">${escapeHtml(items)}</td>
+          <td>${statusBadge}${cancelNote}</td>
+          <td>${action}</td>
+        </tr>`;
+      }).join('');
+      return `<h3 class="fos-settings-title">${escapeHtml(t('stock.receipts.doc.title'))}</h3>
+        <div class="fos-table-wrap"><table class="fos-table fos-table-compact" id="receiptDocsTable">
+          <thead><tr>
+            <th>${escapeHtml(t('stock.receipts.doc.no'))}</th>
+            <th>${escapeHtml(t('stock.receipts.doc.date'))}</th>
+            <th>${escapeHtml(t('stock.receipts.doc.by'))}</th>
+            <th>${escapeHtml(t('stock.receipts.doc.items'))}</th>
+            <th>${escapeHtml(t('stock.receipts.field.status'))}</th>
+            <th class="fos-table-actions-col">${escapeHtml(t('admin.table.actions'))}</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>`;
+    }
+
+    function receiptClosedLinesSection(order) {
+      const closed = order.closedLines || [];
+      if (!closed.length) return '';
+      return `<h3 class="fos-settings-title">${escapeHtml(t('stock.receipts.close.history_title'))}</h3>
+        <div class="fos-table-wrap"><table class="fos-table fos-table-compact" id="receiptClosedTable">
+          <thead><tr>
+            <th>${escapeHtml(t('stock.receipts.line.product_name'))}</th>
+            <th>${escapeHtml(t('stock.receipts.close.closed_qty'))}</th>
+            <th>${escapeHtml(t('stock.receipts.close.reason'))}</th>
+          </tr></thead>
+          <tbody>${closed.map((line) => `<tr>
+            <td>${escapeHtml(line.productName || '—')}</td>
+            <td>${escapeHtml(String(line.quantity))} ${escapeHtml(line.unitCode || '')}</td>
+            <td class="fos-table-cell-wrap">${escapeHtml(line.reason || '—')}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+    }
+
+    function receiptRemainderSection(order) {
+      const open = (order.lines || []).filter((line) => line.acceptQty > 0.000001);
+      if (!open.length) return receiptClosedLinesSection(order);
+      const canClose = hasPermission('stock.receipts.close');
+      const rows = open.map((line) => {
+        let action = '';
+        if (line.canCloseRemainder && canClose) {
+          action = `<button type="button" class="fos-btn fos-btn-secondary fos-btn-sm" data-line-close="${line.id}">${escapeHtml(t('stock.receipts.close.action'))}</button>`;
+        } else if (line.financeLinked) {
+          action = `<span class="fos-badge fos-badge-warning fos-badge-sm">${escapeHtml(t('stock.receipts.close.finance_linked'))}</span>`;
+        }
+        return `<tr>
+          <td>${escapeHtml(line.productName || line.itemDescription || '—')}</td>
+          <td>${escapeHtml(String(line.orderedQty))} ${escapeHtml(line.unitCode || '')}</td>
+          <td>${escapeHtml(String(line.receivedQty))}</td>
+          <td>${escapeHtml(String(line.acceptQty))}</td>
+          <td>${action}</td>
+        </tr>`;
+      }).join('');
+      return `<h3 class="fos-settings-title">${escapeHtml(t('stock.receipts.close.title'))}</h3>
+        <div class="fos-table-wrap"><table class="fos-table fos-table-compact" id="receiptRemainderTable">
+          <thead><tr>
+            <th>${escapeHtml(t('stock.receipts.line.product_name'))}</th>
+            <th>${escapeHtml(t('stock.receipts.line.ordered_qty'))}</th>
+            <th>${escapeHtml(t('stock.receipts.line.received_qty'))}</th>
+            <th>${escapeHtml(t('stock.receipts.close.open_qty'))}</th>
+            <th class="fos-table-actions-col">${escapeHtml(t('admin.table.actions'))}</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>${receiptClosedLinesSection(order)}`;
+    }
+
+    function receiptActionError(err) {
+      const map = {
+        RECEIPT_STOCK_CONSUMED: 'stock.receipts.doc.blocked.stock_consumed',
+        RECEIPT_FINANCE_LINKED: 'stock.receipts.doc.blocked.finance_linked',
+        RECEIPT_ALREADY_CANCELLED: 'stock.receipts.doc.status.cancelled',
+        LINE_FINANCE_LINKED: 'stock.receipts.close.finance_linked',
+        NOTHING_TO_CLOSE: 'stock.receipts.close.nothing'
+      };
+      return map[err.code] ? t(map[err.code]) : (err.message || t('stock.returns.error.generic'));
+    }
+
+    function openReceiptCancelModal(order, receipt) {
+      const cancelKey = globalThis.crypto?.randomUUID
+        ? crypto.randomUUID()
+        : `receipt-cancel-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      const items = receipt.items.map((item) => `<tr>
+        <td>${escapeHtml(item.productName || '—')}</td>
+        <td>${escapeHtml(String(item.receivedQty))} ${escapeHtml(item.unitCode || '')}</td>
+      </tr>`).join('');
+      modal.open({
+        title: t('stock.receipts.cancel.title'),
+        bodyHtml: `
+          <p>${escapeHtml(t('stock.receipts.cancel.summary', { no: receipt.receiptNo, order: order.orderNo }))}</p>
+          <div class="fos-table-wrap"><table class="fos-table fos-table-compact"><thead><tr>
+            <th>${escapeHtml(t('stock.receipts.line.product_name'))}</th>
+            <th>${escapeHtml(t('stock.receipts.line.received_qty'))}</th>
+          </tr></thead><tbody>${items}</tbody></table></div>
+          <p class="fos-field-hint">${escapeHtml(t('stock.receipts.cancel.hint'))}</p>
+          <div class="fos-field">
+            <label for="receiptCancelReason">${escapeHtml(t('stock.receipts.cancel.reason'))}</label>
+            <textarea id="receiptCancelReason" rows="3"></textarea>
+          </div>`,
+        saveLabel: t('stock.receipts.cancel.save'),
+        saveDanger: true,
+        onSave: async () => {
+          const reason = document.getElementById('receiptCancelReason')?.value.trim() || '';
+          if (reason.length < 5) throw new Error(t('stock.receipts.validation.reason'));
+          const saveBtn = document.getElementById('entityEditModalSave');
+          if (saveBtn) saveBtn.disabled = true;
+          try {
+            await fetchJson(`/api/stock/receipts/goods/${receipt.id}/cancel`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Idempotency-Key': cancelKey },
+              body: JSON.stringify({ reason })
+            });
+          } catch (err) {
+            throw new Error(receiptActionError(err));
+          } finally {
+            if (saveBtn) saveBtn.disabled = false;
+          }
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    function openLineCloseModal(order, line) {
+      modal.open({
+        title: t('stock.receipts.close.title'),
+        bodyHtml: `
+          <div class="fos-field"><label>${escapeHtml(t('stock.receipts.field.order_no'))}</label><input value="${escapeHtml(order.orderNo || '')}" readonly /></div>
+          <div class="fos-field"><label>${escapeHtml(t('stock.receipts.line.product_name'))}</label><input value="${escapeHtml(line.productName || line.itemDescription || '')}" readonly /></div>
+          <div class="fos-field"><label>${escapeHtml(t('stock.receipts.line.ordered_qty'))}</label><input value="${escapeHtml(`${line.orderedQty} ${line.unitCode || ''}`)}" readonly /></div>
+          <div class="fos-field"><label>${escapeHtml(t('stock.receipts.line.received_qty'))}</label><input value="${escapeHtml(String(line.receivedQty))}" readonly /></div>
+          <div class="fos-field"><label>${escapeHtml(t('stock.receipts.close.open_qty'))}</label><input value="${escapeHtml(String(line.acceptQty))}" readonly /></div>
+          <p class="fos-field-hint">${escapeHtml(t('stock.receipts.close.hint'))}</p>
+          <div class="fos-field">
+            <label for="lineCloseReason">${escapeHtml(t('stock.receipts.close.reason'))}</label>
+            <textarea id="lineCloseReason" rows="3"></textarea>
+          </div>`,
+        saveLabel: t('stock.receipts.close.save'),
+        saveDanger: true,
+        onSave: async () => {
+          const reason = document.getElementById('lineCloseReason')?.value.trim() || '';
+          if (reason.length < 5) throw new Error(t('stock.receipts.validation.reason'));
+          const saveBtn = document.getElementById('entityEditModalSave');
+          if (saveBtn) saveBtn.disabled = true;
+          try {
+            await fetchJson(`/api/stock/receipts/${order.id}/lines/${line.id}/close`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ reason })
+            });
+          } catch (err) {
+            throw new Error(receiptActionError(err));
+          } finally {
+            if (saveBtn) saveBtn.disabled = false;
+          }
+          await loadAll();
+        }
+      });
+      const saveBtn = document.getElementById('entityEditModalSave');
+      if (saveBtn) saveBtn.hidden = false;
+    }
+
+    document.getElementById('entityEditModalBody')?.addEventListener('click', (e) => {
+      const order = state.receipts.modalOrder;
+      if (!order) return;
+      const cancelBtn = e.target.closest('[data-receipt-cancel]');
+      if (cancelBtn) {
+        const receipt = (order.receipts || []).find((row) => String(row.id) === cancelBtn.dataset.receiptCancel);
+        if (receipt) openReceiptCancelModal(order, receipt);
+        return;
+      }
+      const closeBtn = e.target.closest('[data-line-close]');
+      if (closeBtn) {
+        const line = (order.lines || []).find((row) => String(row.id) === closeBtn.dataset.lineClose);
+        if (line) openLineCloseModal(order, line);
+      }
+    });
+
     function openReceiptOrderModal(order, { acceptMode = false } = {}) {
       if (!order?.orderNo) return;
       const canAccept = acceptMode && hasPermission('stock.receipts.create') && order.canAccept;
       const receiptKey = globalThis.crypto?.randomUUID
         ? crypto.randomUUID()
         : `receipt-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      state.receipts.modalOrder = order;
       modal.open({
         title: t('stock.receipts.modal.title'),
         modalClass: 'fos-modal-receipt fos-modal-doc',
         bodyHtml: `${receiptModalHeader(order)}${receiptModalLinesTable(order.lines || [], { editable: canAccept })}
-          ${canAccept ? `<p class="fos-field-hint">${escapeHtml(t('stock.receipts.accept.hint'))}</p>` : ''}`,
+          ${canAccept ? `<p class="fos-field-hint">${escapeHtml(t('stock.receipts.accept.hint'))}</p>` : ''}
+          ${receiptRemainderSection(order)}${receiptDocumentsSection(order)}`,
         saveLabel: canAccept ? t('stock.receipts.action.accept') : t('common.close'),
         onSave: canAccept ? async () => {
           const lines = [];
@@ -2134,6 +2588,8 @@
       if (hasPermission('stock.out.view')) {
         const projectData = await fetchJson('/api/stock/meta/projects');
         state.projects = projectData.projects || [];
+        populateReturnsProjectFilter();
+        await loadReturnsData();
       }
 
       let products = { products: [] };
@@ -2502,6 +2958,15 @@
       syncOutPurchased();
     });
     document.getElementById('outQuantity')?.addEventListener('input', () => syncAllocationCard());
+    ['returnsFilterProject', 'returnsFilterStatus'].forEach((id) => {
+      document.getElementById(id)?.addEventListener('change', () => loadReturnsData().catch(() => {}));
+    });
+    document.getElementById('returnsTable')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-return-issue]');
+      if (!btn) return;
+      const issue = (state.returns.issues || []).find((row) => String(row.movementId) === btn.dataset.returnIssue);
+      if (issue) openReturnModal(issue);
+    });
     document.getElementById('outAllocationTable')?.addEventListener('change', (e) => {
       const check = e.target.closest('[data-allocation-check]');
       if (!check) return;
@@ -2584,15 +3049,19 @@
           renderMovements();
         }
         if (hasPermission('stock.control.view')) await loadControlData();
+        await loadReturnsData();
       } catch (err) {
         if (message) {
           message.hidden = false;
           message.classList.add('fos-alert-error');
-          message.textContent = err.code === 'STOCK_OUT_ALLOCATION_MISMATCH'
-            ? t('stock.out.allocation.mismatch')
-            : err.code === 'STOCK_OUT_ALLOCATION_EXCEEDS'
-              ? t('stock.out.error.allocation_exceeds')
-              : (err.message || t('stock.out.error.project_required'));
+          const outErrors = {
+            STOCK_OUT_ALLOCATION_MISMATCH: 'stock.out.allocation.mismatch',
+            STOCK_OUT_ALLOCATION_EXCEEDS: 'stock.out.error.allocation_exceeds',
+            FACTORY_STOCK_COST_MISSING: 'stock.out.error.factory_cost_missing'
+          };
+          message.textContent = outErrors[err.code]
+            ? t(outErrors[err.code])
+            : (err.message || t('stock.out.error.project_required'));
         }
       } finally {
         if (submitButton) submitButton.disabled = false;

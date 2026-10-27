@@ -35,6 +35,8 @@
     { "permKey": "stock.cost.view", "name": "Stok maliyet görüntüleme", "moduleKey": "stock" },
     { "permKey": "stock.receipts.view", "name": "Mal kabul görüntüleme", "moduleKey": "stock" },
     { "permKey": "stock.receipts.create", "name": "Mal kabul oluşturma", "moduleKey": "stock" },
+    { "permKey": "stock.receipts.cancel", "name": "Mal kabul iptali", "moduleKey": "stock" },
+    { "permKey": "stock.receipts.close", "name": "Teslim edilmeyen miktarı kapatma", "moduleKey": "stock" },
     { "permKey": "stock.in.manual.request", "name": "Manuel stok talebi", "moduleKey": "stock" },
     { "permKey": "stock.in.manual.approve", "name": "Manuel stok onayı", "moduleKey": "stock" },
     { "permKey": "stock.in.manual.create", "name": "Manuel stok girişi", "moduleKey": "stock" },

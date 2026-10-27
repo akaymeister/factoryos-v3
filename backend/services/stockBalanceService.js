@@ -128,6 +128,14 @@ async function recordOutbound(conn, {
     unitCode,
     sourceProjectId: projectId ?? null
   });
+  // Fabrika stoğu projeye maliyetiyle geçer; yerel veya raporlama maliyeti eksik katman proje tüketimine açılmaz.
+  if (movementType === 'PROJECT_ISSUE_OUT' && projectId == null && (!consumed.localComplete || !consumed.reportingComplete)) {
+    throw new StockError(
+      'FACTORY_STOCK_COST_MISSING',
+      'Fabrika stoğunun maliyeti eksik. Maliyet tamamlanmadan projeye çıkış yapılamaz.',
+      409
+    );
+  }
 
   const movementNo = await nextSequence(conn, 'stock_movements', 'movement_no', 'MOV', 6);
   const [mov] = await conn.query(

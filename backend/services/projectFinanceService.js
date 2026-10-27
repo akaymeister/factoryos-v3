@@ -66,6 +66,22 @@ async function consumptionRows(inList) {
   );
 }
 
+// Tarihsel FIFO düzeltmesinin maliyet farkı; çıkış hareketinin kayıtlı maliyeti değişmediği için ayrı toplanır.
+async function adjustmentRows(inList) {
+  try {
+    return await query(
+      `SELECT consumer_project_id AS project_id, SUM(delta_reporting) AS adjustment_reporting
+       FROM stock_cost_adjustments
+       WHERE consumer_project_id IN (${inList.sql})
+       GROUP BY consumer_project_id`,
+      inList.params
+    );
+  } catch (err) {
+    if (err && err.code === 'ER_NO_SUCH_TABLE') return [];
+    throw err;
+  }
+}
+
 async function laborByProject(inList) {
   const rows = await query(
     `SELECT DISTINCT project_id FROM hr_attendance WHERE project_id IN (${inList.sql})`,
@@ -113,15 +129,16 @@ async function financeSummary({ status, search, flags }) {
 
   const inList = inParams(ids);
   const empty = new Map();
-  const [contracts, purchases, consumptions, labor, generalExpenses] = ids.length
+  const [contracts, purchases, consumptions, labor, generalExpenses, adjustments] = ids.length
     ? await Promise.all([
       contractRows(ids),
       show.purchase ? purchaseRows(inList).then(byId) : empty,
       show.consumption ? consumptionRows(inList).then(byId) : empty,
       show.labor ? laborByProject(inList) : empty,
-      show.generalExpenses ? expenseSummary(ids) : empty
+      show.generalExpenses ? expenseSummary(ids) : empty,
+      show.consumption ? adjustmentRows(inList).then(byId) : empty
     ])
-    : [empty, empty, empty, empty];
+    : [empty, empty, empty, empty, empty, empty];
 
   const percentOf = (part, whole) => (whole > 0 ? money((part / whole) * 100) : null);
   const items = projects.map((p) => {
@@ -130,14 +147,16 @@ async function financeSummary({ status, search, flags }) {
     const contract = c ? asNumber(c.contract) : 0;
     const collected = c ? asNumber(c.collected) : 0;
     const consumptionRow = consumptions.get(id);
+    const adjustmentRow = adjustments.get(id);
+    const adjustment = adjustmentRow ? Number(adjustmentRow.adjustment_reporting || 0) : 0;
     const uncosted = Number(consumptionRow?.uncosted || 0);
     const costIncomplete = uncosted > 0;
     const consumptionKnown = consumptionRow && consumptionRow.consumption_known != null
-      ? money(Number(consumptionRow.consumption_known))
+      ? money(Number(consumptionRow.consumption_known) + adjustment)
       : null;
     const consumption = costIncomplete
       ? null
-      : money(Number(consumptionRow?.consumption_reporting || 0));
+      : money(Number(consumptionRow?.consumption_reporting || 0) + adjustment);
     const laborRow = labor.get(id);
     const laborTotal = money(laborRow ? laborRow.total : 0);
     const generalExpenseRow = generalExpenses.get(id);
@@ -165,6 +184,7 @@ async function financeSummary({ status, search, flags }) {
       purchaseUnpricedLines: show.purchase ? Number(purchases.get(id)?.unpriced_lines || 0) : null,
       consumptionReporting: show.consumption ? consumption : null,
       consumptionKnownReporting: show.consumption ? consumptionKnown : null,
+      consumptionAdjustmentReporting: show.consumption && adjustmentRow ? money(adjustment) : null,
       consumptionUncosted: show.consumption ? uncosted : null,
       costIncomplete: show.consumption ? costIncomplete : null,
       laborReporting: show.labor ? laborTotal : null,

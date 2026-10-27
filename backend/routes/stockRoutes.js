@@ -98,7 +98,16 @@ const { StockError, userCanViewCost } = require('../services/stockCommon');
 const { listMovements } = require('../services/stockMovementService');
 
 const { createStockOut, getProjectPurchasedQty, parseIdempotencyKey } = require('../services/stockOutService');
-const { createIssueReturn } = require('../services/stockReturnService');
+const { createIssueReturn, listReturnableIssues } = require('../services/stockReturnService');
+const { cancelGoodsReceipt, closeOrderLineRemainder } = require('../services/stockReceiptCancelService');
+
+function sendStockError(err, res) {
+  if (err instanceof StockError) {
+    return res.status(err.status).json({ error: err.code, message: err.message });
+  }
+  console.error(err);
+  return res.status(500).json({ error: 'INTERNAL', message: 'Sunucu hatası' });
+}
 
 const { listProjects } = require('../services/projectService');
 
@@ -978,6 +987,38 @@ router.post('/out', permissionGate('stock.out.create'), async (req, res) => {
 
   }
 
+});
+
+router.get('/out/returnable', permissionGate('stock.out.view'), async (req, res) => {
+  try {
+    const canViewCost = await userCanViewCost(req.session.userId);
+    const data = await listReturnableIssues(req.session.userId, {
+      projectId: req.query.projectId || null,
+      status: req.query.status === 'all' ? 'all' : 'open',
+      limit: req.query.limit
+    }, canViewCost);
+    res.json(data);
+  } catch (err) {
+    return sendStockError(err, res);
+  }
+});
+
+router.post('/receipts/goods/:receiptId/cancel', permissionGate(['stock.receipts.view', 'stock.receipts.cancel'], 'all'), async (req, res) => {
+  try {
+    const result = await cancelGoodsReceipt(req.session.userId, Number(req.params.receiptId), req.body || {}, req.get('Idempotency-Key'));
+    res.status(201).json({ ...result.payload, replayed: result.replayed || undefined });
+  } catch (err) {
+    return sendStockError(err, res);
+  }
+});
+
+router.post('/receipts/:orderId/lines/:lineId/close', permissionGate(['stock.receipts.view', 'stock.receipts.close'], 'all'), async (req, res) => {
+  try {
+    const result = await closeOrderLineRemainder(req.session.userId, Number(req.params.orderId), Number(req.params.lineId), req.body || {});
+    res.json(result);
+  } catch (err) {
+    return sendStockError(err, res);
+  }
 });
 
 router.post('/out/returns', permissionGate(['stock.out.view', 'stock.out.return'], 'all'), async (req, res) => {

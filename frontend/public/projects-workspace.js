@@ -411,7 +411,30 @@ export function mountProjectWorkspace({ t, escapeHtml, fetchJson, entityModal, h
           <th>${escapeHtml(t('projects.supply.qty'))}</th>
           <th>${escapeHtml(t('projects.kpi.consumption'))}</th>
         </tr></thead><tbody>${issueRows || `<tr><td colspan="6">—</td></tr>`}</tbody></table></div>
+        ${adjustmentSection(data, report)}
       </div>`;
+  }
+
+  function adjustmentSection(data, report) {
+    const rows = data.costAdjustments || [];
+    if (!rows.length) return '';
+    const local = (moneyMeta && moneyMeta.localCurrency) || '';
+    return `
+        <h3>${escapeHtml(t('projects.supply.adjustments.title'))}</h3>
+        <p class="fos-field-hint">${escapeHtml(t('projects.supply.adjustments.hint'))}</p>
+        <div class="fos-table-wrap"><table class="fos-table"><thead><tr>
+          <th>${escapeHtml(t('projects.supply.movement'))}</th><th>${escapeHtml(t('projects.supply.product'))}</th>
+          <th>${escapeHtml(t('projects.supply.adjustments.recorded'))}</th>
+          <th>${escapeHtml(t('projects.supply.adjustments.corrected'))}</th>
+          <th>${escapeHtml(t('projects.supply.adjustments.delta'))}</th>
+          <th>${escapeHtml(t('projects.supply.adjustments.delta_local'))}</th>
+        </tr></thead><tbody>${rows.map((row) => `<tr>
+          <td>${escapeHtml(row.movementNo)}</td><td>${escapeHtml(row.product || '')}</td>
+          <td>${escapeHtml(moneyText(row.recordedCostReporting, report))}</td>
+          <td>${escapeHtml(moneyText(row.correctedCostReporting, report))}</td>
+          <td>${escapeHtml(moneyText(row.deltaReporting, report))}</td>
+          <td>${escapeHtml(moneyText(row.deltaLocal, local))}</td>
+        </tr>`).join('')}</tbody></table></div>`;
   }
 
   function laborRows(lines) {
