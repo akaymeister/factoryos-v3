@@ -12,6 +12,7 @@ const {
 } = require('../services/factoryService');
 const { userCanViewPurchasingCost, getCurrencyCodes } = require('../services/purchasingCommon');
 const { listFactoryPurchasing } = require('../services/purchasingTargetService');
+const overhead = require('../services/factoryOverheadService');
 
 const router = express.Router();
 
@@ -20,6 +21,9 @@ router.use(moduleRegistryGuard('factory'));
 
 function handleError(err, res) {
   if (err instanceof FactoryError) {
+    return res.status(err.status).json({ error: err.code, message: err.message });
+  }
+  if (err && Number.isInteger(err.status) && err.status >= 400 && err.status < 500 && err.code) {
     return res.status(err.status).json({ error: err.code, message: err.message });
   }
   return res.status(500).json({ error: 'FACTORY_ERROR', message: err.message });
@@ -55,6 +59,34 @@ router.get('/purchasing', permissionGate(['module.factory', 'factory.purchasing.
       localCurrencyCode: canViewCost ? localCurrencyCode : null,
       ...data
     });
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/overhead/:month', permissionGate(['module.factory', 'factory.overhead.view'], 'all'), async (req, res) => {
+  try {
+    res.json(await overhead.monthPool(req.query.factoryId, req.params.month));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/overhead-classifications', permissionGate(['module.factory', 'factory.overhead.view'], 'all'), async (_req, res) => {
+  try {
+    res.json(await overhead.classificationSubjects());
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.put('/overhead-classifications', permissionGate(['module.factory', 'factory.overhead.manage'], 'all'), async (req, res) => {
+  try {
+    res.json(await overhead.setClassification(
+      req.session.userId,
+      req.body || {},
+      req.ip || req.socket?.remoteAddress || null
+    ));
   } catch (err) {
     return handleError(err, res);
   }
