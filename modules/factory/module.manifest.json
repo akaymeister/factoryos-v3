@@ -15,7 +15,12 @@
     { "permKey": "factory.purchasing.view", "name": "Fabrika satınalma kayıtlarını görüntüleme", "moduleKey": "factory" },
     { "permKey": "factory.overhead.view", "name": "Fabrika genel gider havuzunu görüntüleme", "moduleKey": "factory" },
     { "permKey": "factory.overhead.manage", "name": "Fabrika genel gider sınıflandırması", "moduleKey": "factory" },
-    { "permKey": "factory.overhead.distribute", "name": "Fabrika genel gider kesin dağıtımı ve düzeltmesi", "moduleKey": "factory" }
+    { "permKey": "factory.overhead.distribute", "name": "Fabrika genel gider kesin dağıtımı ve düzeltmesi", "moduleKey": "factory" },
+    { "permKey": "factory.overview.view", "name": "Fabrika genel bakış", "moduleKey": "factory" },
+    { "permKey": "factory.stock.view", "name": "Fabrika stoku görüntüleme", "moduleKey": "factory" },
+    { "permKey": "factory.personnel.view", "name": "Fabrika personeli ve işçiliği görüntüleme", "moduleKey": "factory" },
+    { "permKey": "factory.distributions.view", "name": "Fabrika proje dağıtımlarını görüntüleme", "moduleKey": "factory" },
+    { "permKey": "factory.reports.view", "name": "Fabrika maliyet raporları", "moduleKey": "factory" }
   ],
   "pages": [
     {
@@ -35,6 +40,62 @@
           "targetPath": "factory.html#identity",
           "requiredPermissions": ["factory.identity.view"],
           "sortOrder": 1
+        },
+        {
+          "cardKey": "factory.card.overview",
+          "titleI18nKey": "factory.card.overview.title",
+          "descriptionI18nKey": "factory.card.overview.desc",
+          "targetPath": "factory.html#overview",
+          "requiredPermissions": ["factory.overview.view"],
+          "sortOrder": 2
+        },
+        {
+          "cardKey": "factory.card.stock",
+          "titleI18nKey": "factory.card.stock.title",
+          "descriptionI18nKey": "factory.card.stock.desc",
+          "targetPath": "factory.html#stock",
+          "requiredPermissions": ["factory.stock.view"],
+          "sortOrder": 3
+        },
+        {
+          "cardKey": "factory.card.purchasing",
+          "titleI18nKey": "factory.card.purchasing.title",
+          "descriptionI18nKey": "factory.card.purchasing.desc",
+          "targetPath": "factory.html#purchasing",
+          "requiredPermissions": ["factory.purchasing.view"],
+          "sortOrder": 4
+        },
+        {
+          "cardKey": "factory.card.personnel",
+          "titleI18nKey": "factory.card.personnel.title",
+          "descriptionI18nKey": "factory.card.personnel.desc",
+          "targetPath": "factory.html#personnel",
+          "requiredPermissions": ["factory.personnel.view"],
+          "sortOrder": 5
+        },
+        {
+          "cardKey": "factory.card.overhead",
+          "titleI18nKey": "factory.card.overhead.title",
+          "descriptionI18nKey": "factory.card.overhead.desc",
+          "targetPath": "factory.html#overhead",
+          "requiredPermissions": ["factory.overhead.view"],
+          "sortOrder": 6
+        },
+        {
+          "cardKey": "factory.card.distributions",
+          "titleI18nKey": "factory.card.distributions.title",
+          "descriptionI18nKey": "factory.card.distributions.desc",
+          "targetPath": "factory.html#distributions",
+          "requiredPermissions": ["factory.distributions.view"],
+          "sortOrder": 7
+        },
+        {
+          "cardKey": "factory.card.reports",
+          "titleI18nKey": "factory.card.reports.title",
+          "descriptionI18nKey": "factory.card.reports.desc",
+          "targetPath": "factory.html#reports",
+          "requiredPermissions": ["factory.reports.view"],
+          "sortOrder": 8
         }
       ],
       "actions": [
@@ -58,6 +119,104 @@
       "isVisible": true,
       "showInNav": false,
       "sortOrder": 2,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.overview",
+      "path": "factory.html#overview",
+      "nameI18nKey": "page.factory.overview",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.overview.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 3,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.stock",
+      "path": "factory.html#stock",
+      "nameI18nKey": "page.factory.stock",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.stock.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 4,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.purchasing",
+      "path": "factory.html#purchasing",
+      "nameI18nKey": "page.factory.purchasing",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.purchasing.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 5,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.personnel",
+      "path": "factory.html#personnel",
+      "nameI18nKey": "page.factory.personnel",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.personnel.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 6,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.overhead",
+      "path": "factory.html#overhead",
+      "nameI18nKey": "page.factory.overhead",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.overhead.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 7,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.distributions",
+      "path": "factory.html#distributions",
+      "nameI18nKey": "page.factory.distributions",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.distributions.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 8,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.reports",
+      "path": "factory.html#reports",
+      "nameI18nKey": "page.factory.reports",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.reports.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 9,
       "cards": [],
       "actions": []
     }

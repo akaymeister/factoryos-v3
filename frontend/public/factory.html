@@ -67,13 +67,20 @@
         <div class="fos-page-header">
           <div>
             <h1 data-i18n="module.factory.name">Fabrika</h1>
-            <p data-i18n="factory.hub.subtitle">Fabrikanın kalıcı kimliği ve bağlanacak bölümleri</p>
+            <p data-i18n="factory.hub.subtitle">Fabrika maliyetleri, stok, satınalma, personel ve proje dağıtımları</p>
           </div>
           <button type="button" class="fos-btn fos-btn-secondary" id="btnRefresh" data-perm="factory.hub.view" data-i18n="common.refresh">Yenile</button>
         </div>
 
         <div class="fos-tabs fos-tabs-scroll" role="tablist">
           <button type="button" class="fos-tab" data-tab="hub" data-perm="module.factory|factory.hub.view" data-perm-mode="all" data-i18n="page.factory.hub">Fabrika</button>
+          <button type="button" class="fos-tab" data-tab="overview" data-perm="module.factory|factory.overview.view" data-perm-mode="all" data-i18n="page.factory.overview">Genel Bakış</button>
+          <button type="button" class="fos-tab" data-tab="stock" data-perm="module.factory|factory.stock.view" data-perm-mode="all" data-i18n="page.factory.stock">Stok</button>
+          <button type="button" class="fos-tab" data-tab="purchasing" data-perm="module.factory|factory.purchasing.view" data-perm-mode="all" data-i18n="page.factory.purchasing">Satınalma</button>
+          <button type="button" class="fos-tab" data-tab="personnel" data-perm="module.factory|factory.personnel.view" data-perm-mode="all" data-i18n="page.factory.personnel">Personel</button>
+          <button type="button" class="fos-tab" data-tab="overhead" data-perm="module.factory|factory.overhead.view" data-perm-mode="all" data-i18n="page.factory.overhead">Genel Giderler</button>
+          <button type="button" class="fos-tab" data-tab="distributions" data-perm="module.factory|factory.distributions.view" data-perm-mode="all" data-i18n="page.factory.distributions">Proje Dağıtımları</button>
+          <button type="button" class="fos-tab" data-tab="reports" data-perm="module.factory|factory.reports.view" data-perm-mode="all" data-i18n="page.factory.reports">Raporlar</button>
           <button type="button" class="fos-tab" data-tab="identity" data-perm="module.factory|factory.identity.view" data-perm-mode="all" data-i18n="page.factory.identity">Fabrika Kimliği</button>
         </div>
 
@@ -83,21 +90,68 @@
 
         <section class="fos-panel" id="panel-hub">
           <div class="fos-hub-grid" id="factoryHubCards"></div>
-          <div class="fos-card fos-form-section">
-            <h2 class="fos-settings-title" data-i18n="factory.sections.title">Bağlanacak bölümler</h2>
-            <p class="fos-text-muted" data-i18n="factory.sections.desc">Bu bölümler sonraki aşamalarda gerçek verilere bağlanacak. Bağlantı yapılana kadar rakam gösterilmez.</p>
-            <div class="fos-table-wrap">
-              <table class="fos-table" id="factorySectionsTable">
-                <thead>
-                  <tr>
-                    <th data-i18n="factory.sections.column.section">Bölüm</th>
-                    <th data-i18n="factory.sections.column.status">Durum</th>
-                  </tr>
-                </thead>
-                <tbody></tbody>
-              </table>
+        </section>
+
+        <section class="fos-panel" id="panel-overview">
+          <div class="fos-users-filter-bar">
+            <div class="fos-field">
+              <label for="factoryOverviewYear" data-i18n="factory.filter.year">Yıl</label>
+              <select id="factoryOverviewYear"></select>
             </div>
           </div>
+          <div id="factoryOverviewBody"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-stock">
+          <div id="factoryStockBody"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-purchasing">
+          <div id="factoryPurchasingBody"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-personnel">
+          <div class="fos-users-filter-bar">
+            <div class="fos-field">
+              <label for="factoryPersonnelMonth" data-i18n="factory.filter.month">Ay</label>
+              <select id="factoryPersonnelMonth"></select>
+            </div>
+          </div>
+          <div id="factoryPersonnelBody"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-overhead">
+          <div class="fos-users-filter-bar">
+            <div class="fos-field">
+              <label for="factoryOverheadMonth" data-i18n="factory.filter.month">Ay</label>
+              <select id="factoryOverheadMonth"></select>
+            </div>
+          </div>
+          <div id="factoryOverheadBody"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-distributions">
+          <div class="fos-users-filter-bar">
+            <div class="fos-field">
+              <label for="factoryDistributionMonth" data-i18n="factory.filter.month">Ay</label>
+              <select id="factoryDistributionMonth"></select>
+            </div>
+          </div>
+          <div id="factoryDistributionBody"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-reports">
+          <div class="fos-users-filter-bar">
+            <div class="fos-field">
+              <label for="factoryReportsYear" data-i18n="factory.filter.year">Yıl</label>
+              <select id="factoryReportsYear"></select>
+            </div>
+            <div class="fos-field">
+              <label for="factoryReportsMonth" data-i18n="factory.filter.month">Ay</label>
+              <select id="factoryReportsMonth"></select>
+            </div>
+          </div>
+          <div id="factoryReportsBody"></div>
         </section>
 
         <section class="fos-panel" id="panel-identity">
@@ -147,6 +201,7 @@
     import { applyPermissionGate, hasPermission } from '/packages/ui/js/permission-gate.js';
     import { createEntityModalController } from '/packages/ui/js/entity-modal.js';
     import { fetchJson, escapeHtml } from '/packages/ui/js/page-helpers.js';
+    import { createFactoryDetail } from '/factory-detail.js';
 
     await initI18n('/locales');
     try {
@@ -159,22 +214,28 @@
 
     const entityModal = createEntityModalController();
 
-    const SECTION_KEYS = [
-      'factory.sections.overview',
-      'factory.sections.stock',
-      'factory.sections.purchasing',
-      'factory.sections.personnel',
-      'factory.sections.overhead',
-      'factory.sections.allocations',
-      'factory.sections.fiscal_years'
-    ];
+    const detail = createFactoryDetail({ entityModal });
 
     const TAB_PERMS = {
       hub: ['module.factory', 'factory.hub.view'],
+      overview: ['module.factory', 'factory.overview.view'],
+      stock: ['module.factory', 'factory.stock.view'],
+      purchasing: ['module.factory', 'factory.purchasing.view'],
+      personnel: ['module.factory', 'factory.personnel.view'],
+      overhead: ['module.factory', 'factory.overhead.view'],
+      distributions: ['module.factory', 'factory.distributions.view'],
+      reports: ['module.factory', 'factory.reports.view'],
       identity: ['module.factory', 'factory.identity.view']
     };
 
     let factoryCache = null;
+    const loadedTabs = new Set();
+
+    function loadTab(tabKey, force = false) {
+      if (!detail[tabKey] || (!force && loadedTabs.has(tabKey))) return;
+      loadedTabs.add(tabKey);
+      detail[tabKey]().catch(console.error);
+    }
 
     function allowedTabs() {
       return Object.keys(TAB_PERMS).filter((tab) => TAB_PERMS[tab].every((k) => hasPermission(k)));
@@ -199,7 +260,9 @@
         return;
       }
       const hash = (location.hash || '').replace(/^#/, '');
-      activateTab(tabs.includes(hash) ? hash : tabs[0]);
+      const tab = tabs.includes(hash) ? hash : tabs[0];
+      activateTab(tab);
+      loadTab(tab);
     }
 
     function formatDateTime(value) {
@@ -229,16 +292,6 @@
           <h3 data-i18n="${escapeHtml(c.titleI18nKey)}">${t(c.titleI18nKey)}</h3>
           <p data-i18n="${escapeHtml(c.descriptionI18nKey)}">${t(c.descriptionI18nKey)}</p>
         </a>
-      `).join('');
-    }
-
-    function renderSections() {
-      const tbody = document.querySelector('#factorySectionsTable tbody');
-      tbody.innerHTML = SECTION_KEYS.map((key) => `
-        <tr>
-          <td data-i18n="${key}">${t(key)}</td>
-          <td><span class="fos-badge fos-badge-neutral fos-badge-sm" data-i18n="factory.sections.not_connected">${t('factory.sections.not_connected')}</span></td>
-        </tr>
       `).join('');
     }
 
@@ -274,7 +327,6 @@
       if (!allowedTabs().includes('hub')) return;
       const data = await fetchJson('/api/factory/hub');
       renderHubCards(data.cards || []);
-      renderSections();
     }
 
     async function loadIdentity() {
@@ -288,8 +340,13 @@
       syncEditButton();
     }
 
-    async function reloadAll() {
+    async function reloadAll(reloadTabs = false) {
       await Promise.all([loadHub(), loadIdentity()]);
+      if (reloadTabs) {
+        const active = document.querySelector('.fos-tab.active')?.dataset.tab;
+        loadedTabs.clear();
+        if (active) loadTab(active, true);
+      }
       applyTranslations();
     }
 
@@ -331,7 +388,7 @@
       });
     });
     document.getElementById('btnRefresh').addEventListener('click', () => {
-      reloadAll().catch(console.error);
+      reloadAll(true).catch(console.error);
     });
     document.getElementById('btnEditFactory').addEventListener('click', openEditModal);
     window.addEventListener('hashchange', handleHash);

@@ -14,6 +14,7 @@ const { userCanViewPurchasingCost, getCurrencyCodes } = require('../services/pur
 const { listFactoryPurchasing } = require('../services/purchasingTargetService');
 const overhead = require('../services/factoryOverheadService');
 const distribution = require('../services/factoryOverheadDistributionService');
+const detail = require('../services/factoryDetailService');
 
 const router = express.Router();
 
@@ -96,7 +97,7 @@ router.put('/overhead-classifications', permissionGate(['module.factory', 'facto
   }
 });
 
-router.get('/overhead/:month/distribution', permissionGate(['module.factory', 'factory.overhead.view'], 'all'), async (req, res) => {
+router.get('/overhead/:month/distribution', permissionGate(['module.factory', 'factory.distributions.view'], 'all'), async (req, res) => {
   try {
     res.json(await distribution.buildPreview(req.query.factoryId, req.params.month));
   } catch (err) {
@@ -132,9 +133,51 @@ router.post('/overhead/:month/distribution/correction', permissionGate(['module.
   }
 });
 
-router.get('/overhead-distributions', permissionGate(['module.factory', 'factory.overhead.view'], 'all'), async (req, res) => {
+router.get('/overhead-distributions', permissionGate(['module.factory', 'factory.distributions.view'], 'all'), async (req, res) => {
   try {
     res.json({ distributions: await distribution.history(req.query.factoryId, req.query.month || null) });
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+async function summaryFlags(userId) {
+  const [canOverhead, canDistributions, canStock, canStockCost] = await Promise.all([
+    gateUser(userId, ['factory.overhead.view']),
+    gateUser(userId, ['factory.distributions.view']),
+    gateUser(userId, ['factory.stock.view']),
+    gateUser(userId, ['stock.cost.view'])
+  ]);
+  return { canOverhead, canDistributions, canStock, canStockCost };
+}
+
+router.get('/summary', permissionGate(['module.factory', 'factory.overview.view'], 'all'), async (req, res) => {
+  try {
+    res.json(await detail.yearSummary(req.query.year || new Date().getFullYear(), await summaryFlags(req.session.userId)));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/reports', permissionGate(['module.factory', 'factory.reports.view'], 'all'), async (req, res) => {
+  try {
+    res.json(await detail.yearSummary(req.query.year || new Date().getFullYear(), await summaryFlags(req.session.userId)));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/stock', permissionGate(['module.factory', 'factory.stock.view'], 'all'), async (req, res) => {
+  try {
+    res.json(await detail.stockSummary({ canViewCost: await gateUser(req.session.userId, ['stock.cost.view']) }));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/personnel/:month', permissionGate(['module.factory', 'factory.personnel.view'], 'all'), async (req, res) => {
+  try {
+    res.json(await detail.personnel(req.params.month, { canViewPayroll: await gateUser(req.session.userId, ['hr.payroll.view']) }));
   } catch (err) {
     return handleError(err, res);
   }
