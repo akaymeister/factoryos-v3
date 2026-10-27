@@ -482,7 +482,8 @@
                   <tr>
                     <th data-i18n="hr.att.import.col.date">Tarih</th>
                     <th data-i18n="hr.att.col.type">Çalışma şekli</th>
-                    <th data-i18n="hr.att.col.project">Proje</th>
+                    <th data-i18n="hr.att.col.labor_class">Puantaj sınıfı</th>
+                    <th data-i18n="hr.att.col.target">Proje / fabrika</th>
                     <th data-i18n="hr.att.col.in">Giriş</th>
                     <th data-i18n="hr.att.col.out">Çıkış</th>
                     <th data-i18n="hr.att.col.normal">Normal saat</th>
@@ -1602,17 +1603,40 @@
       );
     }
 
-    function detailRowReady(type, projectId, checkIn, checkOut, workDate) {
+    function laborTargetReady(laborClass, target, unpaid) {
+      if (laborClass === 'A') return Boolean(target.projectId);
+      if (['B', 'C', 'D'].includes(laborClass)) return Boolean(target.factoryId);
+      if (laborClass === 'E' || laborClass === 'F') return true;
+      return unpaid || Boolean(target.projectId);
+    }
+
+    function detailRowReady(type, target, laborClass, checkIn, checkOut, workDate) {
       if (!type) return false;
       const unpaid = attendanceLeaveKind(type) === 'unpaid';
       const noEntry = detailRowNoEntry(type, workDate);
       const clock = !noEntry && type.hourSource === 'clock';
       if (attendanceIsShift24(type) && checkIn && checkOut && checkOut > checkIn) return false;
-      return Boolean((unpaid || projectId) && (!clock || (checkIn && checkOut)));
+      return Boolean(laborTargetReady(laborClass, target, unpaid) && (!clock || (checkIn && checkOut)));
+    }
+
+    function laborClassOptions(current, allowed) {
+      const list = current && !allowed.includes(current) ? allowed.concat(current) : allowed;
+      return (current ? '' : `<option value="">${escapeHtml(t('hr.att.class.legacy'))}</option>`)
+        + list.map((cls) => `<option value="${cls}"${cls === current ? ' selected' : ''}>${escapeHtml(cls + ' · ' + t('hr.att.class.' + cls))}</option>`).join('');
+    }
+
+    function laborTargetOptions(factories, projects, projectId, factoryId) {
+      return `<option value="">${escapeHtml(t('hr.att.target_placeholder'))}</option>`
+        + (factories.length ? `<optgroup label="${escapeHtml(t('hr.homeUnit.factories'))}">` + factories.map((f) =>
+          `<option value="f:${f.id}"${f.id === factoryId ? ' selected' : ''}>${escapeHtml(f.code + ' · ' + f.name)}</option>`).join('') + '</optgroup>' : '')
+        + `<optgroup label="${escapeHtml(t('hr.homeUnit.projects'))}">` + projects.map((p) =>
+          `<option value="p:${p.id}"${p.id === projectId ? ' selected' : ''}>${escapeHtml(p.code + ' · ' + p.name)}</option>`).join('') + '</optgroup>';
     }
 
     function detailSnapshot(row) {
       return {
+        laborClass: row.laborClass || null,
+        factoryId: row.factoryId ? Number(row.factoryId) : null,
         projectId: row.projectId ? Number(row.projectId) : null,
         workItemId: row.workItemId ? Number(row.workItemId) : null,
         workTypeId: row.workTypeId ? Number(row.workTypeId) : null,
@@ -1623,7 +1647,9 @@
     }
 
     function detailSame(left, right) {
-      return detailSnapshot(left).projectId === detailSnapshot(right).projectId
+      return detailSnapshot(left).laborClass === detailSnapshot(right).laborClass
+        && detailSnapshot(left).factoryId === detailSnapshot(right).factoryId
+        && detailSnapshot(left).projectId === detailSnapshot(right).projectId
         && detailSnapshot(left).workItemId === detailSnapshot(right).workItemId
         && detailSnapshot(left).workTypeId === detailSnapshot(right).workTypeId
         && detailSnapshot(left).checkIn === detailSnapshot(right).checkIn
@@ -1641,20 +1667,24 @@
     function readDetailRow(tr) {
       const workDate = tr.dataset.date;
       const type = detailTypeById(tr.querySelector('[data-detail="type"]')?.value);
-      const projectId = tr.querySelector('[data-detail="project"]')?.value || '';
+      const laborClass = tr.querySelector('[data-detail="class"]')?.value || '';
+      const target = attendanceTarget(tr.querySelector('[data-detail="project"]')?.value);
       const workItemId = tr.querySelector('[data-detail="item"]')?.value || '';
       const checkIn = tr.querySelector('[data-detail="in"]')?.value || '';
       const checkOut = tr.querySelector('[data-detail="out"]')?.value || '';
       const note = tr.dataset.note || '';
+      const keepTarget = laborClass !== 'E';
       return {
         workDate,
-        projectId: projectId ? Number(projectId) : null,
+        laborClass: laborClass || null,
+        projectId: keepTarget ? target.projectId : null,
+        factoryId: keepTarget ? target.factoryId : null,
         workItemId: workItemId ? Number(workItemId) : null,
         workTypeId: type ? type.id : null,
         checkIn,
         checkOut,
         note,
-        ready: detailRowReady(type, projectId, checkIn, checkOut, workDate)
+        ready: detailRowReady(type, target, laborClass, checkIn, checkOut, workDate)
       };
     }
 
@@ -1725,14 +1755,14 @@
       }
     }
 
-    function detailEditCells(day, projects, types, items) {
+    function detailEditCells(day, projects, types, items, factories) {
       const typeId = day.workTypeId || '';
       const type = types.find((item) => item.id === Number(typeId));
       const noEntry = detailRowNoEntry(type, day.workDate);
       const clock = !noEntry && type && type.hourSource === 'clock';
       const outMax = attendanceIsShift24(type) && day.checkIn ? ` max="${escapeHtml(day.checkIn)}"` : '';
-      const projectOptions = `<option value="">${escapeHtml(t('hr.att.project_placeholder'))}</option>` + projects.map((p) =>
-        `<option value="${p.id}"${p.id === day.projectId ? ' selected' : ''}>${escapeHtml(p.code + ' · ' + p.name)}</option>`).join('');
+      const classOptions = laborClassOptions(day.laborClass || '', ['A', 'B', 'C', 'D', 'E']);
+      const projectOptions = laborTargetOptions(factories || [], projects, day.projectId, day.factoryId);
       const typeOptions = `<option value="">${escapeHtml(t('hr.detail.type_placeholder'))}</option>` + types.map((item) =>
         `<option value="${item.id}"${item.id === Number(typeId) ? ' selected' : ''}>${escapeHtml(workTypeName(item))}</option>`).join('');
       const itemChoices = workItemChoices(items || [], day);
@@ -1741,6 +1771,7 @@
       const time = (key, value) => `<input data-detail="${key}" type="time" value="${noEntry ? '' : escapeHtml(value || '')}"${clock ? '' : ' disabled'}${key === 'out' ? outMax : ''} />`;
       return `<tr data-date="${escapeHtml(day.workDate)}" data-note="${escapeHtml(day.note || '')}">
         <td class="hr-detail-date">${escapeHtml(formatIsoDate(day.workDate))}${detailNoteMark(day.note)}</td>
+        <td><select data-detail="class">${classOptions}</select></td>
         <td><select data-detail="project">${projectOptions}</select></td>
         <td><select data-detail="item">${itemOptions}</select></td>
         <td><select data-detail="type">${typeOptions}</select></td>
@@ -1770,7 +1801,8 @@
     function detailReadCells(day) {
       return `<tr>
         <td class="hr-detail-date">${escapeHtml(formatIsoDate(day.workDate))}${detailNoteMark(day.note)}</td>
-        <td>${escapeHtml(day.project || '—')}</td>
+        <td>${escapeHtml(day.laborClass ? day.laborClass + ' · ' + t('hr.att.class.' + day.laborClass) : t('hr.att.class.legacy'))}</td>
+        <td>${escapeHtml(day.project || day.factory || '—')}</td>
         <td>${escapeHtml(day.workItemName || t('hr.att.work_item_unset'))}</td>
         <td>${escapeHtml(workTypeName(day) || '—')}</td>
         <td>${escapeHtml(day.checkIn || '—')}</td>
@@ -1796,7 +1828,9 @@
         rows: changed.map((row) => ({
           employeeId: detailEdit.employeeId,
           workDate: row.workDate,
+          laborClass: row.laborClass,
           projectId: row.projectId,
+          factoryId: row.factoryId,
           workItemId: row.workItemId,
           workTypeId: row.workTypeId,
           checkIn: row.checkIn || null,
@@ -1843,8 +1877,8 @@
         original: new Map(days.map((day) => [day.workDate, detailSnapshot(day)]))
       } : null;
       const body = days.length
-        ? days.map((day) => editable ? detailEditCells(day, data.projects || [], data.workTypes || [], data.workItems || []) : detailReadCells(day)).join('')
-        : `<tr><td colspan="8">${escapeHtml(t('hr.payroll.detail_empty'))}</td></tr>`;
+        ? days.map((day) => editable ? detailEditCells(day, data.projects || [], data.workTypes || [], data.workItems || [], data.factories || []) : detailReadCells(day)).join('')
+        : `<tr><td colspan="9">${escapeHtml(t('hr.payroll.detail_empty'))}</td></tr>`;
       const hint = editable
         ? `<p class="hr-detail-hint">${escapeHtml(t('hr.detail.hint'))}</p>`
         : (data.locked ? `<p class="hr-detail-hint">${escapeHtml(t('hr.att.locked'))}</p>` : '');
@@ -1857,7 +1891,8 @@
           <h3>${escapeHtml(t('hr.payroll.breakdown'))}</h3>
           <div class="fos-table-wrap"><table class="fos-table hr-detail-table" id="hrDetailTable"><thead><tr>
             <th>${escapeHtml(t('hr.att.date'))}</th>
-            <th>${escapeHtml(t('hr.att.col.project'))}</th>
+            <th>${escapeHtml(t('hr.att.col.labor_class'))}</th>
+            <th>${escapeHtml(t('hr.att.col.target'))}</th>
             <th>${escapeHtml(t('hr.att.col.work_item'))}</th>
             <th>${escapeHtml(t('hr.att.col.type'))}</th>
             <th>${escapeHtml(t('hr.att.col.in'))}</th>
@@ -3049,7 +3084,8 @@
         tbody.innerHTML = visible.map((row) => `<tr>
           <td>${escapeHtml(row.workDate || '')}</td>
           <td>${escapeHtml(row.workTypeName || '')}</td>
-          <td>${escapeHtml(row.projectName || '')}</td>
+          <td>${escapeHtml(row.laborClass ? row.laborClass + ' · ' + t('hr.att.class.' + row.laborClass) : '')}</td>
+          <td>${escapeHtml(row.projectName || row.factoryName || '')}</td>
           <td>${escapeHtml(row.checkIn || '')}</td>
           <td>${escapeHtml(row.checkOut || '')}</td>
           <td>${escapeHtml(row.totalClock || '')}</td>
@@ -3497,6 +3533,11 @@
       const tr = event.target.closest('#hrDetailTable tr[data-date]');
       if (!tr || !detailEdit) return;
       if (event.target.matches('[data-detail="type"], [data-detail="in"]')) syncDetailClocks(tr);
+      if (event.target.matches('[data-detail="type"]')) {
+        const cls = tr.querySelector('[data-detail="class"]');
+        const auto = defaultLaborClass({}, detailTypeById(event.target.value));
+        if (cls && cls.value && (auto !== 'A' || cls.value === 'D' || cls.value === 'E')) cls.value = auto;
+      }
       if (guardDetailShift24(tr)) return;
       scheduleDetailPreview(tr);
     });

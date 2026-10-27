@@ -3,7 +3,7 @@
 const XLSX = require('xlsx');
 const { query } = require('../config/db');
 const { HrError } = require('./hrEmployeeService');
-const { saveAttendance, previewAttendance } = require('./hrAttendanceService');
+const { saveAttendance, previewAttendance, checkLaborTarget } = require('./hrAttendanceService');
 const { isoDate, employmentAllowsDate } = require('./hrAttendanceEngine');
 
 const MAX_ROWS = 40;
@@ -31,8 +31,37 @@ const HEADER_MAP = {
   not: 'note',
   note: 'note',
   primechanie: 'note',
-  izoh: 'note'
+  izoh: 'note',
+  sinif: 'class',
+  'puantaj sinifi': 'class',
+  'iscilik sinifi': 'class',
+  'labor class': 'class',
+  class: 'class',
+  klass: 'class',
+  sinf: 'class',
+  'tabel sinfi': 'class',
+  fabrika: 'factory',
+  factory: 'factory',
+  fabrik: 'factory'
 };
+
+const IMPORT_CLASSES = ['A', 'B', 'C', 'D', 'E'];
+const CLASS_LABELS = {
+  A: 'Proje çalışması',
+  B: 'Fabrika çalışması',
+  C: 'Ücretli atıl zaman',
+  D: 'Ücretli izin',
+  E: 'Ücretsiz izin'
+};
+
+/** "B", "b", "B · Fabrika çalışması" → B; boş → null; geçersiz → undefined. */
+function parseImportClass(value) {
+  const text = String(value ?? '').trim();
+  if (!text) return null;
+  const match = text.match(/^([A-Za-z])(?:$|[\s·.\-:])/);
+  const cls = match ? match[1].toUpperCase() : '';
+  return IMPORT_CLASSES.includes(cls) ? cls : undefined;
+}
 
 function normalizeKey(value) {
   return String(value ?? '')
@@ -166,7 +195,7 @@ async function monthIsLocked(month) {
 }
 
 async function referenceLists() {
-  const [types, projects] = await Promise.all([
+  const [types, projects, factories] = await Promise.all([
     query(
       `SELECT id, code, name_tr, name_en, name_ru, name_uz
        FROM hr_work_types
@@ -178,9 +207,17 @@ async function referenceLists() {
        FROM projects
        WHERE is_active = 1 AND status = 'active'
        ORDER BY project_name`
-    )
+    ),
+    query('SELECT id, code, name FROM factories WHERE is_active = 1 ORDER BY code')
   ]);
-  return { types, projects };
+  return { types, projects, factories };
+}
+
+function matchFactory(factories, raw) {
+  const key = normalizeKey(raw);
+  if (!key) return null;
+  return factories.find((row) => [row.code, row.name, `${row.code} · ${row.name}`, `${row.code} - ${row.name}`]
+    .some((name) => normalizeKey(name) === key)) || null;
 }
 
 function matchType(types, raw) {
@@ -188,14 +225,6 @@ function matchType(types, raw) {
   if (!key) return null;
   return types.find((row) => [row.code, row.name_tr, row.name_en, row.name_ru, row.name_uz]
     .some((name) => normalizeKey(name) === key)) || null;
-}
-
-function isUnpaidType(type) {
-  if (!type) return false;
-  if (String(type.code || '').trim().toLowerCase() === 'ucretsiz_izin') return true;
-  return [type.name_tr, type.name_en, type.name_ru, type.name_uz].some((name) =>
-    String(name || '').trim().toLocaleLowerCase('tr') === 'ücretsiz izin'
-  );
 }
 
 function matchProject(projects, raw) {
@@ -209,18 +238,23 @@ function matchProject(projects, raw) {
   return byName.length === 1 ? byName[0] : null;
 }
 
-function buildTemplate(employee, bounds, types, projects) {
-  const header = ['Tarih', 'Çalışma şekli', 'Proje', 'Giriş', 'Çıkış', 'Not'];
+function buildTemplate(employee, bounds, types, projects, factories) {
+  const header = ['Tarih', 'Çalışma şekli', 'Sınıf', 'Proje', 'Fabrika', 'Giriş', 'Çıkış', 'Not'];
   const days = bounds.days.filter((day) => employmentAllowsDate(employee.hire_date, employee.termination_date, day).ok);
-  const sheet = XLSX.utils.aoa_to_sheet([header, ...days.map((day) => [day, '', '', '', '', ''])]);
+  const sheet = XLSX.utils.aoa_to_sheet([header, ...days.map((day) => [day, ...header.slice(1).map(() => '')])]);
   header.forEach((_, col) => {
     days.forEach((__, row) => {
       const addr = XLSX.utils.encode_cell({ r: row + 1, c: col });
       if (sheet[addr]) sheet[addr].t = 's';
     });
   });
-  sheet['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 28 }, { wch: 10 }, { wch: 10 }, { wch: 24 }];
-  const lists = [['Çalışma şekli'], ...types.map((row) => [row.name_tr]), [], ['Proje'], ...projects.map((row) => [`${row.project_code} · ${row.project_name}`])];
+  sheet['!cols'] = [{ wch: 14 }, { wch: 22 }, { wch: 8 }, { wch: 28 }, { wch: 18 }, { wch: 10 }, { wch: 10 }, { wch: 24 }];
+  const lists = [
+    ['Çalışma şekli'], ...types.map((row) => [row.name_tr]), [],
+    ['Sınıf'], ...IMPORT_CLASSES.map((cls) => [`${cls} · ${CLASS_LABELS[cls]}`]), [],
+    ['Proje'], ...projects.map((row) => [`${row.project_code} · ${row.project_name}`]), [],
+    ['Fabrika'], ...factories.map((row) => [`${row.code} · ${row.name}`])
+  ];
   const listSheet = XLSX.utils.aoa_to_sheet(lists);
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(book, sheet, 'Puantaj');
@@ -234,12 +268,12 @@ async function buildImportTemplate(employeeId, month) {
   const lists = await referenceLists();
   return {
     filename: `puantaj-${employee.employee_no || employee.id}-${bounds.month}.xlsx`,
-    buffer: buildTemplate(employee, bounds, lists.types, lists.projects)
+    buffer: buildTemplate(employee, bounds, lists.types, lists.projects, lists.factories)
   };
 }
 
 function blankRow(line) {
-  return !['type', 'project', 'in', 'out', 'note'].some((key) => String(line[key] ?? '').trim() !== '');
+  return !['type', 'class', 'project', 'factory', 'in', 'out', 'note'].some((key) => String(line[key] ?? '').trim() !== '');
 }
 
 async function inspectImport(employeeId, month, xlsxBase64) {
@@ -271,6 +305,8 @@ async function inspectImport(employeeId, month, xlsxBase64) {
       date: columns.date == null ? '' : source[columns.date],
       type: columns.type == null ? '' : source[columns.type],
       project: columns.project == null ? '' : source[columns.project],
+      class: columns.class == null ? '' : source[columns.class],
+      factory: columns.factory == null ? '' : source[columns.factory],
       in: columns.in == null ? '' : source[columns.in],
       out: columns.out == null ? '' : source[columns.out],
       note: columns.note == null ? '' : source[columns.note]
@@ -284,6 +320,8 @@ async function inspectImport(employeeId, month, xlsxBase64) {
       workDate,
       workTypeName: String(picked.type || '').trim(),
       projectName: String(picked.project || '').trim(),
+      laborClass: null,
+      factoryName: String(picked.factory || '').trim(),
       checkIn: checkIn || '',
       checkOut: checkOut || '',
       note: String(picked.note || '').trim().slice(0, 1000),
@@ -295,12 +333,20 @@ async function inspectImport(employeeId, month, xlsxBase64) {
     const type = matchType(lists.types, picked.type);
     const projectText = String(picked.project || '').trim();
     const project = projectText ? matchProject(lists.projects, picked.project) : null;
+    const cls = parseImportClass(picked.class);
+    const factory = item.factoryName ? matchFactory(lists.factories, picked.factory) : null;
+    const factoryClass = cls === 'B' || cls === 'C' || cls === 'D';
+    if (cls) item.laborClass = cls;
     if (!workDate || workDate < bounds.start || workDate > bounds.end) item.message = 'Tarih seçilen ayın içinde olmalıdır.';
     else if (seen.has(workDate)) item.message = 'Bu tarihte birden fazla satır var.';
     else if (!String(picked.type || '').trim()) item.message = 'Çalışma şekli zorunludur.';
     else if (!type) item.message = 'Çalışma şekli bulunamadı. Listeler sayfasındaki adı kullanın.';
+    else if (cls === undefined) item.message = 'Sınıf A, B, C, D veya E olmalıdır.';
     else if (projectText && !project) item.message = 'Proje bulunamadı. Proje kodunu veya adını yazın.';
-    else if (!project && !isUnpaidType(type)) item.message = 'Proje bulunamadı. Proje kodunu veya adını yazın.';
+    else if (item.factoryName && !factory) item.message = 'Fabrika bulunamadı. Fabrika kodunu yazın.';
+    else if (factoryClass && project) item.message = 'B, C ve D sınıfı fabrikaya yazılır. Proje boş bırakılmalıdır.';
+    else if (!factoryClass && factory) item.message = 'Fabrika yalnız B, C ve D sınıfında yazılır.';
+    else if (cls === 'A' && !project) item.message = 'A sınıfı için proje zorunludur.';
     else if (checkIn == null || checkOut == null) item.message = 'Giriş ve çıkış saati 08:00 biçiminde olmalıdır.';
     else if (!employmentAllowsDate(employee.hire_date, employee.termination_date, workDate).ok) {
       item.message = 'Bu tarih personelin çalışma aralığında değil.';
@@ -314,11 +360,25 @@ async function inspectImport(employeeId, month, xlsxBase64) {
           checkIn: checkIn || null,
           checkOut: checkOut || null
         });
+        const target = {
+          employeeId: Number(employee.id),
+          workDate,
+          workTypeId: Number(type.id),
+          checkIn: checkIn || null,
+          checkOut: checkOut || null,
+          projectId: project ? Number(project.id) : null,
+          factoryId: factory ? Number(factory.id) : null,
+          laborClass: cls || undefined
+        };
         if (preview.dayClosed) item.message = 'Bu gün çalışma günü değil. Saat yazılmaz.';
         else if (preview.pending) item.message = 'Giriş ve çıkış saati zorunludur.';
         else {
+          const labor = await checkLaborTarget(target);
+          item.sourceClass = cls || null;
+          item.laborClass = labor ? labor.laborClass : null;
           item.workTypeId = Number(type.id);
-          item.projectId = project ? Number(project.id) : null;
+          item.projectId = target.projectId;
+          item.factoryId = labor ? labor.factoryId : null;
           item.totalClock = preview.totalClock || '0:00';
           item.overtimeClock = preview.overtimeClock || '0:00';
           item.status = existing.has(workDate) ? 'replace' : 'new';
@@ -364,6 +424,8 @@ async function commitImport(employeeId, month, xlsxBase64, actorId) {
       employeeId: preview.employee.id,
       workDate: row.workDate,
       projectId: row.projectId,
+      factoryId: row.factoryId || null,
+      laborClass: row.sourceClass || undefined,
       workTypeId: row.workTypeId,
       checkIn: row.checkIn || null,
       checkOut: row.checkOut || null,
