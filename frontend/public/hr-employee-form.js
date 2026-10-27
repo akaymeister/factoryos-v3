@@ -96,6 +96,29 @@
       if (selectedShift) shifts.value = String(selectedShift);
     }
 
+    function homeUnitValue(unit) {
+      if (!unit || !unit.type) return '';
+      return unit.type === 'factory' ? 'factory:' + unit.factoryId : 'project:' + unit.projectId;
+    }
+
+    function fillHomeUnit(unit) {
+      const sel = document.getElementById('fHomeUnit');
+      if (!sel) return;
+      const units = catalog.homeUnits || { factories: [], projects: [] };
+      const labels = units.labels || {};
+      const group = (label, rows, prefix) => rows.length
+        ? '<optgroup label="' + esc(label || '') + '">' + rows.map((row) => '<option value="' + prefix + row.id + '">' + esc((row.code ? row.code + ' — ' : '') + row.name) + '</option>').join('') + '</optgroup>'
+        : '';
+      sel.innerHTML = '<option value=""></option>'
+        + group(labels.factories, units.factories || [], 'factory:')
+        + group(labels.projects, units.projects || [], 'project:');
+      const value = homeUnitValue(unit);
+      if (value && !sel.querySelector('option[value="' + value + '"]')) {
+        sel.insertAdjacentHTML('beforeend', '<option value="' + value + '">' + esc(value) + '</option>');
+      }
+      sel.value = value;
+    }
+
     function fillOvertime(record) {
       const select = document.getElementById('fOvertime');
       const hint = document.getElementById('fOvertimeHint');
@@ -251,6 +274,7 @@
       fillDept(draft.departmentId);
       fillPositions(document.getElementById('fDept').value, draft.positionId);
       fillWork(draft.workSystemId, draft.shiftId);
+      fillHomeUnit(draft.homeUnit);
       fillOvertime(draft);
       document.getElementById('fHire').value = draft.hireDate || '';
       document.getElementById('fExit').value = draft.terminationDate || '';
@@ -293,6 +317,8 @@
       next.workSystemId = Number(document.getElementById('fSystem').value) || null;
       next.shiftId = Number(document.getElementById('fShift').value) || null;
       next.overtimePaid = document.getElementById('fOvertime').value !== 'unpaid';
+      const homeUnitSel = document.getElementById('fHomeUnit');
+      if (homeUnitSel) next.homeUnitValue = homeUnitSel.value;
       next.hireDate = document.getElementById('fHire').value;
       next.terminationDate = document.getElementById('fExit').value;
       next.country = document.getElementById('fCountry').value.trim();
@@ -341,6 +367,7 @@
         email: next.email,
         departmentId: next.departmentId || 0,
         positionId: next.positionId || 0,
+        homeUnit: next.homeUnitValue || '',
         hireDate: next.hireDate,
         terminationDate: next.terminationDate,
         country: next.country,
@@ -491,6 +518,9 @@
         photoX: next.photoX,
         photoY: next.photoY
       };
+      if (next.homeUnitValue !== undefined && next.homeUnitValue !== homeUnitValue(draft && draft.homeUnit)) {
+        payload.homeUnit = next.homeUnitValue || null;
+      }
       if (asDraft) payload.asDraft = true;
       if (personId && !asDraft) payload.terminationDate = next.terminationDate || null;
       const includeWage = canManageWage && Boolean(next.totalAmount);

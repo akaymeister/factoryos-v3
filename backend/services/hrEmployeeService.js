@@ -76,9 +76,44 @@ function mapEmployee(row, extras = {}) {
     photoPath: row.photo_path || '',
     photoX: Number(row.photo_x ?? 50),
     photoY: Number(row.photo_y ?? 50),
+    homeUnit: mapHomeUnit(row),
     ...extras
   };
 }
+
+function mapHomeUnit(row) {
+  if (row.home_unit_type === 'factory' && row.home_factory_id != null) {
+    return { type: 'factory', factoryId: Number(row.home_factory_id), projectId: null };
+  }
+  if (row.home_unit_type === 'project' && row.home_project_id != null) {
+    return { type: 'project', factoryId: null, projectId: Number(row.home_project_id) };
+  }
+  return null;
+}
+
+/** "factory:1" / "project:5" / { type, factoryId|projectId } / boş → bağlı birim yok. */
+async function resolveHomeUnit(raw) {
+  if (raw == null || raw === '') return { type: null, factoryId: null, projectId: null };
+  let type;
+  let ref;
+  if (typeof raw === 'string') {
+    [type, ref] = raw.split(':');
+  } else {
+    type = raw.type;
+    ref = type === 'factory' ? raw.factoryId : raw.projectId;
+  }
+  const id = Number(ref);
+  if (!['factory', 'project'].includes(type) || !Number.isInteger(id) || id <= 0) {
+    throw new HrError(400, 'HOME_UNIT_INVALID', 'Ana bağlı birim fabrika veya proje olarak seçilmelidir.');
+  }
+  const rows = type === 'factory'
+    ? await query('SELECT id FROM factories WHERE id = :id AND is_active = 1 LIMIT 1', { id })
+    : await query('SELECT id FROM projects WHERE id = :id AND is_active = 1 LIMIT 1', { id });
+  if (!rows.length) throw new HrError(400, 'HOME_UNIT_INVALID', 'Seçilen bağlı birim bulunamadı.');
+  return { type, factoryId: type === 'factory' ? id : null, projectId: type === 'project' ? id : null };
+}
+
+const HOME_UNIT_SQL = 'UPDATE hr_employees SET home_unit_type = ?, home_factory_id = ?, home_project_id = ? WHERE id = ?';
 
 function storedAmount(value) {
   if (value == null || value === '') return null;
@@ -357,6 +392,7 @@ async function createEmployee(body, actorId, { canManageSalary }) {
   const { salary, wageWarning } = await resolveSalary(body, canManageSalary, asDraft);
   const telegramOn = Boolean(body.telegramOn);
   const overtimePaid = body.overtimePaid === undefined ? true : Boolean(body.overtimePaid);
+  const homeUnit = body.homeUnit === undefined ? null : await resolveHomeUnit(body.homeUnit);
   const pool = getPool();
   const conn = await pool.getConnection();
   try {
@@ -414,6 +450,9 @@ async function createEmployee(body, actorId, { canManageSalary }) {
     const id = result.insertId;
     const employeeNo = `SIC-${String(id).padStart(6, '0')}`;
     await conn.query('UPDATE hr_employees SET employee_no = ? WHERE id = ?', [employeeNo, id]);
+    if (homeUnit && homeUnit.type) {
+      await conn.query(HOME_UNIT_SQL, [homeUnit.type, homeUnit.factoryId, homeUnit.projectId, id]);
+    }
     await recordOvertimeChange(conn, { employeeId: id, overtimePaid, actorId, effectiveMonth: FROM_START });
     if (salary) {
       const effective = hireDate || new Date().toISOString().slice(0, 10);
@@ -456,6 +495,7 @@ async function updateEmployee(id, body, actorId, { canManageSalary }) {
   const { salary, wageWarning } = await resolveSalary(body, canManageSalary, asDraft);
   const status = asDraft ? 'draft' : (terminationDate ? 'passive' : 'active');
   const telegramOn = body.telegramOn !== undefined ? Boolean(body.telegramOn) : Boolean(current.telegram_enabled);
+  const homeUnit = body.homeUnit === undefined ? null : await resolveHomeUnit(body.homeUnit);
   await query(
     `UPDATE hr_employees SET
       full_name = :fullName, first_name = :firstName, middle_name = :middleName, last_name = :lastName,
@@ -500,6 +540,9 @@ async function updateEmployee(id, body, actorId, { canManageSalary }) {
       photoY: body.photoY !== undefined ? Number(body.photoY) : current.photo_y
     }
   );
+  if (homeUnit) {
+    await getPool().query(HOME_UNIT_SQL, [homeUnit.type, homeUnit.factoryId, homeUnit.projectId, id]);
+  }
   const currentOvertime = current.overtime_paid == null ? true : Boolean(current.overtime_paid);
   if (body.overtimePaid !== undefined && Boolean(body.overtimePaid) !== currentOvertime) {
     const pool = getPool();

@@ -24,6 +24,7 @@ async function workItemHours(projectId, monthKey) {
        FROM hr_attendance a
        LEFT JOIN hr_work_items i ON i.id = a.work_item_id
        WHERE a.project_id = :projectId
+         AND (a.labor_class IS NULL OR a.labor_class = 'A')
          AND a.work_date >= :start AND a.work_date <= :end
        GROUP BY a.employee_id, a.work_item_id, i.name`,
       { projectId, start, end }
@@ -85,12 +86,13 @@ function workItemReport(bucket) {
 async function hoursByEmployee(monthKey) {
   const { start, end } = monthBounds(monthKey);
   const rows = await query(
-    `SELECT employee_id, project_id,
+    `SELECT employee_id,
+            CASE WHEN labor_class IS NULL OR labor_class = 'A' THEN project_id ELSE NULL END AS project_id,
             SUM(total_hours) AS normal_hours,
             SUM(overtime_hours) AS overtime_hours
      FROM hr_attendance
      WHERE work_date >= :start AND work_date <= :end
-     GROUP BY employee_id, project_id`,
+     GROUP BY employee_id, CASE WHEN labor_class IS NULL OR labor_class = 'A' THEN project_id ELSE NULL END`,
     { start, end }
   );
   const byEmployee = new Map();
@@ -135,13 +137,60 @@ function hoursFor(groups, projectId) {
   };
 }
 
+async function allocationMarker(monthKey) {
+  const rows = await query(
+    'SELECT labor_allocation_generation AS g FROM hr_payroll_periods WHERE month_key = :monthKey',
+    { monthKey }
+  );
+  return rows.length && rows[0].g != null ? Number(rows[0].g) : null;
+}
+
+/** Kilitte yazılan dağıtım; yalnız önizlemedeki güncel bordro satırları okunur. */
+async function storedProjectAllocations(projectId, monthKey, payrollLines, marker) {
+  const covered = new Set(payrollLines
+    .filter((line) => Number(line.generation) === marker && line.payrollLineId)
+    .map((line) => Number(line.payrollLineId)));
+  const rows = await query(
+    `SELECT a.payroll_line_id, a.employee_id, e.full_name,
+            SUM(a.normal_hours) AS normal_hours, SUM(a.overtime_hours) AS overtime_hours,
+            MAX(a.normal_hours_basis) AS normal_basis, MAX(a.overtime_hours_basis) AS overtime_basis,
+            SUM(a.normal_reporting_share) AS normal_share, SUM(a.overtime_reporting_share) AS overtime_share,
+            MAX(a.reporting_currency_code) AS currency, MAX(a.generation) AS generation
+     FROM hr_labor_allocations a
+     INNER JOIN hr_employees e ON e.id = a.employee_id
+     WHERE a.month_key = :monthKey AND a.target_type = 'project' AND a.project_id = :projectId
+     GROUP BY a.payroll_line_id, a.employee_id, e.full_name`,
+    { monthKey, projectId }
+  );
+  return {
+    covered,
+    rows: rows
+      .filter((row) => covered.has(Number(row.payroll_line_id)))
+      .map((row) => ({
+        monthKey,
+        employeeId: Number(row.employee_id),
+        employeeName: row.full_name,
+        normalHoursProject: Number(row.normal_hours),
+        overtimeHoursProject: Number(row.overtime_hours),
+        normalHoursBasis: Number(row.normal_basis),
+        overtimeHoursBasis: Number(row.overtime_basis),
+        normalShare: Number(row.normal_share),
+        overtimeShare: Number(row.overtime_share),
+        currency: row.currency,
+        payrollLineId: Number(row.payroll_line_id),
+        generation: Number(row.generation),
+        stored: true
+      }))
+  };
+}
+
 async function projectLabor(projectId) {
   const project = await getProjectById(projectId);
   if (!project) throw new ProjectError('NOT_FOUND', 'Proje bulunamadı', 404);
   const months = await query(
     `SELECT DISTINCT DATE_FORMAT(work_date, '%Y-%m') AS month_key
      FROM hr_attendance
-     WHERE project_id = :projectId
+     WHERE project_id = :projectId AND (labor_class IS NULL OR labor_class = 'A')
      ORDER BY month_key`,
     { projectId }
   );
@@ -164,14 +213,23 @@ async function projectLabor(projectId) {
     }
     reportingCurrency = payroll.reportingCurrency || reportingCurrency;
     const locked = payroll.status !== 'open';
-    if (locked) {
+    const marker = locked ? await allocationMarker(monthKey) : null;
+    let pending = payroll.lines;
+    if (locked && marker != null) {
+      const stored = await storedProjectAllocations(projectId, monthKey, payroll.lines, marker);
+      confirmed.push(...stored.rows);
+      for (const row of stored.rows) {
+        addWorkSplit(workItemBucket, itemRows, row.employeeId, row.normalShare, row.overtimeShare);
+      }
+      pending = payroll.lines.filter((line) => !stored.covered.has(Number(line.payrollLineId)));
+    } else if (locked) {
       const snaps = await query(
         `SELECT s.*, e.full_name
          FROM project_labor_snapshots s
          INNER JOIN hr_employees e ON e.id = s.employee_id
          WHERE s.project_id = :projectId AND s.month_key = :monthKey AND s.generation = (
-           SELECT MAX(generation) FROM project_labor_snapshots
-           WHERE project_id = :projectId AND month_key = :monthKey
+           SELECT MAX(l.generation) FROM hr_payroll_lines l
+           WHERE l.month_key = :monthKey AND l.employee_id = s.employee_id
          )`,
         { projectId, monthKey }
       );
@@ -201,7 +259,7 @@ async function projectLabor(projectId) {
     }
 
     const lines = [];
-    for (const line of payroll.lines) {
+    for (const line of pending) {
       const groups = attendance.get(Number(line.employeeId)) || [];
       const hours = hoursFor(groups, Number(projectId));
       if (hours.normalProject <= 0 && hours.overtimeProject <= 0) continue;
@@ -227,7 +285,9 @@ async function projectLabor(projectId) {
       });
     }
 
-    if (locked) {
+    if (locked && marker != null) {
+      confirmed.push(...lines.map((line) => ({ ...line, stored: false })));
+    } else if (locked) {
       for (const line of lines) {
         if (!line.payrollLineId) continue;
         await query(

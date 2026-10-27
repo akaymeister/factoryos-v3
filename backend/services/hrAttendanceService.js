@@ -20,6 +20,7 @@ const { computePayrollAccrual, employmentCoversFullMonth, daysInCalendarMonth, c
 const { resolveHrReportingRate } = require('./hrFxService');
 const { overtimePaidForMonth } = require('./hrOvertimeEligibilityService');
 const { applyMonthSalary } = require('./hrSalaryMonthService');
+const { normalizeClass, FACTORY_CLASSES } = require('./hrLaborAllocation');
 
 function roundHours(minutes) {
   return Math.round((Math.max(0, Number(minutes) || 0) / 60) * 100) / 100;
@@ -276,21 +277,96 @@ async function resolveSheetProject(raw, allowEmpty) {
   return projectId;
 }
 
+function homeUnitOf(row) {
+  if (row.home_unit_type === 'factory' && row.home_factory_id != null) {
+    return { type: 'factory', factoryId: Number(row.home_factory_id), projectId: null };
+  }
+  if (row.home_unit_type === 'project' && row.home_project_id != null) {
+    return { type: 'project', factoryId: null, projectId: Number(row.home_project_id) };
+  }
+  return null;
+}
+
+async function resolveSheetFactory(raw) {
+  const id = Number(raw);
+  if (id) {
+    const rows = await query('SELECT id FROM factories WHERE id = :id AND is_active = 1 LIMIT 1', { id });
+    if (!rows.length) throw new HrError(400, 'FACTORY_REQUIRED', 'Fabrika bulunamadı.');
+    return id;
+  }
+  const active = await query('SELECT id FROM factories WHERE is_active = 1 ORDER BY id LIMIT 2');
+  if (active.length !== 1) throw new HrError(400, 'FACTORY_REQUIRED', 'Fabrika seçilmeden B, C veya D sınıfı yazılmaz.');
+  return Number(active[0].id);
+}
+
+/**
+ * Puantaj sınıfı ve günlük hedef. Personelin ana birimi burada okunmaz.
+ * Sınıf gönderilmezse kayıtlı sınıf korunur; hiç sınıf yoksa eski kural sürer.
+ */
+async function resolveLaborTarget(body, built) {
+  let cls;
+  let factoryRaw = body.factoryId;
+  if (body.laborClass === undefined) {
+    const rows = await query(
+      `SELECT labor_class, factory_id FROM hr_attendance
+       WHERE employee_id = :employeeId AND work_date = :workDate LIMIT 1`,
+      { employeeId: built.employeeId, workDate: built.workDate }
+    );
+    cls = rows.length ? normalizeClass(rows[0].labor_class) : null;
+    if (!cls) return null;
+    if (factoryRaw === undefined) factoryRaw = rows[0].factory_id;
+  } else {
+    if (body.laborClass === null || body.laborClass === '') return null;
+    cls = normalizeClass(body.laborClass);
+    if (!cls) throw new HrError(400, 'LABOR_CLASS_INVALID', 'Puantaj sınıfı A, B, C, D, E veya F olmalıdır.');
+  }
+  const kind = leaveKind(built.type);
+  const noEntry = Boolean(built.hours.noEntry) || isNoEntryType(built.type);
+  const paidLeave = kind === 'paid' || kind === 'annual' || (!kind && !noEntry && built.hours.workStatus === 'paid_leave' && built.type.workType === 'leave');
+  const mismatch = () => new HrError(400, 'LABOR_CLASS_TYPE_MISMATCH', 'Puantaj sınıfı çalışma şekliyle uyuşmuyor. Kayıt yazılmadı.');
+  if (cls === 'A' || cls === 'B' || cls === 'C') {
+    if (kind || noEntry || built.type.workType === 'leave') throw mismatch();
+  } else if (cls === 'D') {
+    if (!paidLeave) throw mismatch();
+  } else if (cls === 'E') {
+    if (kind !== 'unpaid' && !noEntry) throw mismatch();
+  }
+  const hasProject = body.projectId != null && body.projectId !== '' && Number(body.projectId) > 0;
+  if (cls === 'A') {
+    return { laborClass: cls, projectId: await resolveSheetProject(body.projectId, false), factoryId: null };
+  }
+  if (FACTORY_CLASSES.has(cls)) {
+    if (hasProject) {
+      throw new HrError(400, 'LABOR_CLASS_TARGET_CONFLICT', 'B, C ve D sınıfı fabrikaya yazılır. Proje için A sınıfını seçin.');
+    }
+    return { laborClass: cls, projectId: null, factoryId: await resolveSheetFactory(factoryRaw) };
+  }
+  if (cls === 'E') return { laborClass: cls, projectId: null, factoryId: null };
+  const projectId = await resolveSheetProject(body.projectId, true);
+  const factoryId = projectId ? null : (Number(factoryRaw) ? await resolveSheetFactory(factoryRaw) : null);
+  return { laborClass: cls, projectId, factoryId };
+}
+
 async function saveAttendance(body, actorId) {
   if (!body.workTypeId && body.workStatus) return saveAttendanceByStatus(body, actorId);
   const built = await resolveAttendanceHours(body, { preview: false });
-  const projectId = await resolveSheetProject(body.projectId, leaveKind(built.type) === 'unpaid');
+  const labor = await resolveLaborTarget(body, built);
+  const projectId = labor
+    ? labor.projectId
+    : await resolveSheetProject(body.projectId, leaveKind(built.type) === 'unpaid');
   const workItemId = await resolveStoredWorkItem(built.employeeId, built.workDate, body.workItemId);
   await assertMonthOpen(built.workDate);
   const note = String(body.note || '').trim().slice(0, 1000) || null;
   await query(
     `INSERT INTO hr_attendance
-      (employee_id, work_date, project_id, work_status, work_type_id, work_item_id, check_in_time, check_out_time,
-       total_hours, overtime_hours, rule_period_id, rule_snapshot_json, note, created_by)
-     VALUES (:employeeId, :workDate, :projectId, :workStatus, :workTypeId, :workItemId, :checkIn, :checkOut,
-       :totalHours, :overtimeHours, :rulePeriodId, :ruleSnapshot, :note, :actorId)
+      (employee_id, work_date, project_id, factory_id, work_status, labor_class, work_type_id, work_item_id,
+       check_in_time, check_out_time, total_hours, overtime_hours, rule_period_id, rule_snapshot_json, note, created_by)
+     VALUES (:employeeId, :workDate, :projectId, :factoryId, :workStatus, :laborClass, :workTypeId, :workItemId,
+       :checkIn, :checkOut, :totalHours, :overtimeHours, :rulePeriodId, :ruleSnapshot, :note, :actorId)
      ON DUPLICATE KEY UPDATE
        project_id = VALUES(project_id),
+       factory_id = VALUES(factory_id),
+       labor_class = VALUES(labor_class),
        work_status = VALUES(work_status),
        work_type_id = VALUES(work_type_id),
        work_item_id = VALUES(work_item_id),
@@ -305,6 +381,8 @@ async function saveAttendance(body, actorId) {
       employeeId: built.employeeId,
       workDate: built.workDate,
       projectId,
+      factoryId: labor ? labor.factoryId : null,
+      laborClass: labor ? labor.laborClass : null,
       workStatus: built.hours.workStatus,
       workTypeId: built.type.id,
       checkIn: built.checkIn,
@@ -325,7 +403,10 @@ async function saveAttendance(body, actorId) {
     overtimeHours: built.hours.overtimeHours,
     totalClock: built.hours.totalClock || formatSexagesimalHours(built.hours.totalHours),
     overtimeClock: built.hours.overtimeClock || formatSexagesimalHours(built.hours.overtimeHours),
-    dayClosed: built.hours.dayClosed
+    dayClosed: built.hours.dayClosed,
+    laborClass: labor ? labor.laborClass : null,
+    projectId,
+    factoryId: labor ? labor.factoryId : null
   };
 }
 
@@ -371,6 +452,8 @@ async function saveAttendanceByStatus(body, actorId) {
        :rulePeriodId, :ruleSnapshot, :note, :actorId)
      ON DUPLICATE KEY UPDATE
        project_id = VALUES(project_id),
+       factory_id = NULL,
+       labor_class = NULL,
        work_status = VALUES(work_status),
        check_in_time = VALUES(check_in_time),
        check_out_time = VALUES(check_out_time),
@@ -441,10 +524,11 @@ async function listDaily(workDate) {
     throw new HrError(400, 'DATE_INVALID', 'Tarih geçerli olmalıdır.');
   }
   const resolved = await tryResolveRulesForDate(day);
-  const [people, projects, types, workItems, open] = await Promise.all([
+  const [people, projects, types, workItems, open, factories] = await Promise.all([
     query(
       `SELECT e.id, e.employee_no, e.full_name, e.department_id, d.name AS department_name,
-              a.id AS attendance_id, a.project_id, a.work_type_id, a.work_item_id, a.work_status,
+              e.home_unit_type, e.home_factory_id, e.home_project_id,
+              a.id AS attendance_id, a.project_id, a.factory_id, a.labor_class, a.work_type_id, a.work_item_id, a.work_status,
               a.check_in_time, a.check_out_time, a.total_hours, a.overtime_hours, a.note,
               p.project_name, wi.name AS work_item_name
        FROM hr_employees e
@@ -476,7 +560,8 @@ async function listDaily(workDate) {
        WHERE is_active = 1
        ORDER BY sort_order, name`
     ),
-    monthIsOpen(day)
+    monthIsOpen(day),
+    query('SELECT id, code, name FROM factories WHERE is_active = 1 ORDER BY code')
   ]);
   const typeById = new Map(types.map((row) => [Number(row.id), row]));
   const rows = people.map((row) => {
@@ -509,6 +594,9 @@ async function listDaily(workDate) {
       attendanceId: row.attendance_id == null ? null : Number(row.attendance_id),
       projectId: row.project_id == null ? null : Number(row.project_id),
       projectName: row.project_name || '',
+      factoryId: row.factory_id == null ? null : Number(row.factory_id),
+      laborClass: row.labor_class || null,
+      homeUnit: homeUnitOf(row),
       workItemId: row.work_item_id == null ? null : Number(row.work_item_id),
       workItemName: row.work_item_name || '',
       workTypeId: row.work_type_id == null ? null : Number(row.work_type_id),
@@ -541,6 +629,7 @@ async function listDaily(workDate) {
       code: p.project_code,
       name: p.project_name
     })),
+    factories: factories.map((f) => ({ id: Number(f.id), code: f.code, name: f.name })),
     workTypes: types.map((row) => ({
       id: Number(row.id),
       code: row.code,

@@ -431,7 +431,8 @@
                 <thead>
                   <tr>
                     <th data-i18n="hr.att.col.employee">Personel</th>
-                    <th data-i18n="hr.att.col.project">Proje</th>
+                    <th data-i18n="hr.att.col.labor_class">Puantaj sınıfı</th>
+                    <th data-i18n="hr.att.col.target">Proje / fabrika</th>
                     <th data-i18n="hr.att.col.work_item">Yapılan iş</th>
                     <th data-i18n="hr.att.col.type">Çalışma şekli</th>
                     <th data-i18n="hr.att.col.in">Giriş</th>
@@ -782,6 +783,7 @@
         <div class="fos-field"><label for="fExit">İşten çıkış tarihi</label><input id="fExit" type="date" /></div>
         <div class="fos-field"><label for="fSystem">Çalışma sistemi</label><select id="fSystem"></select></div>
         <div class="fos-field"><label for="fShift">Vardiya</label><select id="fShift"></select></div>
+        <div class="fos-field"><label for="fHomeUnit" data-i18n="hr.homeUnit.label">Ana bağlı birim</label><select id="fHomeUnit"></select></div>
         <div class="fos-field"><label for="fOvertime">Fazla mesai</label>
           <select id="fOvertime"><option value="paid">Mesai alır</option><option value="unpaid">Mesai almaz</option></select>
           <div class="fos-muted" id="fOvertimeHint" hidden></div>
@@ -1027,6 +1029,7 @@
         terminationDate: data.terminationDate || '',
         workSystemId: data.workSystemId,
         shiftId: data.shiftId,
+        homeUnit: data.homeUnit || null,
         overtimePaid: data.overtimePaid !== false,
         overtimeNextEffective: data.overtimeNextEffective || '',
         location: data.location || '',
@@ -1247,12 +1250,33 @@
       return Boolean(attendanceSheet) && !attendanceBlockReason();
     }
 
+    const LABOR_CLASSES = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+    function attendanceTarget(value) {
+      const [kind, id] = String(value || '').split(':');
+      const num = Number(id) || null;
+      return { projectId: kind === 'p' ? num : null, factoryId: kind === 'f' ? num : null };
+    }
+
+    function defaultLaborClass(row, type) {
+      if (row.laborClass || row.classTouched) return row.laborClass || '';
+      if (row.attendanceId) return '';
+      const kind = attendanceLeaveKind(type);
+      if (kind === 'unpaid' || attendanceNoEntry(type)) return 'E';
+      if (kind === 'paid' || kind === 'annual' || (type && type.workType === 'leave')) return 'D';
+      return 'A';
+    }
+
     function captureAttendanceEdits() {
       if (!attendanceSheet) return;
       document.querySelectorAll('#hrAttendanceTable tbody tr[data-employee]').forEach((tr) => {
         const row = attendanceSheet.rows.find((item) => String(item.employeeId) === tr.dataset.employee);
         if (!row) return;
-        row.projectId = Number(tr.querySelector('[data-att="project"]')?.value) || null;
+        const target = attendanceTarget(tr.querySelector('[data-att="project"]')?.value);
+        row.projectId = target.projectId;
+        row.factoryId = target.factoryId;
+        row.laborClass = tr.querySelector('[data-att="class"]')?.value || null;
+        row.classTouched = true;
         row.workItemId = Number(tr.querySelector('[data-att="item"]')?.value) || null;
         row.workTypeId = Number(tr.querySelector('[data-att="type"]')?.value) || null;
         row.checkIn = tr.querySelector('[data-att="in"]')?.value || '';
@@ -1295,8 +1319,16 @@
         const noEntry = attendanceNoEntry(type);
         const clock = !noEntry && (!type || type.hourSource === 'clock');
         const outMax = attendanceIsShift24(type) && row.checkIn ? row.checkIn : '';
-        const projectOptions = `<option value="">${escapeHtml(t('hr.att.project_placeholder'))}</option>` + projects.map((p) =>
-          `<option value="${p.id}"${p.id === row.projectId ? ' selected' : ''}>${escapeHtml(p.code + ' · ' + p.name)}</option>`).join('');
+        const laborClass = defaultLaborClass(row, type);
+        const classOptions = (laborClass ? '' : `<option value="">${escapeHtml(t('hr.att.class.legacy'))}</option>`)
+          + LABOR_CLASSES.map((cls) =>
+            `<option value="${cls}"${cls === laborClass ? ' selected' : ''}>${escapeHtml(cls + ' · ' + t('hr.att.class.' + cls))}</option>`).join('');
+        const factories = sheet.factories || [];
+        const projectOptions = `<option value="">${escapeHtml(t('hr.att.target_placeholder'))}</option>`
+          + (factories.length ? `<optgroup label="${escapeHtml(t('hr.homeUnit.factories'))}">` + factories.map((f) =>
+            `<option value="f:${f.id}"${f.id === row.factoryId ? ' selected' : ''}>${escapeHtml(f.code + ' · ' + f.name)}</option>`).join('') + '</optgroup>' : '')
+          + `<optgroup label="${escapeHtml(t('hr.homeUnit.projects'))}">` + projects.map((p) =>
+            `<option value="p:${p.id}"${p.id === row.projectId ? ' selected' : ''}>${escapeHtml(p.code + ' · ' + p.name)}</option>`).join('') + '</optgroup>';
         const typeOptions = types.map((item) =>
           `<option value="${item.id}"${item.id === Number(typeId) ? ' selected' : ''}>${escapeHtml(workTypeName(item))}</option>`).join('');
         const itemChoices = workItemChoices(sheet.workItems || [], row);
@@ -1304,6 +1336,7 @@
           `<option value="${item.id}"${item.id === row.workItemId ? ' selected' : ''}>${escapeHtml(item.name)}</option>`).join('');
         return `<tr data-employee="${row.employeeId}" data-note="${escapeHtml(row.note || '')}">
           <td class="hr-att-person">${escapeHtml(row.fullName)}</td>
+          <td><select data-att="class"${disabled}>${classOptions}</select></td>
           <td><select data-att="project"${disabled}>${projectOptions}</select></td>
           <td><select data-att="item"${disabled}>${itemOptions}</select></td>
           <td><select data-att="type"${disabled}>${typeOptions}</select></td>
@@ -1316,7 +1349,7 @@
             <button type="button" class="fos-btn fos-btn-ghost fos-btn-icon" data-att-note title="${escapeHtml(t('hr.att.note'))}" aria-label="${escapeHtml(t('hr.att.note'))}"${disabled}>${noteIcon}</button>
           </div></td>
         </tr>`;
-      }).join('') : `<tr><td colspan="9">${escapeHtml(t('hr.att.empty'))}</td></tr>`;
+      }).join('') : `<tr><td colspan="10">${escapeHtml(t('hr.att.empty'))}</td></tr>`;
       const schedule = sheet.schedule;
       const parts = [];
       if (schedule && !sheet.missingMessage) {
@@ -1387,14 +1420,23 @@
         const type = (attendanceSheet.workTypes || []).find((item) => String(item.id) === tr.querySelector('[data-att="type"]').value);
         const checkIn = tr.querySelector('[data-att="in"]').value;
         const checkOut = tr.querySelector('[data-att="out"]').value;
-        const projectId = tr.querySelector('[data-att="project"]').value;
+        const target = attendanceTarget(tr.querySelector('[data-att="project"]').value);
+        const laborClass = tr.querySelector('[data-att="class"]')?.value || '';
         const noEntry = attendanceNoEntry(type);
         const unpaid = attendanceLeaveKind(type) === 'unpaid';
         const clock = !noEntry && (!type || type.hourSource === 'clock');
-        const ready = Boolean(type && (unpaid || projectId) && (!clock || (checkIn && checkOut)));
+        let targetOk;
+        if (laborClass === 'A') targetOk = Boolean(target.projectId);
+        else if (['B', 'C', 'D'].includes(laborClass)) targetOk = Boolean(target.factoryId);
+        else if (laborClass === 'E' || laborClass === 'F') targetOk = true;
+        else targetOk = unpaid || Boolean(target.projectId);
+        const ready = Boolean(type && targetOk && (!clock || (checkIn && checkOut)));
+        const keepTarget = laborClass !== 'E';
         return ready ? {
           employeeId: Number(tr.dataset.employee),
-          projectId: projectId ? Number(projectId) : null,
+          laborClass: laborClass || null,
+          projectId: keepTarget ? target.projectId : null,
+          factoryId: keepTarget ? target.factoryId : null,
           workItemId: tr.querySelector('[data-att="item"]')?.value ? Number(tr.querySelector('[data-att="item"]').value) : null,
           workTypeId: type.id,
           checkIn,
@@ -1451,6 +1493,9 @@
         if (event.target.matches('[data-att="type"]')) {
           const type = (attendanceSheet.workTypes || []).find((item) => String(item.id) === event.target.value);
           setAttendanceClock(tr, attendanceNoEntry(type) ? 'zero' : ((!type || type.hourSource === 'clock') ? 'entry' : 'locked'));
+          const cls = tr.querySelector('[data-att="class"]');
+          const auto = defaultLaborClass({}, type);
+          if (cls && cls.value && (auto !== 'A' || cls.value === 'D' || cls.value === 'E')) cls.value = auto;
         }
         guardShift24Checkout(tr);
         scheduleAttendancePreview(tr);
@@ -1474,7 +1519,7 @@
       if (!copy) return;
       const next = tr.nextElementSibling;
       if (!next || !next.dataset.employee) return;
-      ['project', 'item', 'in', 'out'].forEach((key) => {
+      ['class', 'project', 'item', 'in', 'out'].forEach((key) => {
         const from = tr.querySelector(`[data-att="${key}"]`);
         const to = next.querySelector(`[data-att="${key}"]`);
         if (from && to && !to.disabled && !to.readOnly) to.value = from.value;
@@ -3403,7 +3448,10 @@
         departments: meta.departments || [],
         positions: meta.positions || [],
         systems: meta.systems || [],
-        shifts: meta.shifts || []
+        shifts: meta.shifts || [],
+        homeUnits: Object.assign({ factories: [], projects: [] }, meta.homeUnits || {}, {
+          labels: { factories: t('hr.homeUnit.factories'), projects: t('hr.homeUnit.projects') }
+        })
       };
       moneyCodes = { local: meta.localCurrencyCode || '', reporting: meta.reportingCurrencyCode || '' };
       renderEmployees(employees);

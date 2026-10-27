@@ -452,6 +452,7 @@
         <div class="fos-field"><label for="fExit">İşten çıkış tarihi</label><input id="fExit" type="date" /></div>
         <div class="fos-field"><label for="fSystem">Çalışma sistemi</label><select id="fSystem"><option>Tam zamanlı</option><option>Kısmi zamanlı</option></select></div>
         <div class="fos-field"><label for="fShift">Vardiya</label><select id="fShift"><option>Gündüz</option><option>Vardiya A</option></select></div>
+        <div class="fos-field"><label for="fHomeUnit" data-i18n="hr.homeUnit.label">Ana bağlı birim</label><select id="fHomeUnit"></select></div>
         <div class="fos-field"><label for="fOvertime">Fazla mesai</label>
           <select id="fOvertime"><option value="paid">Mesai alır</option><option value="unpaid">Mesai almaz</option></select>
           <div class="fos-muted" id="fOvertimeHint" hidden></div>
@@ -1260,6 +1261,7 @@
         employmentStatus: data.employmentStatus || '',
         workSystemId: data.workSystemId,
         shiftId: data.shiftId,
+        homeUnit: data.homeUnit || null,
         overtimePaid: data.overtimePaid !== false,
         overtimeNextEffective: data.overtimeNextEffective || '',
         workSystem: data.workSystem || '',
@@ -1320,7 +1322,13 @@
           departments: meta.departments || [],
           positions: meta.positions || [],
           systems: meta.systems || [],
-          shifts: meta.shifts || []
+          shifts: meta.shifts || [],
+          homeUnits: Object.assign({ factories: [], projects: [] }, meta.homeUnits || {}, {
+            labels: {
+              get factories() { return window.hrT ? window.hrT('hr.homeUnit.factories') : ''; },
+              get projects() { return window.hrT ? window.hrT('hr.homeUnit.projects') : ''; }
+            }
+          })
         };
         if (meta.localCurrencyCode) money.localCode = meta.localCurrencyCode;
         if (meta.reportingCurrencyCode) money.reportingCode = meta.reportingCurrencyCode;

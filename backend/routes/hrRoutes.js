@@ -23,6 +23,7 @@ const attendance = require('../services/hrAttendanceService');
 const attendanceImport = require('../services/hrAttendanceImportService');
 const employeeImport = require('../services/hrEmployeeImportService');
 const payroll = require('../services/hrPayrollService');
+const labor = require('../services/hrLaborService');
 const rules = require('../services/hrRuleService');
 const workTypes = require('../services/hrWorkTypeService');
 const workItems = require('../services/hrWorkItemService');
@@ -61,13 +62,25 @@ router.get('/hub', permissionGate(['hr.hub.view', 'module.hr']), async (req, res
 
 router.get('/meta', permissionGate(['hr.employees.view', 'module.hr']), async (_req, res) => {
   const money = await resolveMoneySettings();
-  const [departments, work] = await Promise.all([org.listDepartments(), org.listWorkModel()]);
+  const [departments, work, factories, projects] = await Promise.all([
+    org.listDepartments(),
+    org.listWorkModel(),
+    query('SELECT id, code, name FROM factories WHERE is_active = 1 ORDER BY code'),
+    query(
+      `SELECT id, project_code, project_name FROM projects
+       WHERE is_active = 1 AND status = 'active' ORDER BY project_name`
+    )
+  ]);
   res.json({
     localCurrencyCode: money.localCurrencyCode,
     reportingCurrencyCode: money.reportingCurrencyCode,
     currencyMeta: money.currencyMeta,
     ...departments,
-    ...work
+    ...work,
+    homeUnits: {
+      factories: factories.map((f) => ({ id: Number(f.id), code: f.code, name: f.name })),
+      projects: projects.map((p) => ({ id: Number(p.id), code: p.project_code, name: p.project_name }))
+    }
   });
 });
 
@@ -541,6 +554,22 @@ router.get('/attendance/monthly', permissionGate('hr.attendance.view'), async (r
   try {
     const includePay = await gateUser(req.session.userId, ['hr.payroll.view']);
     res.json(await attendance.listMonthly(req.query.month, { includePay }));
+  } catch (err) {
+    sendError(err, res);
+  }
+});
+
+router.get('/labor/:month/reconciliation', permissionGate('hr.payroll.view'), async (req, res) => {
+  try {
+    res.json(await labor.reconciliation(req.params.month));
+  } catch (err) {
+    sendError(err, res);
+  }
+});
+
+router.get('/labor/:month/factories/:factoryId', permissionGate('hr.payroll.view'), async (req, res) => {
+  try {
+    res.json(await labor.factoryLabor(req.params.factoryId, req.params.month));
   } catch (err) {
     sendError(err, res);
   }

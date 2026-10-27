@@ -11,6 +11,7 @@ const { isoDate } = require('./hrAttendanceEngine');
 const { parseExact, toDb, AmountError } = require('../utils/exactMoney');
 const { overtimePaidForMonth } = require('./hrOvertimeEligibilityService');
 const { applyMonthSalary } = require('./hrSalaryMonthService');
+const { assertNoIncompleteAttendance, writeAllocations } = require('./hrLaborStore');
 
 async function getPeriod(monthKey) {
   const rows = await query('SELECT * FROM hr_payroll_periods WHERE month_key = :monthKey', { monthKey });
@@ -220,6 +221,7 @@ async function lockMonth(monthKey, actorId) {
   if (existing && existing.status !== 'open') {
     return preview(monthKey);
   }
+  await assertNoIncompleteAttendance(monthKey);
   const fx = await resolveHrReportingRate();
   if (fx.error) throw new HrError(409, fx.error, fx.message || 'Kur yok. Ay kilitlenmedi.');
   const live = await liveLines(monthKey, fx);
@@ -256,8 +258,9 @@ async function lockMonth(monthKey, actorId) {
         actorId
       ]
     );
+    const lineIds = new Map();
     for (const line of live.lines) {
-      await conn.query(
+      const [inserted] = await conn.query(
         `INSERT INTO hr_payroll_lines
           (month_key, employee_id, generation, normal_hours, overtime_hours,
            official_normal_local, unofficial_normal_local, unofficial_normal_reporting,
@@ -271,7 +274,9 @@ async function lockMonth(monthKey, actorId) {
           JSON.stringify({ ...line.accrual, rules: live.settings.snapshot })
         ]
       );
+      lineIds.set(Number(line.employeeId), Number(inserted.insertId));
     }
+    await writeAllocations(conn, { monthKey, generation, lines: live.lines, lineIds, currency: fx.reporting });
     await applyAdvanceSettlements(conn, monthKey, fx.reporting, live.lines);
     await conn.commit();
   } catch (err) {
@@ -308,7 +313,8 @@ async function unlockMonth(monthKey) {
       [monthKey]
     );
     await conn.query(
-      `UPDATE hr_payroll_periods SET status = 'open' WHERE month_key = ? AND status = 'locked'`,
+      `UPDATE hr_payroll_periods SET status = 'open', labor_allocation_generation = NULL
+       WHERE month_key = ? AND status = 'locked'`,
       [monthKey]
     );
     await conn.commit();
