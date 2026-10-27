@@ -1760,6 +1760,7 @@
   "stock.control.subtitle": "Joriy qoldiq, kritik qoldiq va ruxsatli xarajat ko'rinishi",
   "stock.control.title": "Ombor nazorati",
   "stock.hub.subtitle": "Ombor, quyi kategoriya va birlik ta'riflari",
+  "stock.no_access": "Bu sahifadagi bo'limlarni ko'rish huquqingiz yo'q.",
   "stock.hub.title": "Ombor",
   "stock.kpi.active_records": "Faol yozuvlar",
   "stock.kpi.categories": "Kategoriyalar",

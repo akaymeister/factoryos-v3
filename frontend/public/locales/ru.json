@@ -1760,6 +1760,7 @@
   "stock.control.subtitle": "Текущий остаток, критический остаток и стоимость по правам",
   "stock.control.title": "Контроль склада",
   "stock.hub.subtitle": "Склады, подкатегории и единицы",
+  "stock.no_access": "У вас нет прав на просмотр разделов этой страницы.",
   "stock.hub.title": "Склад",
   "stock.kpi.active_records": "Активные записи",
   "stock.kpi.categories": "Категории",

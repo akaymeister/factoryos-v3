@@ -171,7 +171,7 @@ function scopeLocked(_req, res) {
 
 
 
-router.get('/hub', permissionGate(['stock.hub.view', 'module.stock']), async (req, res) => {
+router.get('/hub', permissionGate(['stock.hub.view', 'module.stock'], 'all'), async (req, res) => {
 
   const cards = await getHubCardsForPage('stock.hub', req.session.userId, gateUser);
 
@@ -800,7 +800,7 @@ router.patch('/units/:id', permissionGate('stock.units.edit'), async (req, res) 
 
 
 
-router.get('/receipts/summary', permissionGate(['stock.receipts.view', 'module.stock']), async (_req, res) => {
+router.get('/receipts/summary', permissionGate(['stock.receipts.view', 'module.stock'], 'all'), async (_req, res) => {
 
   const summary = await getReceiptsSummary();
 
@@ -810,7 +810,7 @@ router.get('/receipts/summary', permissionGate(['stock.receipts.view', 'module.s
 
 
 
-router.get('/receipts', permissionGate(['stock.receipts.view', 'module.stock']), async (req, res) => {
+router.get('/receipts', permissionGate(['stock.receipts.view', 'module.stock'], 'all'), async (req, res) => {
 
   const data = await listReceiptOrders(req.query || {});
 
@@ -818,13 +818,13 @@ router.get('/receipts', permissionGate(['stock.receipts.view', 'module.stock']),
 
 });
 
-router.get('/receipts/:id', permissionGate(['stock.receipts.view', 'module.stock']), async (req, res) => {
+router.get('/receipts/:id', permissionGate(['stock.receipts.view', 'module.stock'], 'all'), async (req, res) => {
   const order = await getReceiptOrderDetail(Number(req.params.id), req.session.userId);
   if (!order) return res.status(404).json({ error: 'NOT_FOUND', message: 'Sipariş bulunamadı' });
   res.json({ order });
 });
 
-router.post('/receipts/:id/accept', permissionGate(['stock.receipts.create', 'module.stock']), async (req, res) => {
+router.post('/receipts/:id/accept', permissionGate(['stock.receipts.create', 'module.stock'], 'all'), async (req, res) => {
   try {
     const idempotencyKey = parseIdempotencyKey(req.get('Idempotency-Key'));
     const result = await acceptPurchaseReceipt(req.session.userId, Number(req.params.id), req.body || {}, idempotencyKey);
@@ -841,7 +841,7 @@ router.post('/receipts/:id/accept', permissionGate(['stock.receipts.create', 'mo
 
 
 
-router.get('/control/import-template', permissionGate(['stock.control.import', 'module.stock']), async (req, res) => {
+router.get('/control/import-template', permissionGate(['stock.control.import', 'module.stock'], 'all'), async (req, res) => {
 
   try {
 
@@ -877,7 +877,7 @@ router.get('/control/import-template', permissionGate(['stock.control.import', '
 
 
 
-router.get('/control/summary', permissionGate(['stock.control.view', 'module.stock']), async (req, res) => {
+router.get('/control/summary', permissionGate(['stock.control.view', 'module.stock'], 'all'), async (req, res) => {
 
   const canViewCost = await userCanViewCost(req.session.userId);
 
@@ -889,7 +889,7 @@ router.get('/control/summary', permissionGate(['stock.control.view', 'module.sto
 
 
 
-router.get('/control/suggest-products', permissionGate(['stock.control.view', 'module.stock']), async (req, res) => {
+router.get('/control/suggest-products', permissionGate(['stock.control.view', 'module.stock'], 'all'), async (req, res) => {
 
   const data = await suggestProducts(req.session.userId, req.query?.q);
 
@@ -899,7 +899,7 @@ router.get('/control/suggest-products', permissionGate(['stock.control.view', 'm
 
 
 
-router.get('/control/critical', permissionGate(['stock.control.view', 'module.stock']), async (req, res) => {
+router.get('/control/critical', permissionGate(['stock.control.view', 'module.stock'], 'all'), async (req, res) => {
 
   const canViewCost = await userCanViewCost(req.session.userId);
 
@@ -911,7 +911,7 @@ router.get('/control/critical', permissionGate(['stock.control.view', 'module.st
 
 
 
-router.get('/control/print-data', permissionGate(['stock.control.print', 'module.stock']), async (req, res) => {
+router.get('/control/print-data', permissionGate(['stock.control.print', 'module.stock'], 'all'), async (req, res) => {
 
   const canViewCost = await userCanViewCost(req.session.userId);
 
@@ -923,7 +923,7 @@ router.get('/control/print-data', permissionGate(['stock.control.print', 'module
 
 
 
-router.get('/control', permissionGate(['stock.control.view', 'module.stock']), async (req, res) => {
+router.get('/control', permissionGate(['stock.control.view', 'module.stock'], 'all'), async (req, res) => {
 
   const canViewCost = await userCanViewCost(req.session.userId);
 

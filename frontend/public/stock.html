@@ -62,15 +62,19 @@
         </div>
 
         <div class="fos-tabs fos-tabs-scroll" role="tablist">
-          <button type="button" class="fos-tab active" data-tab="hub" data-i18n="page.stock.hub">Stok</button>
-          <button type="button" class="fos-tab" data-tab="products" data-perm="stock.products.view" data-i18n="page.stock.products">Ürünler</button>
-          <button type="button" class="fos-tab" data-tab="receipts" data-perm="stock.receipts.view" data-i18n="page.stock.receipts">Mal Kabul</button>
-          <button type="button" class="fos-tab" data-tab="out" data-perm="stock.out.view" data-i18n="page.stock.out">Stok Çıkış</button>
-          <button type="button" class="fos-tab" data-tab="control" data-perm="stock.control.view" data-i18n="page.stock.control">Stok Kontrol</button>
-          <button type="button" class="fos-tab" data-tab="warehouses" data-perm="stock.warehouses.view" data-i18n="page.stock.warehouses">Depolar</button>
-          <button type="button" class="fos-tab" data-tab="units" data-perm="stock.units.view" data-i18n="page.stock.units">Birimler</button>
-          <button type="button" class="fos-tab" data-tab="brands" data-perm="stock.brands.view" data-i18n="page.stock.brands">Markalar</button>
-          <button type="button" class="fos-tab" data-tab="movements" data-perm="stock.movements.view" data-i18n="page.stock.movements">Stok Hareketleri</button>
+          <button type="button" class="fos-tab active" data-tab="hub" data-perm="module.stock|stock.hub.view" data-perm-mode="all" data-i18n="page.stock.hub">Stok</button>
+          <button type="button" class="fos-tab" data-tab="products" data-perm="module.stock|stock.products.view" data-perm-mode="all" data-i18n="page.stock.products">Ürünler</button>
+          <button type="button" class="fos-tab" data-tab="receipts" data-perm="module.stock|stock.receipts.view" data-perm-mode="all" data-i18n="page.stock.receipts">Mal Kabul</button>
+          <button type="button" class="fos-tab" data-tab="out" data-perm="module.stock|stock.out.view" data-perm-mode="all" data-i18n="page.stock.out">Stok Çıkış</button>
+          <button type="button" class="fos-tab" data-tab="control" data-perm="module.stock|stock.control.view" data-perm-mode="all" data-i18n="page.stock.control">Stok Kontrol</button>
+          <button type="button" class="fos-tab" data-tab="warehouses" data-perm="module.stock|stock.warehouses.view" data-perm-mode="all" data-i18n="page.stock.warehouses">Depolar</button>
+          <button type="button" class="fos-tab" data-tab="units" data-perm="module.stock|stock.units.view" data-perm-mode="all" data-i18n="page.stock.units">Birimler</button>
+          <button type="button" class="fos-tab" data-tab="brands" data-perm="module.stock|stock.brands.view" data-perm-mode="all" data-i18n="page.stock.brands">Markalar</button>
+          <button type="button" class="fos-tab" data-tab="movements" data-perm="module.stock|stock.movements.view" data-perm-mode="all" data-i18n="page.stock.movements">Stok Hareketleri</button>
+        </div>
+
+        <div class="fos-empty-state" id="stockNoAccess" hidden>
+          <p data-i18n="stock.no_access">Bu sayfadaki bölümleri görme yetkiniz yok.</p>
         </div>
 
         <section class="fos-panel active" id="panel-hub" data-perm="stock.hub.view">
@@ -714,10 +718,31 @@
       syncNavActiveFromLocation();
     }
 
+    const TAB_PERMS = {
+      hub: ['module.stock', 'stock.hub.view'],
+      products: ['module.stock', 'stock.products.view'],
+      receipts: ['module.stock', 'stock.receipts.view'],
+      out: ['module.stock', 'stock.out.view'],
+      control: ['module.stock', 'stock.control.view'],
+      warehouses: ['module.stock', 'stock.warehouses.view'],
+      units: ['module.stock', 'stock.units.view'],
+      brands: ['module.stock', 'stock.brands.view'],
+      movements: ['module.stock', 'stock.movements.view']
+    };
+
+    function allowedTabs() {
+      return Object.keys(TAB_PERMS).filter((tab) => TAB_PERMS[tab].every((k) => hasPermission(k)));
+    }
+
     function handleHash() {
+      const tabs = allowedTabs();
+      document.getElementById('stockNoAccess').hidden = tabs.length > 0;
+      if (!tabs.length) {
+        activateTab(null);
+        return;
+      }
       const hash = (location.hash || '').replace(/^#/, '');
-      if (['warehouses', 'units', 'products', 'brands', 'receipts', 'control', 'out', 'movements'].includes(hash)) activateTab(hash);
-      else activateTab('hub');
+      activateTab(tabs.includes(hash) ? hash : tabs[0]);
     }
 
     document.querySelectorAll('.fos-tab').forEach((tab) => {
@@ -3242,6 +3267,7 @@
       const warehouseId = params.get('warehouseId');
       const deleteRequestId = params.get('deleteRequestId');
       if (!warehouseId && !deleteRequestId) return;
+      if (!allowedTabs().includes('warehouses')) return;
 
       activateTab('warehouses');
       if (location.hash.replace(/^#/, '') !== 'warehouses') {

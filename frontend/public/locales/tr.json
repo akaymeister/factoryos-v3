@@ -1804,6 +1804,7 @@
   "stock.delete_requests.title": "Silme Onay Talepleri",
   "stock.delete_requests.warehouse_title": "Depo Silme Talebi",
   "stock.hub.subtitle": "Depo, birim ve ürün master tanımları",
+  "stock.no_access": "Bu sayfadaki bölümleri görme yetkiniz yok.",
   "stock.hub.title": "Stok",
   "stock.kpi.active_records": "Aktif kayıt",
   "stock.kpi.categories": "Kategoriler",

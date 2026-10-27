@@ -1787,6 +1787,7 @@
   "stock.control.subtitle": "Current stock, critical stock and authorized cost visibility",
   "stock.control.title": "Stock Control",
   "stock.hub.subtitle": "Warehouse, subcategory and unit definitions",
+  "stock.no_access": "You do not have permission to view any section on this page.",
   "stock.hub.title": "Stock",
   "stock.kpi.active_records": "Active records",
   "stock.kpi.categories": "Categories",
