@@ -88,7 +88,7 @@ async function postedFinals(lineIds) {
   if (!ids.length) return map;
   try {
     const rows = await query(
-      `SELECT r.id, r.source_contract_line_id, r.amount, r.currency_code
+      `SELECT r.id, r.source_contract_line_id, r.amount, r.currency_code, DATE_FORMAT(r.posting_date, '%Y-%m-%d') AS posting_date
        FROM finance_customer_receivables r
        INNER JOIN (
          SELECT source_contract_line_id, MAX(id) AS id
@@ -177,9 +177,32 @@ async function collectedByMonth(projectIds) {
   }));
 }
 
+/**
+ * Dönem geliri yalnız kalemin kesinleşmiş alacağıyla tarihlenir (alacak kayıt tarihi, kalem tabanı).
+ * Kesin alacağı olmayan kalemin geliri hangi döneme ait olduğu bilinmediğinden tahmin edilmez; eksik sayılır.
+ */
+async function revenueByMonth(projectIds) {
+  const ids = [...new Set((projectIds || []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+  if (!ids.length) return { rows: [], unrecognized: new Map() };
+  const lines = await loadContractBases({ projectIds: ids });
+  const finals = await postedFinals(lines.map((line) => line.lineId));
+  const rows = [];
+  const unrecognized = new Map();
+  for (const line of lines) {
+    const final = finals.get(line.lineId);
+    if (line.confirmed == null || !final || !final.posting_date) {
+      unrecognized.set(line.projectId, (unrecognized.get(line.projectId) || 0) + 1);
+      continue;
+    }
+    rows.push({ projectId: line.projectId, month: String(final.posting_date).slice(0, 7), revenueReporting: asNumber(line.baseReporting) });
+  }
+  return { rows, unrecognized };
+}
+
 module.exports = {
   recognize,
   collectedByMonth,
+  revenueByMonth,
   asNumber,
   toDb,
   postedFinals,

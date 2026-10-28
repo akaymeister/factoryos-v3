@@ -254,7 +254,7 @@ function orderMoney(quantity, unitPrice) {
 
 async function openBillsForLine(lineId) {
   return query(
-    `SELECT bill.id, COALESCE(paid.amount, 0) AS paid_amount
+    `SELECT bill.id, DATE_FORMAT(bill.posting_date, '%Y-%m-%d') AS posting_date, COALESCE(paid.amount, 0) AS paid_amount
      FROM finance_supplier_bills bill
      LEFT JOIN (
        SELECT a.bill_id, SUM(a.amount) AS amount
@@ -332,7 +332,10 @@ async function updateOrder(userId, id, body = {}) {
         || (line.fxRateToLocal != null && Number(line.fxRateToLocal) !== Number(current.fxRateToLocal));
     });
     if (repriced.length) {
-      await assertFiscalOpen(await costDatesForPurchaseLines(repriced.map((line) => line.id)), {
+      const billDates = [];
+      for (const line of repriced) billDates.push(...(await openBillsForLine(line.id)).map((bill) => bill.posting_date));
+      const stockDates = await costDatesForPurchaseLines(repriced.map((line) => line.id));
+      await assertFiscalOpen([...stockDates, ...billDates], {
         entity: 'purchase_order_price',
         entityRef: id
       });

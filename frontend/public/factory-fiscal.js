@@ -49,7 +49,7 @@ function renderStatus(year, preview) {
   ];
   if (closed) cards.push(kpi('fiscal.kpi.closed_at', escapeHtml(preview.closedAt || '—')));
   const rows = preview.checks.map((check) => `<tr><td>${escapeHtml(t(`fiscal.check.${check.code}`))}</td>
-    <td>${badge(t(check.ok ? 'fiscal.check.ok' : 'fiscal.check.fail'), check.ok ? 'success' : 'warning')}</td>
+    <td>${check.ok ? badge(t('fiscal.check.ok'), 'success') : check.blocking === false ? badge(t('fiscal.check.info')) : badge(t('fiscal.check.fail'), 'warning')}</td>
     <td>${check.ok ? '' : checkDetail(check)}</td></tr>`);
   const canClose = !closed && preview.canClose && hasPermission('factory.fiscal.close');
   const action = !closed && hasPermission('factory.fiscal.close')
@@ -75,31 +75,37 @@ function renderReport(report) {
   const totals = report.totals;
   const cards = [];
   const add = (key, value) => { if (value != null) cards.push(kpi(key, money(value, cur))); };
+  add('fiscal.kpi.revenue', totals.revenueReporting);
+  add('fiscal.kpi.expense', totals.expenseReporting);
+  if (report.visible.profit) cards.push(kpi('fiscal.kpi.profit', money(totals.profitReporting, cur)));
   add('fiscal.kpi.collected', totals.collectedReporting);
   add('fiscal.kpi.consumption', totals.consumptionReporting);
   add('fiscal.kpi.labor', totals.laborReporting);
   add('fiscal.kpi.general_expense', totals.generalExpenseReporting);
-  add('fiscal.kpi.expense', totals.expenseReporting);
-  add('fiscal.kpi.result', totals.resultReporting);
   const v = report.visible;
+  const unrecognized = v.contracts && totals.revenueUnrecognized > 0
+    ? `<p class="fos-alert fos-alert-warning">${escapeHtml(t('fiscal.report.revenue_unrecognized').replace('{count}', String(totals.revenueUnrecognized)))}</p>`
+    : '';
   const head = ['factory.col.project'];
+  if (v.contracts) head.push('fiscal.col.year_revenue');
   if (v.payments) head.push('fiscal.col.year_collected');
   if (v.consumption) head.push('fiscal.col.year_consumption');
   if (v.labor) head.push('fiscal.col.year_labor');
   if (v.generalExpenses) head.push('fiscal.col.year_general');
   if (v.expense) head.push('fiscal.col.year_expense');
-  if (v.result) head.push('fiscal.col.year_result');
+  if (v.profit) head.push('fiscal.col.year_profit');
   if (v.contracts) head.push('fiscal.col.lifetime_contract');
   if (v.expense) head.push('fiscal.col.lifetime_expense');
   if (v.profit) head.push('fiscal.col.lifetime_profit');
   const rows = report.projects.map((p) => {
     const cells = [`<td><a href="/projects.html?project=${p.id}#overview">${escapeHtml(p.projectCode)}</a> — ${escapeHtml(p.projectName)}</td>`];
+    if (v.contracts) cells.push(`<td>${money(p.year.revenueReporting, cur)}</td>`);
     if (v.payments) cells.push(`<td>${money(p.year.collectedReporting, cur)}</td>`);
     if (v.consumption) cells.push(`<td>${money(p.year.consumptionReporting, cur)}</td>`);
     if (v.labor) cells.push(`<td>${money(p.year.laborReporting, cur)}</td>`);
     if (v.generalExpenses) cells.push(`<td>${money(p.year.generalExpenseReporting, cur)}</td>`);
     if (v.expense) cells.push(`<td>${money(p.year.expenseReporting, cur)}</td>`);
-    if (v.result) cells.push(`<td>${money(p.year.resultReporting, cur)}</td>`);
+    if (v.profit) cells.push(`<td>${money(p.year.profitReporting, cur)}</td>`);
     if (v.contracts) cells.push(`<td>${money(p.lifetime.contractReporting, cur)}</td>`);
     if (v.expense) cells.push(`<td>${money(p.lifetime.expenseReporting, cur)}</td>`);
     if (v.profit) cells.push(`<td>${money(p.lifetime.profitReporting, cur)}</td>`);
@@ -112,8 +118,14 @@ function renderReport(report) {
     factoryCards.push(kpi('fiscal.kpi.overhead_pending', money(factory.overheadPendingReporting, cur)));
   }
   if (factory.distributedReporting != null) factoryCards.push(kpi('fiscal.kpi.distributed', money(factory.distributedReporting, cur)));
-  return `${cards.length ? `<div class="fos-kpi-grid">${cards.join('')}</div>` : ''}
+  const cash = report.cashFlow
+    ? section('fiscal.cash.title', table(['fiscal.col.currency', 'fiscal.col.cash_in', 'fiscal.col.cash_out', 'fiscal.col.cash_net'],
+      report.cashFlow.map((row) => `<tr><td>${escapeHtml(row.currencyCode)}</td><td>${money(row.inAmount, row.currencyCode)}</td>
+        <td>${money(row.outAmount, row.currencyCode)}</td><td>${money(row.netAmount, row.currencyCode)}</td></tr>`)), 'fiscal.cash.note')
+    : '';
+  return `${cards.length ? `<div class="fos-kpi-grid">${cards.join('')}</div>` : ''}${unrecognized}
     ${section('fiscal.report.projects', table(head, rows), 'fiscal.report.note')}
+    ${cash}
     ${factoryCards.length ? section('fiscal.report.factory', `<div class="fos-kpi-grid">${factoryCards.join('')}</div>`, 'fiscal.report.factory_note') : ''}`;
 }
 

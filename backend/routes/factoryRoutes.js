@@ -203,7 +203,8 @@ router.get('/fiscal-years/:year/report', FISCAL_VIEW, async (req, res) => {
     const { canOverhead, canDistributions } = await summaryFlags(userId);
     res.json(await fiscal.report(req.params.year, {
       flags: await overviewFlags(userId),
-      factoryFlags: { canOverhead, canDistributions }
+      factoryFlags: { canOverhead, canDistributions },
+      canCashFlow: await gateUser(userId, ['module.finance', 'finance.balances.view'], 'all')
     }));
   } catch (err) {
     return handleError(err, res);

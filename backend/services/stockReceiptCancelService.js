@@ -6,6 +6,7 @@ const { StockError, nextSequence } = require('./stockCommon');
 const { adjustBalance } = require('./stockBalanceService');
 const { claimStockOutRequest, parseIdempotencyKey } = require('./stockOutService');
 const { recomputeOrderReceiptStatus } = require('./stockReceiptAcceptService');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 
 const QTY_EPS = 0.000001;
 const r6 = (value) => Math.round(Number(value) * 1e6) / 1e6;
@@ -82,6 +83,7 @@ async function cancelGoodsReceipt(userId, receiptId, body, idempotencyKey) {
     if (receipt.status === 'cancelled') {
       throw new StockError('RECEIPT_ALREADY_CANCELLED', 'Mal kabul fişi zaten iptal edilmiş', 409);
     }
+    await assertFiscalOpen([receipt.received_at], { conn, entity: 'goods_receipt_cancel', entityRef: id });
     const [orderRows] = await conn.query('SELECT id, order_no, status FROM purchase_orders WHERE id = ? FOR UPDATE', [receipt.purchase_order_id]);
     const order = orderRows[0];
     const [items] = await conn.query(

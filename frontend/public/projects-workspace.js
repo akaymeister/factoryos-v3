@@ -160,18 +160,20 @@ export function mountProjectWorkspace({ t, escapeHtml, fetchJson, entityModal, h
     const code = data.reportingCurrency;
     const v = data.visible || {};
     const rows = [
+      v.contracts && ['projects.fiscal.revenue', data.yearValues.revenueReporting, data.lifetime.contractReporting],
       v.payments && ['projects.fiscal.collected', data.yearValues.collectedReporting, data.lifetime.collectedReporting],
-      v.contracts && ['projects.fiscal.contract', null, data.lifetime.contractReporting],
       v.consumption && ['projects.fiscal.consumption', data.yearValues.consumptionReporting, data.lifetime.consumptionReporting],
       v.labor && ['projects.fiscal.labor', data.yearValues.laborReporting, data.lifetime.laborReporting],
       v.generalExpenses && ['projects.fiscal.general_expense', data.yearValues.generalExpenseReporting, data.lifetime.generalExpenseReporting],
       v.expense && ['projects.fiscal.expense', data.yearValues.expenseReporting, data.lifetime.expenseReporting],
-      v.result && ['projects.fiscal.year_result', data.yearValues.resultReporting, null],
-      v.profit && ['projects.fiscal.lifetime_profit', null, data.lifetime.profitReporting]
+      v.profit && ['projects.fiscal.profit', data.yearValues.profitReporting, data.lifetime.profitReporting]
     ].filter(Boolean);
     const status = data.status === 'closed' ? t('fiscal.status.closed') : t('fiscal.status.open');
+    const unrecognized = v.contracts && data.yearValues.revenueUnrecognized > 0
+      ? `<p class="fos-alert fos-alert-warning">${escapeHtml(t('projects.fiscal.revenue_unrecognized').replace('{count}', String(data.yearValues.revenueUnrecognized)))}</p>`
+      : '';
     body.innerHTML = rows.length
-      ? `<p class="fos-text-muted">${escapeHtml(`${data.startDate} – ${data.endDate} · ${status}`)}</p>
+      ? `<p class="fos-text-muted">${escapeHtml(`${data.startDate} – ${data.endDate} · ${status}`)}</p>${unrecognized}
         <div class="fos-table-wrap"><table class="fos-table fos-table-compact"><thead><tr>
           <th>${escapeHtml(t('projects.fiscal.item'))}</th>
           <th>${escapeHtml(t('projects.fiscal.selected_year'))}</th>

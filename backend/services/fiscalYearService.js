@@ -6,7 +6,7 @@ const { resolveMoneySettings } = require('./moneyService');
 const { getProjectById, ProjectError } = require('./projectService');
 const { projectLabor } = require('./projectLaborService');
 const { expenseByMonth } = require('./projectExpenseService');
-const { collectedByMonth, loadContractBases, asNumber } = require('./contractBase');
+const { collectedByMonth, revenueByMonth, loadContractBases, asNumber } = require('./contractBase');
 const { financeSummary, inParams, consumptionRows, adjustmentRows } = require('./projectFinanceService');
 const { money, sumMoney } = require('./projectFx');
 const { FactoryError } = require('./factoryService');
@@ -110,6 +110,7 @@ async function listYears({ today = todayIso() } = {}) {
 
 function emptyMonth() {
   return {
+    revenue: 0,
     collected: 0,
     consumption: 0,
     uncosted: 0,
@@ -122,11 +123,14 @@ function emptyMonth() {
   };
 }
 
-/** Proje → ay → bileşen. Kaynaklar financeSummary ile aynıdır. */
+/**
+ * Proje → ay → bileşen. Kaynaklar financeSummary ile aynıdır.
+ * unrecognized: proje → kesin alacağı olmayan (dönemi bilinmeyen) sözleşme kalemi sayısı.
+ */
 async function monthlyComponents(projectIds) {
   const ids = projectIds.map(Number);
   const result = new Map(ids.map((id) => [id, new Map()]));
-  if (!ids.length) return result;
+  if (!ids.length) return { months: result, unrecognized: new Map() };
   const slot = (projectId, month) => {
     const months = result.get(Number(projectId));
     if (!months || !month) return null;
@@ -134,13 +138,18 @@ async function monthlyComponents(projectIds) {
     return months.get(month);
   };
   const inList = inParams(ids);
-  const [collected, consumption, adjustments, expenses, laborProjects] = await Promise.all([
+  const [revenue, collected, consumption, adjustments, expenses, laborProjects] = await Promise.all([
+    revenueByMonth(ids),
     collectedByMonth(ids),
     consumptionRows(inList, { byMonth: true }),
     adjustmentRows(inList, { byMonth: true }),
     expenseByMonth(ids),
     query(`SELECT DISTINCT project_id FROM hr_attendance WHERE project_id IN (${inList.sql})`, inList.params)
   ]);
+  for (const row of revenue.rows) {
+    const item = slot(row.projectId, row.month);
+    if (item) item.revenue = money(item.revenue + row.revenueReporting);
+  }
   for (const row of collected) {
     const item = slot(row.projectId, row.month);
     if (item) item.collected = money(item.collected + row.collectedReporting);
@@ -177,11 +186,14 @@ async function monthlyComponents(projectIds) {
       if (line.estimated) item.laborEstimated = true;
     }
   }
-  return result;
+  return { months: result, unrecognized: revenue.unrecognized };
 }
 
-/** Aylardan dönem toplamı; filter null ise tüm aylar (başlangıçtan bugüne). */
-function aggregate(months, filter = null) {
+/**
+ * Aylardan dönem toplamı; filter null ise tüm aylar (başlangıçtan bugüne).
+ * Kâr = dönem geliri − dönem maliyeti. Dönemi bilinmeyen gelir kalemi varsa kâr hesaplanmaz.
+ */
+function aggregate(months, filter = null, unrecognized = 0) {
   const list = [...months.entries()].filter(([month]) => !filter || filter(month)).map(([, row]) => row);
   const uncosted = list.reduce((acc, row) => acc + row.uncosted, 0);
   const incomplete = list.reduce((acc, row) => acc + row.expenseIncomplete, 0);
@@ -192,8 +204,11 @@ function aggregate(months, filter = null) {
   const general = money(direct + allocated);
   const labor = sum('labor');
   const expense = consumption == null || incomplete > 0 ? null : money(consumption + labor + general);
+  const revenue = sum('revenue');
   return {
     activity: list.length > 0,
+    revenueReporting: revenue,
+    revenueUnrecognized: unrecognized,
     collectedReporting: sum('collected'),
     consumptionReporting: consumption,
     consumptionUncosted: uncosted,
@@ -205,7 +220,7 @@ function aggregate(months, filter = null) {
     generalExpenseReporting: general,
     generalExpenseIncomplete: incomplete,
     expenseReporting: expense,
-    resultReporting: expense == null ? null : money(sum('collected') - expense)
+    profitReporting: expense == null || unrecognized > 0 ? null : money(revenue - expense)
   };
 }
 
@@ -218,13 +233,14 @@ function visibility(flags) {
     generalExpenses: Boolean(flags.canViewExpenses)
   };
   show.expense = show.consumption && show.labor && show.generalExpenses;
-  show.result = show.expense && show.payments;
   show.profit = show.expense && show.contracts;
   return show;
 }
 
 function gateYear(values, show) {
   return {
+    revenueReporting: show.contracts ? values.revenueReporting : null,
+    revenueUnrecognized: show.contracts ? values.revenueUnrecognized : null,
     collectedReporting: show.payments ? values.collectedReporting : null,
     consumptionReporting: show.consumption ? values.consumptionReporting : null,
     consumptionUncosted: show.consumption ? values.consumptionUncosted : null,
@@ -235,7 +251,7 @@ function gateYear(values, show) {
     generalExpenseReporting: show.generalExpenses ? values.generalExpenseReporting : null,
     generalExpenseIncomplete: show.generalExpenses ? values.generalExpenseIncomplete : null,
     expenseReporting: show.expense ? values.expenseReporting : null,
-    resultReporting: show.result ? values.resultReporting : null
+    profitReporting: show.profit ? values.profitReporting : null
   };
 }
 
@@ -261,7 +277,7 @@ function differs(a, b) {
 }
 
 /** Başlangıçtan bugüne (financeSummary) ile tüm ayların toplamı eşit olmalı; aksi halde yıl bölmesi güvenilmez. */
-function reconcileProject(item, all) {
+function reconcileProject(item, all, unrecognized = 0) {
   const pairs = [
     ['collected', item.collectedReporting, all.collectedReporting],
     ['labor', item.laborReporting, all.laborReporting],
@@ -269,6 +285,7 @@ function reconcileProject(item, all) {
     ['allocatedExpense', item.allocatedExpenseReporting, all.allocatedExpenseReporting]
   ];
   if (item.consumptionReporting != null) pairs.push(['consumption', item.consumptionReporting, all.consumptionSumReporting]);
+  if (!unrecognized) pairs.push(['revenue', item.contractReporting, all.revenueReporting]);
   return pairs
     .filter(([, ltd, sum]) => differs(ltd, sum))
     .map(([component, ltd, sum]) => ({ projectId: item.id, projectCode: item.projectCode, component, lifetimeReporting: ltd, monthsReporting: sum }));
@@ -279,10 +296,11 @@ async function computeYear(year) {
   const monthly = await monthlyComponents(ltd.projects.map((item) => item.id));
   const filter = inYear(year);
   const projects = ltd.projects.map((item) => {
-    const months = monthly.get(Number(item.id)) || new Map();
-    const all = aggregate(months);
-    const yearValues = aggregate(months, filter);
-    return { item, year: yearValues, mismatches: reconcileProject(item, all) };
+    const months = monthly.months.get(Number(item.id)) || new Map();
+    const unrecognized = monthly.unrecognized.get(Number(item.id)) || 0;
+    const all = aggregate(months, null, unrecognized);
+    const yearValues = aggregate(months, filter, unrecognized);
+    return { item, year: yearValues, mismatches: reconcileProject(item, all, unrecognized) };
   });
   return { reportingCurrency: ltd.reportingCurrency, projects };
 }
@@ -292,6 +310,8 @@ function yearTotals(rows) {
   const nullable = (key) => (pick(key).some((value) => value == null) ? null : sumMoney(pick(key)));
   return {
     projectCount: rows.length,
+    revenueReporting: sumMoney(pick('revenueReporting')),
+    revenueUnrecognized: rows.reduce((acc, row) => acc + row.year.revenueUnrecognized, 0),
     collectedReporting: sumMoney(pick('collectedReporting')),
     consumptionReporting: nullable('consumptionReporting'),
     laborReporting: sumMoney(pick('laborReporting')),
@@ -302,8 +322,38 @@ function yearTotals(rows) {
     generalExpenseIncomplete: rows.reduce((acc, row) => acc + row.year.generalExpenseIncomplete, 0),
     laborHasEstimate: rows.some((row) => row.year.laborHasEstimate),
     expenseReporting: nullable('expenseReporting'),
-    resultReporting: nullable('resultReporting')
+    profitReporting: nullable('profitReporting')
   };
+}
+
+const INTERNAL_DOC_TYPES = ['opening', 'transfer', 'card_load', 'fx_exchange', 'reversal'];
+
+/**
+ * Şirket nakit akışı: yıl içindeki gerçek giriş/çıkış hareketleri, para birimi bazında (kur tahmini yok).
+ * İç virmanlar ve açılış hariç; iptaller kendi yılında ters hareket olarak sayılır.
+ */
+async function cashFlow(year) {
+  const { start, next } = yearBounds(year);
+  const rows = await query(
+    `SELECT m.currency_code AS currency, m.direction, SUM(m.amount) AS amount
+     FROM finance_movements m
+     INNER JOIN finance_documents d ON d.id = m.document_id
+     LEFT JOIN finance_documents src ON src.id = d.source_document_id
+     WHERE d.occurred_on >= :start AND d.occurred_on < :next
+       AND (d.doc_type NOT IN (:internal)
+         OR (d.doc_type = 'reversal' AND src.doc_type NOT IN (:internal)))
+     GROUP BY m.currency_code, m.direction
+     ORDER BY m.currency_code`,
+    { start, next, internal: INTERNAL_DOC_TYPES }
+  );
+  const byCurrency = new Map();
+  for (const row of rows) {
+    const item = byCurrency.get(row.currency) || { currencyCode: row.currency, inAmount: 0, outAmount: 0 };
+    if (row.direction === 'in') item.inAmount = money(item.inAmount + Number(row.amount || 0));
+    else item.outAmount = money(item.outAmount + Number(row.amount || 0));
+    byCurrency.set(row.currency, item);
+  }
+  return [...byCurrency.values()].map((item) => ({ ...item, netAmount: money(item.inAmount - item.outAmount) }));
 }
 
 async function yearStatus(year) {
@@ -311,7 +361,7 @@ async function yearStatus(year) {
   return { schemaReady: closed != null, ...statusOf((closed || []).find((row) => Number(row.fiscal_year) === year)) };
 }
 
-async function report(yearInput, { flags = {}, factoryFlags = {}, today = todayIso() } = {}) {
+async function report(yearInput, { flags = {}, factoryFlags = {}, canCashFlow = false, today = todayIso() } = {}) {
   const year = assertYear(yearInput);
   const show = visibility(flags);
   const computed = await computeYear(year);
@@ -334,6 +384,7 @@ async function report(yearInput, { flags = {}, factoryFlags = {}, today = todayI
       year: gateYear(row.year, show),
       lifetime: gateLifetime(row.item, show)
     })),
+    cashFlow: canCashFlow ? await cashFlow(year) : null,
     factory: { months: factory.months, totals: factory.totals }
   };
 }
@@ -344,9 +395,11 @@ async function projectYear(projectId, yearInput, flags = {}) {
   const project = await getProjectById(id);
   if (!project) throw new ProjectError('NOT_FOUND', 'Proje bulunamadı', 404);
   const show = visibility(flags);
-  const months = (await monthlyComponents([id])).get(id) || new Map();
-  const all = aggregate(months);
-  const yearValues = aggregate(months, inYear(year));
+  const monthly = await monthlyComponents([id]);
+  const months = monthly.months.get(id) || new Map();
+  const unrecognized = monthly.unrecognized.get(id) || 0;
+  const all = aggregate(months, null, unrecognized);
+  const yearValues = aggregate(months, inYear(year), unrecognized);
   const contract = sumMoney((await loadContractBases({ projectIds: [id] })).map((line) => asNumber(line.baseReporting)));
   const lifetime = {
     contractReporting: contract,
@@ -477,7 +530,8 @@ async function buildClosing(year, today) {
   const active = computed.projects.filter((row) => row.year.activity);
   const totals = yearTotals(active);
   const projects = active.map((row) => ({ id: row.item.id, projectCode: row.item.projectCode, year: row.year }));
-  const blockers = checks.filter((check) => !check.ok).map((check) => check.code);
+  add('REVENUE_RECOGNIZED', totals.revenueUnrecognized === 0, { blocking: false, count: totals.revenueUnrecognized });
+  const blockers = checks.filter((check) => !check.ok && check.blocking !== false).map((check) => check.code);
   const fingerprint = fingerprintOf({ year, checks, totals, projects });
   return { year, ...yearBounds(year), status, reportingCurrency: computed.reportingCurrency, checks, blockers, totals, projects, fingerprint };
 }
