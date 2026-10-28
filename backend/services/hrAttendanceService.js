@@ -2,6 +2,7 @@
 
 const { query } = require('../config/db');
 const { HrError } = require('./hrEmployeeService');
+const { assertFiscalOpen, FiscalError } = require('./fiscalPeriodGuard');
 const {
   computeDailyHoursBreakdownByRules,
   computeStandardDailyMinutes,
@@ -51,6 +52,7 @@ async function assertMonthOpen(workDate) {
   if (rows.length && rows[0].status !== 'open') {
     throw new HrError(409, 'MONTH_LOCKED', 'Bu ay kilitli. Günlük puantaj değiştirilmedi.');
   }
+  await assertFiscalOpen([`${monthKey}-01`], { entity: 'hr_attendance', entityRef: String(workDate).slice(0, 10) });
 }
 
 async function monthIsOpen(workDate) {
@@ -59,6 +61,7 @@ async function monthIsOpen(workDate) {
     return true;
   } catch (err) {
     if (err instanceof HrError && err.code === 'MONTH_LOCKED') return false;
+    if (err instanceof FiscalError) return false;
     throw err;
   }
 }

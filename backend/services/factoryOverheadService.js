@@ -7,6 +7,7 @@ const { monthAllocations } = require('./hrLaborService');
 const { incompleteDayCount } = require('./hrLaborStore');
 const { FactoryError, getFactoryIdentity } = require('./factoryService');
 const rules = require('./factoryOverheadRules');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 
 /**
  * Fabrika genel gider havuzu. Kaynak kayıtlardan okunur, hiçbir kaynak kaydı yazılmaz veya değiştirilmez.
@@ -337,6 +338,21 @@ async function assertSubject(subjectType, subjectId) {
   if (!rows.length) throw new FactoryError('SUBJECT_NOT_FOUND', 'Sınıflandırılacak fabrika gideri bulunamadı.', 404);
 }
 
+async function subjectDates(subjectType, subjectId) {
+  const sql = {
+    expense_category: `SELECT DISTINCT DATE_FORMAT(d.occurred_on, '%Y-%m-%d') AS day
+                       FROM finance_daily_expenses e INNER JOIN finance_documents d ON d.id = e.document_id
+                       WHERE e.scope = 'factory' AND e.category_id = :id AND d.reversed_by_id IS NULL`,
+    daily_expense: `SELECT DATE_FORMAT(d.occurred_on, '%Y-%m-%d') AS day FROM finance_documents d WHERE d.id = :id`,
+    purchase_line: `SELECT DISTINCT DATE_FORMAT(b.posting_date, '%Y-%m-%d') AS day
+                    FROM finance_supplier_bills b
+                    WHERE b.external_doc_type = 'other' AND b.external_doc_no_normalized = CONCAT('POL-', :id)
+                      AND b.status = 'posted'`
+  }[subjectType];
+  const rows = await query(sql, { id: subjectId });
+  return rows.map((row) => row.day).filter(Boolean);
+}
+
 /** Kullanıcı kararı yalnız sınıflandırma tablosuna yazılır; kaynak kayıt değişmez. category null kararı kaldırır. */
 async function setClassification(userId, body = {}, ipAddress = null) {
   const subjectType = String(body.subjectType || '').trim();
@@ -352,6 +368,9 @@ async function setClassification(userId, body = {}, ipAddress = null) {
     'SELECT overhead_category FROM factory_overhead_classifications WHERE subject_type = :subjectType AND subject_id = :subjectId',
     { subjectType, subjectId }
   );
+  if ((before[0]?.overhead_category || null) !== category) {
+    await assertFiscalOpen(await subjectDates(subjectType, subjectId), { entity: `overhead_classification_${subjectType}`, entityRef: subjectId });
+  }
   if (category == null) {
     await query(
       'DELETE FROM factory_overhead_classifications WHERE subject_type = :subjectType AND subject_id = :subjectId',

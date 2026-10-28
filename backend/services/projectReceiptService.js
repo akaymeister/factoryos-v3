@@ -13,6 +13,7 @@ const {
   ProjectFxError
 } = require('./projectFx');
 const { logActivity } = require('./activityLogService');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 
 const STORAGE_ROOT = path.join(__dirname, '../../storage/project-documents');
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -171,6 +172,7 @@ function allocateReceipt({ lines, prior, allocations, spot, moneySettings }) {
 
 async function writeReceiptRows(conn, { projectId, receivedOn, paymentMethod, note, spot, prepared, userId }) {
   const pair = spot.pair;
+  await assertFiscalOpen([receivedOn], { conn, entity: 'project_receipt', entityRef: projectId });
   const [header] = await conn.query(
     `INSERT INTO project_receipts
       (project_id, received_on, amount, currency_code, payment_method, note,

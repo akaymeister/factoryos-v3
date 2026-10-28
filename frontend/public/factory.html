@@ -81,6 +81,7 @@
           <button type="button" class="fos-tab" data-tab="overhead" data-perm="module.factory|factory.overhead.view" data-perm-mode="all" data-i18n="page.factory.overhead">Genel Giderler</button>
           <button type="button" class="fos-tab" data-tab="distributions" data-perm="module.factory|factory.distributions.view" data-perm-mode="all" data-i18n="page.factory.distributions">Proje Dağıtımları</button>
           <button type="button" class="fos-tab" data-tab="reports" data-perm="module.factory|factory.reports.view" data-perm-mode="all" data-i18n="page.factory.reports">Raporlar</button>
+          <button type="button" class="fos-tab" data-tab="fiscal" data-perm="module.factory|factory.fiscal.view" data-perm-mode="all" data-i18n="page.factory.fiscal">Mali Yıllar</button>
           <button type="button" class="fos-tab" data-tab="identity" data-perm="module.factory|factory.identity.view" data-perm-mode="all" data-i18n="page.factory.identity">Fabrika Kimliği</button>
         </div>
 
@@ -98,6 +99,7 @@
               <label for="factoryOverviewYear" data-i18n="factory.filter.year">Yıl</label>
               <select id="factoryOverviewYear"></select>
             </div>
+            <a class="fos-btn fos-btn-secondary fos-btn-sm" id="factoryOverviewFiscalLink" href="/factory.html#fiscal" data-perm="module.factory|factory.fiscal.view" data-perm-mode="all" data-i18n="fiscal.link.annual_report" hidden>Yıllık rapor</a>
           </div>
           <div id="factoryOverviewBody"></div>
         </section>
@@ -150,8 +152,19 @@
               <label for="factoryReportsMonth" data-i18n="factory.filter.month">Ay</label>
               <select id="factoryReportsMonth"></select>
             </div>
+            <a class="fos-btn fos-btn-secondary fos-btn-sm" id="factoryReportsFiscalLink" href="/factory.html#fiscal" data-perm="module.factory|factory.fiscal.view" data-perm-mode="all" data-i18n="fiscal.link.annual_report" hidden>Yıllık rapor</a>
           </div>
           <div id="factoryReportsBody"></div>
+        </section>
+
+        <section class="fos-panel" id="panel-fiscal">
+          <div class="fos-users-filter-bar">
+            <div class="fos-field">
+              <label for="factoryFiscalYear" data-i18n="factory.filter.year">Yıl</label>
+              <select id="factoryFiscalYear"></select>
+            </div>
+          </div>
+          <div id="factoryFiscalBody"></div>
         </section>
 
         <section class="fos-panel" id="panel-identity">
@@ -202,6 +215,7 @@
     import { createEntityModalController } from '/packages/ui/js/entity-modal.js';
     import { fetchJson, escapeHtml } from '/packages/ui/js/page-helpers.js';
     import { createFactoryDetail } from '/factory-detail.js';
+    import { createFactoryFiscal } from '/factory-fiscal.js';
 
     await initI18n('/locales');
     try {
@@ -214,7 +228,19 @@
 
     const entityModal = createEntityModalController();
 
-    const detail = createFactoryDetail({ entityModal });
+    const detail = { ...createFactoryDetail({ entityModal }), ...createFactoryFiscal({ entityModal }) };
+
+    function syncFiscalLinks() {
+      const link = (id, yearId) => {
+        const year = document.getElementById(yearId).value;
+        document.getElementById(id).href = `/factory.html?year=${encodeURIComponent(year)}#fiscal`;
+      };
+      link('factoryOverviewFiscalLink', 'factoryOverviewYear');
+      link('factoryReportsFiscalLink', 'factoryReportsYear');
+    }
+    syncFiscalLinks();
+    document.getElementById('factoryOverviewYear').addEventListener('change', syncFiscalLinks);
+    document.getElementById('factoryReportsYear').addEventListener('change', syncFiscalLinks);
 
     const TAB_PERMS = {
       hub: ['module.factory', 'factory.hub.view'],
@@ -225,6 +251,7 @@
       overhead: ['module.factory', 'factory.overhead.view'],
       distributions: ['module.factory', 'factory.distributions.view'],
       reports: ['module.factory', 'factory.reports.view'],
+      fiscal: ['module.factory', 'factory.fiscal.view'],
       identity: ['module.factory', 'factory.identity.view']
     };
 

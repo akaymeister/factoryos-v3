@@ -6,6 +6,7 @@ const { monthPool } = require('./factoryOverheadService');
 const { legacyMonthAllocation } = require('./projectExpenseService');
 const { micro, out } = require('./factoryOverheadRules');
 const rules = require('./factoryOverheadDistributionRules');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 
 /**
  * Fabrika genel giderinin aylık kesin dağıtımı. Yalnız "ready" kaynaklar, ay içinde aktif projelere
@@ -357,6 +358,7 @@ async function distribute(userId, factoryId, monthKey, body = {}, ipAddress = nu
       }
       assertNoBlockers(preview);
       assertFingerprint(preview, body.expectedFingerprint);
+      await assertFiscalOpen([`${monthKey}-01`], { conn, entity: 'overhead_distribution', entityRef: monthKey });
       const id = await insertDistribution(conn, preview, { userId });
       await insertSources(conn, id, entries);
       await logInTransaction(conn, {
@@ -384,6 +386,7 @@ async function correct(userId, factoryId, monthKey, body = {}, ipAddress = null,
       await conn.query('SELECT id FROM factories WHERE id = :id FOR UPDATE', { id: preview.factory.id });
       const head = await lockedHead(preview.factory.id, monthKey, conn);
       if (!head) throw new FactoryError('OVERHEAD_NOT_DISTRIBUTED', 'Bu ay için kesin dağıtım yok.', 404);
+      await assertFiscalOpen([`${monthKey}-01`], { conn, entity: 'overhead_distribution_correction', entityRef: monthKey });
       if (head.source_fingerprint === preview.fingerprint) {
         throw new FactoryError('OVERHEAD_SOURCE_UNCHANGED', 'Kaynak giderler değişmedi; düzeltme gerekmez.', 409);
       }

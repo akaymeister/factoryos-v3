@@ -36,6 +36,7 @@ const {
 const { listProductsForRequest, previewNextRequestNo } = require('../services/purchasingProductService');
 const { listPaymentLines, settleLine } = require('../services/purchasePaymentService');
 const { listPurchasingTargets } = require('../services/purchasingTargetService');
+const { FiscalError } = require('../services/fiscalPeriodGuard');
 
 const router = express.Router();
 
@@ -43,6 +44,7 @@ router.use(requireAuth);
 router.use(moduleRegistryGuard('purchasing'));
 
 function handleError(err, res) {
+  if (err instanceof FiscalError) return res.status(err.status).json(err.body());
   if (err && err.status && err.code) {
     return res.status(err.status).json({ error: err.code, message: err.message });
   }

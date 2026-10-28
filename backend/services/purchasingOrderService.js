@@ -17,7 +17,8 @@ const {
 } = require('./purchasingCommon');
 const { logPurchaseAudit } = require('./purchasingAuditService');
 const { notifyOrderCompleted } = require('./purchasingNotificationService');
-const { syncPurchaseCostsToStock } = require('./stockCostEngine');
+const { syncPurchaseCostsToStock, costDatesForPurchaseLines } = require('./stockCostEngine');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 const { targetFields, targetFilterSql } = require('./purchasingTargetService');
 
 const ORDER_TARGET_SELECT = `p.project_name AS project_name, p.project_code,
@@ -322,6 +323,19 @@ async function updateOrder(userId, id, body = {}) {
       if (line.transactionCurrency != null) {
         line.transactionCurrency = assertAllowedPricingCurrency(line.transactionCurrency, allowed);
       }
+    }
+    const repriced = body.lines.filter((line) => {
+      const current = line.id && (existing.lines || []).find((row) => Number(row.id) === Number(line.id));
+      if (!current) return false;
+      return Number(line.unitPriceTransaction ?? null) !== Number(current.unitPriceTransaction ?? null)
+        || (line.transactionCurrency || body.transactionCurrency || null) !== (current.transactionCurrency || null)
+        || (line.fxRateToLocal != null && Number(line.fxRateToLocal) !== Number(current.fxRateToLocal));
+    });
+    if (repriced.length) {
+      await assertFiscalOpen(await costDatesForPurchaseLines(repriced.map((line) => line.id)), {
+        entity: 'purchase_order_price',
+        entityRef: id
+      });
     }
   }
 

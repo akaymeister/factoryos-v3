@@ -6,6 +6,7 @@ const { AmountError, parseExact, toDb, isPositive, isNegative } = require('../ut
 const { resolveHrReportingRate } = require('./hrFxService');
 const { resolveMoneySettings } = require('./moneyService');
 const { lockAmounts, ProjectFxError } = require('./projectFx');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 
 /**
  * İlk finans paketi.
@@ -822,6 +823,7 @@ async function postDocumentWithin(conn, userId, spec) {
   await assertDayOpen(conn, dates.occurredOn);
   const lockedThrough = await lockPolicy(conn);
   assertPostingOpen(lockedThrough, dates.postingDate);
+  await assertFiscalOpen([dates.occurredOn, dates.postingDate], { conn, entity: 'finance_document', entityRef: spec.docType });
   await lockAccounts(conn, spec.accountIds);
   if (spec.prepare) await spec.prepare(conn);
   if (!spec.currency || !spec.amount || !spec.legs?.length) {
@@ -1318,6 +1320,7 @@ async function postReversal(userId, body) {
       if (source.reversed_by_id) {
         throw new FinanceError('ALREADY_REVERSED', 'Bu belgenin iptal iadesi zaten var.', 409);
       }
+      await assertFiscalOpen([source.occurred_on, source.posting_date], { conn, entity: 'finance_document_reversal', entityRef: sourceId });
       if (source.doc_type === 'employee_advance') {
         const [settled] = await conn.query(
           'SELECT id FROM finance_employee_advance_settlements WHERE document_id = ? LIMIT 1',

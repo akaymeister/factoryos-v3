@@ -10,6 +10,7 @@
 const { query } = require('../config/db');
 const fin = require('./financeService');
 const { postedFinals, closedByLine, loadContractBases } = require('./contractBase');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 const { resolveHrReportingRate } = require('./hrFxService');
 const { lockAmounts, ProjectFxError } = require('./projectFx');
 const { resolveMoneySettings } = require('./moneyService');
@@ -329,6 +330,7 @@ async function postReceivable(userId, receivableId) {
     await assertSingleFinal(conn, row.source_contract_line_id, row.id);
     const lockedThrough = await lockPolicy(conn);
     assertPostingOpen(lockedThrough, asDate(row.posting_date));
+    await assertFiscalOpen([asDate(row.posting_date)], { conn, entity: 'customer_receivable_post', entityRef: row.id });
     const before = await conn.query('SELECT COUNT(*) AS c FROM finance_movements');
     await conn.query(
       `UPDATE finance_customer_receivables
@@ -401,6 +403,7 @@ async function reverseReceivable(userId, receivableId, body) {
     }
     const lockedThrough = await lockPolicy(conn);
     assertPostingOpen(lockedThrough, postingDate);
+    await assertFiscalOpen([postingDate, asDate(receivable.posting_date)], { conn, entity: 'customer_receivable_reversal', entityRef: receivable.id });
     const documentNo = await nextNumber(conn, 'customer_receivable', 'ALR', 6);
     const [inserted] = await conn.query(
       `INSERT INTO finance_customer_receivables

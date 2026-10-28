@@ -117,9 +117,68 @@ export function mountProjectWorkspace({ t, escapeHtml, fetchJson, entityModal, h
       show.supply && data.purchaseUnpricedLines && `<p class="fos-field-hint">${escapeHtml(t('projects.supply.unpriced').replace('{n}', String(data.purchaseUnpricedLines)))}</p>`,
       show.supply && data.consumptionUncosted && `<p class="fos-field-hint">${escapeHtml(t('projects.supply.uncosted').replace('{n}', String(data.consumptionUncosted)).replace('{amount}', moneyText(data.consumptionKnownReporting, report)))}</p>`
     ].filter(Boolean);
-    panel.innerHTML = cards.length
+    panel.innerHTML = (cards.length
       ? `<div class="fos-kpi-grid">${cards.join('')}</div>
         ${details.length ? `<div class="fos-card fos-form-section">${details.join('')}</div>` : ''}`
+      : `<p class="fos-alert">${escapeHtml(t('projects.work.no_kpi'))}</p>`)
+      + `<div class="fos-card fos-form-section">
+          <div class="fos-page-header fos-page-header-compact">
+            <h2 class="fos-settings-title">${escapeHtml(t('projects.fiscal.title'))}</h2>
+            ${hasPermission('module.factory') && hasPermission('factory.fiscal.view')
+              ? `<a class="fos-btn fos-btn-secondary fos-btn-sm" id="projectFiscalLink" href="/factory.html#fiscal">${escapeHtml(t('fiscal.link.annual_report'))}</a>`
+              : ''}
+          </div>
+          <div class="fos-users-filter-bar">
+            <div class="fos-field">
+              <label for="projectFiscalYear">${escapeHtml(t('factory.filter.year'))}</label>
+              <select id="projectFiscalYear"><option value="${new Date().getFullYear()}">${new Date().getFullYear()}</option></select>
+            </div>
+          </div>
+          <div id="projectFiscalBody"></div>
+        </div>`;
+    document.getElementById('projectFiscalYear').addEventListener('change', () => renderFiscalYear(id));
+    await renderFiscalYear(id);
+  }
+
+  async function renderFiscalYear(id) {
+    const select = document.getElementById('projectFiscalYear');
+    const body = document.getElementById('projectFiscalBody');
+    if (!select || !body) return;
+    const year = select.value;
+    const link = document.getElementById('projectFiscalLink');
+    if (link) link.href = `/factory.html?year=${encodeURIComponent(year)}#fiscal`;
+    let data;
+    try {
+      data = await fetchJson(`/api/projects/${id}/fiscal-year/${year}`);
+    } catch (err) {
+      body.innerHTML = `<p class="fos-alert fos-alert-error">${escapeHtml(err.message)}</p>`;
+      return;
+    }
+    const years = [...new Set([new Date().getFullYear(), Number(year), ...(data.activityYears || [])])].sort((a, b) => b - a);
+    select.innerHTML = years.map((y) => `<option value="${y}">${y}</option>`).join('');
+    select.value = String(year);
+    const code = data.reportingCurrency;
+    const v = data.visible || {};
+    const rows = [
+      v.payments && ['projects.fiscal.collected', data.yearValues.collectedReporting, data.lifetime.collectedReporting],
+      v.contracts && ['projects.fiscal.contract', null, data.lifetime.contractReporting],
+      v.consumption && ['projects.fiscal.consumption', data.yearValues.consumptionReporting, data.lifetime.consumptionReporting],
+      v.labor && ['projects.fiscal.labor', data.yearValues.laborReporting, data.lifetime.laborReporting],
+      v.generalExpenses && ['projects.fiscal.general_expense', data.yearValues.generalExpenseReporting, data.lifetime.generalExpenseReporting],
+      v.expense && ['projects.fiscal.expense', data.yearValues.expenseReporting, data.lifetime.expenseReporting],
+      v.result && ['projects.fiscal.year_result', data.yearValues.resultReporting, null],
+      v.profit && ['projects.fiscal.lifetime_profit', null, data.lifetime.profitReporting]
+    ].filter(Boolean);
+    const status = data.status === 'closed' ? t('fiscal.status.closed') : t('fiscal.status.open');
+    body.innerHTML = rows.length
+      ? `<p class="fos-text-muted">${escapeHtml(`${data.startDate} – ${data.endDate} · ${status}`)}</p>
+        <div class="fos-table-wrap"><table class="fos-table fos-table-compact"><thead><tr>
+          <th>${escapeHtml(t('projects.fiscal.item'))}</th>
+          <th>${escapeHtml(t('projects.fiscal.selected_year'))}</th>
+          <th>${escapeHtml(t('projects.fiscal.lifetime'))}</th>
+        </tr></thead><tbody>${rows.map(([key, yearValue, lifetime]) => `<tr><td>${escapeHtml(t(key))}</td>
+          <td>${escapeHtml(moneyText(yearValue, code))}</td><td>${escapeHtml(moneyText(lifetime, code))}</td></tr>`).join('')}</tbody></table></div>
+        <p class="fos-field-hint">${escapeHtml(t('projects.fiscal.note'))}</p>`
       : `<p class="fos-alert">${escapeHtml(t('projects.work.no_kpi'))}</p>`;
   }
 

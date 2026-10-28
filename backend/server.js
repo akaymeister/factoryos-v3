@@ -22,6 +22,7 @@ const notificationsRoutes = require('./routes/notificationsRoutes');
 const companyLogoRoutes = require('./routes/companyLogoRoutes');
 const { shutdownRemoteAccess } = require('./services/remoteAccessRuntimeService');
 const { syncDueCompensation } = require('./services/hrSalaryMonthService');
+const { fiscalContext, FiscalError } = require('./services/fiscalPeriodGuard');
 
 const app = express();
 const publicDir = path.join(__dirname, '../frontend/public');
@@ -63,6 +64,7 @@ app.use((req, res, next) => {
   return jsonDefault(req, res, next);
 });
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
+app.use(fiscalContext);
 
 app.use('/packages/ui', express.static(uiDir));
 app.use('/locales', express.static(path.join(publicDir, 'locales')));
@@ -104,6 +106,9 @@ app.use((err, req, res, _next) => {
       message = 'Dosya çok büyük. Görsel en fazla 5 MB, PDF en fazla 10 MB olabilir.';
     }
     return res.status(413).json({ error: 'PAYLOAD_TOO_LARGE', message });
+  }
+  if (err instanceof FiscalError) {
+    return res.status(err.status).json(err.body());
   }
   console.error(err);
   res.status(500).json({ error: 'INTERNAL', message: err.message });

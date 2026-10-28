@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { query } = require('../config/db');
 const { AmountError, parseExact, toDb, SCALE } = require('../utils/exactMoney');
 const fin = require('./financeService');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 const companies = require('./companyService');
 const approvals = require('./approvalService');
 
@@ -465,6 +466,7 @@ async function postBill(userId, billId) {
     assertNewDebtAllowed(party);
     const lockedThrough = await lockPolicy(conn);
     assertPostingOpen(lockedThrough, asDate(bill.posting_date));
+    await assertFiscalOpen([asDate(bill.posting_date)], { conn, entity: 'supplier_bill_post', entityRef: bill.id });
     const [lines] = await conn.query('SELECT amount FROM finance_supplier_bill_lines WHERE bill_id = ?', [billId]);
     const total = lines.reduce((sum, line) => add(sum, parseExact(line.amount)), 0n);
     if (total !== parseExact(bill.amount)) {
@@ -529,6 +531,7 @@ async function reverseBill(userId, billId, body) {
     }
     const lockedThrough = await lockPolicy(conn);
     assertPostingOpen(lockedThrough, postingDate);
+    await assertFiscalOpen([postingDate, asDate(bill.posting_date)], { conn, entity: 'supplier_bill_reversal', entityRef: bill.id });
     const documentNo = await nextNumber(conn, 'supplier_bill', 'APB', 6);
     const [inserted] = await conn.query(
       `INSERT INTO finance_supplier_bills
@@ -2008,6 +2011,7 @@ async function settlePurchaseLine(userId, body) {
       const day = todayIso();
       const lockedThrough = await lockPolicy(conn);
       assertPostingOpen(lockedThrough, day);
+      await assertFiscalOpen([day], { conn, entity: 'supplier_bill_from_line', entityRef: line.id });
       let dueDate = party.default_term_days != null ? addDays(day, party.default_term_days) : day;
       const description = [line.order_no, product.display_name || line.item_description, product.brand_name]
         .filter(Boolean).join(' · ').slice(0, 500);

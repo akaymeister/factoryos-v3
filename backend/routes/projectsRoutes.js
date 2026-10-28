@@ -24,6 +24,8 @@ const receivables = require('../services/financeReceivablesService');
 const { FinanceError } = require('../services/financeService');
 const { projectOverview } = require('../services/projectOverviewService');
 const { financeSummary } = require('../services/projectFinanceService');
+const { costFlags, overviewFlags } = require('../services/projectViewFlags');
+const fiscalYears = require('../services/fiscalYearService');
 const { financeSummaryPdf } = require('../services/projectFinancePdfService');
 const { projectSupply } = require('../services/projectSupplyService');
 const { projectLabor } = require('../services/projectLaborService');
@@ -209,28 +211,21 @@ router.get('/meta/money', permissionGate('projects.view'), async (_req, res) => 
   });
 });
 
-async function costFlags(userId) {
-  return {
-    canViewPurchaseCost: await gateUser(userId, ['purchasing.cost.view']),
-    canViewStockCost: await gateUser(userId, ['stock.cost.view'])
-  };
-}
-
-async function overviewFlags(userId) {
-  return {
-    ...(await costFlags(userId)),
-    canViewContracts: await gateUser(userId, ['projects.contracts.view']),
-    canViewPayments: await gateUser(userId, ['projects.payments.view']),
-    canViewSupply: await gateUser(userId, ['projects.supply.view']),
-    canViewLabor: await gateUser(userId, ['projects.labor.view']),
-    canViewExpenses: await gateUser(userId, ['projects.expenses.view'])
-  };
-}
-
 router.get('/:id/overview', tabGate('projects.overview.view'), async (req, res) => {
   try {
     res.json(await projectOverview(req.params.id, await overviewFlags(req.session.userId)));
   } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/:id/fiscal-year/:year', tabGate('projects.overview.view'), async (req, res) => {
+  try {
+    res.json(await fiscalYears.projectYear(req.params.id, req.params.year, await overviewFlags(req.session.userId)));
+  } catch (err) {
+    if (err instanceof fiscalYears.FiscalYearError) {
+      return res.status(err.status).json({ error: err.code, message: err.message });
+    }
     return handleError(err, res);
   }
 });

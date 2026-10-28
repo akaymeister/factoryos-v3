@@ -178,6 +178,49 @@ async function expenseSummary(projectIds) {
   }));
 }
 
+/** expenseSummary ile aynı kaynak ve kurallar; tutarlar aylara bölünür (doğrudan gider belge tarihi, dağıtım ayı). */
+async function expenseByMonth(projectIds) {
+  const result = new Map(projectIds.map((projectId) => [Number(projectId), new Map()]));
+  if (!projectIds.length) return result;
+  const reporting = (await resolveMoneySettings()).reportingCurrencyCode;
+  const list = inParams(projectIds);
+  const [direct, allocation] = await Promise.all([
+    query(
+      `SELECT e.project_id, DATE_FORMAT(d.occurred_on, '%Y-%m') AS month_key,
+              SUM(CASE WHEN e.reporting_currency_code = :reporting THEN e.amount_reporting_locked ELSE 0 END) AS total_reporting,
+              SUM(CASE WHEN e.amount_reporting_locked IS NULL OR e.reporting_currency_code <> :reporting THEN 1 ELSE 0 END) AS incomplete_count
+       FROM finance_daily_expenses e
+       INNER JOIN finance_documents d ON d.id = e.document_id
+       WHERE e.scope = 'project'
+         AND e.project_id IN (${list.sql})
+         AND d.reversed_by_id IS NULL
+       GROUP BY e.project_id, month_key`,
+      { ...list.params, reporting }
+    ),
+    allocationData(reporting).then(allocatedByProject)
+  ]);
+  const slot = (projectId, month) => {
+    const months = result.get(Number(projectId));
+    if (!months) return null;
+    if (!months.has(month)) months.set(month, { directReporting: 0, allocatedReporting: 0, incompleteCount: 0 });
+    return months.get(month);
+  };
+  for (const row of direct) {
+    const item = slot(row.project_id, row.month_key);
+    item.directReporting = money(item.directReporting + Number(row.total_reporting || 0));
+    item.incompleteCount += Number(row.incomplete_count || 0);
+  }
+  for (const month of allocation.months) {
+    for (const entry of month.allocations) {
+      const item = slot(entry.projectId, month.month);
+      if (!item) continue;
+      item.allocatedReporting = money(item.allocatedReporting + entry.amount);
+      if (month.incompleteCount > 0) item.incompleteCount += month.incompleteCount;
+    }
+  }
+  return result;
+}
+
 async function factorySourceLines(reportingCurrency) {
   return query(
     `SELECT source_kind, document_id, document_no, occurred_on, month_key,
@@ -347,4 +390,4 @@ async function projectExpenses(projectId) {
   };
 }
 
-module.exports = { expenseSummary, projectExpenses, legacyMonthAllocation };
+module.exports = { expenseSummary, expenseByMonth, projectExpenses, legacyMonthAllocation, allocationData, allocatedByProject };

@@ -15,6 +15,9 @@ const { listFactoryPurchasing } = require('../services/purchasingTargetService')
 const overhead = require('../services/factoryOverheadService');
 const distribution = require('../services/factoryOverheadDistributionService');
 const detail = require('../services/factoryDetailService');
+const fiscal = require('../services/fiscalYearService');
+const { overviewFlags } = require('../services/projectViewFlags');
+const { FiscalError } = require('../services/fiscalPeriodGuard');
 
 const router = express.Router();
 
@@ -22,6 +25,7 @@ router.use(requireAuth);
 router.use(moduleRegistryGuard('factory'));
 
 function handleError(err, res) {
+  if (err instanceof FiscalError) return res.status(err.status).json(err.body());
   if (err instanceof FactoryError) {
     const body = { error: err.code, message: err.message };
     if (err.blockers) body.blockers = err.blockers;
@@ -178,6 +182,55 @@ router.get('/stock', permissionGate(['module.factory', 'factory.stock.view'], 'a
 router.get('/personnel/:month', permissionGate(['module.factory', 'factory.personnel.view'], 'all'), async (req, res) => {
   try {
     res.json(await detail.personnel(req.params.month, { canViewPayroll: await gateUser(req.session.userId, ['hr.payroll.view']) }));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+const FISCAL_VIEW = permissionGate(['module.factory', 'factory.fiscal.view'], 'all');
+
+router.get('/fiscal-years', FISCAL_VIEW, async (req, res) => {
+  try {
+    res.json(await fiscal.listYears());
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/fiscal-years/:year/report', FISCAL_VIEW, async (req, res) => {
+  try {
+    const userId = req.session.userId;
+    const { canOverhead, canDistributions } = await summaryFlags(userId);
+    res.json(await fiscal.report(req.params.year, {
+      flags: await overviewFlags(userId),
+      factoryFlags: { canOverhead, canDistributions }
+    }));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/fiscal-years/:year/closing-preview', FISCAL_VIEW, async (req, res) => {
+  try {
+    res.json(await fiscal.closingPreview(req.params.year, { flags: await overviewFlags(req.session.userId) }));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.post('/fiscal-years/:year/close', permissionGate(['module.factory', 'factory.fiscal.close'], 'all'), async (req, res) => {
+  try {
+    res.json(await fiscal.close(req.session.userId, req.params.year, req.body || {}, {
+      ipAddress: req.ip || req.socket?.remoteAddress || null
+    }));
+  } catch (err) {
+    return handleError(err, res);
+  }
+});
+
+router.get('/fiscal-years/:year/corrections', FISCAL_VIEW, async (req, res) => {
+  try {
+    res.json(await fiscal.corrections(req.params.year));
   } catch (err) {
     return handleError(err, res);
   }

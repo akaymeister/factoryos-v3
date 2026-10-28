@@ -45,9 +45,9 @@ async function purchaseRows(inList) {
   );
 }
 
-async function consumptionRows(inList) {
+async function consumptionRows(inList, { byMonth = false } = {}) {
   return query(
-    `SELECT consumer_project_id AS project_id,
+    `SELECT consumer_project_id AS project_id,${byMonth ? " DATE_FORMAT(movement_date, '%Y-%m') AS month_key," : ''}
             SUM(CASE
               WHEN cost_complete_reporting = 1 AND COALESCE(cost_stale, 0) = 0
                 THEN IF(movement_type = 'PROJECT_RETURN_IN', -cost_reporting, cost_reporting)
@@ -61,19 +61,19 @@ async function consumptionRows(inList) {
      FROM stock_movements
      WHERE consumer_project_id IN (${inList.sql})
        AND movement_type IN ('PROJECT_ISSUE_OUT', 'PROJECT_RETURN_IN')
-     GROUP BY consumer_project_id`,
+     GROUP BY consumer_project_id${byMonth ? ', month_key' : ''}`,
     inList.params
   );
 }
 
 // Tarihsel FIFO düzeltmesinin maliyet farkı; çıkış hareketinin kayıtlı maliyeti değişmediği için ayrı toplanır.
-async function adjustmentRows(inList) {
+async function adjustmentRows(inList, { byMonth = false } = {}) {
   try {
     return await query(
-      `SELECT consumer_project_id AS project_id, SUM(delta_reporting) AS adjustment_reporting
+      `SELECT consumer_project_id AS project_id,${byMonth ? " DATE_FORMAT(created_at, '%Y-%m') AS month_key," : ''} SUM(delta_reporting) AS adjustment_reporting
        FROM stock_cost_adjustments
        WHERE consumer_project_id IN (${inList.sql})
-       GROUP BY consumer_project_id`,
+       GROUP BY consumer_project_id${byMonth ? ', month_key' : ''}`,
       inList.params
     );
   } catch (err) {
@@ -230,4 +230,4 @@ async function financeSummary({ status, search, flags }) {
   };
 }
 
-module.exports = { financeSummary };
+module.exports = { financeSummary, inParams, consumptionRows, adjustmentRows };

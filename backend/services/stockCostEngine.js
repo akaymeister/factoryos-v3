@@ -128,6 +128,27 @@ async function consumeFifoLayers(conn, { productId, warehouseId, quantity, unitC
   };
 }
 
+async function costDatesForPurchaseLines(lineIds) {
+  const ids = [...new Set((lineIds || []).map(Number).filter((id) => id > 0))];
+  if (!ids.length) return [];
+  const rows = await query(
+    `SELECT DISTINCT DATE_FORMAT(sm.movement_date, '%Y-%m-%d') AS day
+     FROM goods_receipt_items gri
+     INNER JOIN stock_cost_layers scl ON scl.source_movement_id = gri.stock_movement_id
+     INNER JOIN stock_movements sm ON sm.id = gri.stock_movement_id
+     WHERE gri.purchase_order_line_id IN (${ids.map(() => '?').join(',')})
+     UNION
+     SELECT DISTINCT DATE_FORMAT(sm.movement_date, '%Y-%m-%d') AS day
+     FROM goods_receipt_items gri
+     INNER JOIN stock_cost_layers scl ON scl.source_movement_id = gri.stock_movement_id
+     INNER JOIN stock_cost_consumptions scc ON scc.layer_id = scl.id
+     INNER JOIN stock_movements sm ON sm.id = scc.movement_id
+     WHERE gri.purchase_order_line_id IN (${ids.map(() => '?').join(',')})`,
+    [...ids, ...ids]
+  );
+  return rows.map((row) => row.day).filter(Boolean);
+}
+
 /**
  * Satınalma satırındaki fiyatı, o satırdan yapılmış mal kabul katmanlarına yazar.
  * Fiyat sonradan girildiyse bekleyen katmanlar da güncellenir.
@@ -225,5 +246,6 @@ async function syncPurchaseCostsToStock(orderId) {
 module.exports = {
   createCostLayer,
   consumeFifoLayers,
-  syncPurchaseCostsToStock
+  syncPurchaseCostsToStock,
+  costDatesForPurchaseLines
 };

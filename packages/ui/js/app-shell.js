@@ -10,6 +10,7 @@ import {
   applyServerPreferredLocale
 } from './i18n.js';
 import { loadSessionPermissions, hasPermission, applyPermissionGate } from './permission-gate.js';
+import { installFiscalCorrection } from './fiscal-correction.js';
 
 const SIDEBAR_KEY = 'fos_sidebar_collapsed';
 const NAV_OPEN_MODULE_KEY = 'fos_nav_open_module';
@@ -1102,6 +1103,7 @@ export async function refreshNav() {
 }
 
 export async function initAppShell(options = {}) {
+  installFiscalCorrection();
   restoreSidebarState();
   bindSidebarToggle();
   bindShellControls();

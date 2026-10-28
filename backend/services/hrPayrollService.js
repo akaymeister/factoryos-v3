@@ -3,6 +3,7 @@
 const { query } = require('../config/db');
 const { getPool } = require('../config/db');
 const { HrError } = require('./hrEmployeeService');
+const { assertFiscalOpen } = require('./fiscalPeriodGuard');
 const { computePayrollAccrual, toReporting6, roundInternal6, employmentCoversFullMonth } = require('./hrWageEngine');
 const { resolveHrReportingRate } = require('./hrFxService');
 const { nextMonth } = require('./hrAttendanceService');
@@ -222,6 +223,7 @@ async function lockMonth(monthKey, actorId) {
     return preview(monthKey);
   }
   await assertNoIncompleteAttendance(monthKey);
+  await assertFiscalOpen([`${monthKey}-01`], { entity: 'hr_payroll_lock', entityRef: monthKey });
   const fx = await resolveHrReportingRate();
   if (fx.error) throw new HrError(409, fx.error, fx.message || 'Kur yok. Ay kilitlenmedi.');
   const live = await liveLines(monthKey, fx);
@@ -297,6 +299,7 @@ async function unlockMonth(monthKey) {
   if (period.status !== 'locked') {
     return { monthKey, status: period.status, snapshotKept: true };
   }
+  await assertFiscalOpen([`${monthKey}-01`], { entity: 'hr_payroll_unlock', entityRef: monthKey });
   const pool = getPool();
   const conn = await pool.getConnection();
   try {

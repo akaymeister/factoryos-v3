@@ -20,7 +20,10 @@
     { "permKey": "factory.stock.view", "name": "Fabrika stoku görüntüleme", "moduleKey": "factory" },
     { "permKey": "factory.personnel.view", "name": "Fabrika personeli ve işçiliği görüntüleme", "moduleKey": "factory" },
     { "permKey": "factory.distributions.view", "name": "Fabrika proje dağıtımlarını görüntüleme", "moduleKey": "factory" },
-    { "permKey": "factory.reports.view", "name": "Fabrika maliyet raporları", "moduleKey": "factory" }
+    { "permKey": "factory.reports.view", "name": "Fabrika maliyet raporları", "moduleKey": "factory" },
+    { "permKey": "factory.fiscal.view", "name": "Mali yıl raporları ve kapanış önizlemesi", "moduleKey": "factory" },
+    { "permKey": "factory.fiscal.close", "name": "Mali yıl kapanışı onayı", "moduleKey": "factory" },
+    { "permKey": "factory.fiscal.correct", "name": "Kapalı mali yılda gerekçeli düzeltme", "moduleKey": "factory" }
   ],
   "pages": [
     {
@@ -96,6 +99,14 @@
           "targetPath": "factory.html#reports",
           "requiredPermissions": ["factory.reports.view"],
           "sortOrder": 8
+        },
+        {
+          "cardKey": "factory.card.fiscal",
+          "titleI18nKey": "factory.card.fiscal.title",
+          "descriptionI18nKey": "factory.card.fiscal.desc",
+          "targetPath": "factory.html#fiscal",
+          "requiredPermissions": ["factory.fiscal.view"],
+          "sortOrder": 9
         }
       ],
       "actions": [
@@ -217,6 +228,20 @@
       "isVisible": true,
       "showInNav": false,
       "sortOrder": 9,
+      "cards": [],
+      "actions": []
+    },
+    {
+      "pageKey": "factory.fiscal",
+      "path": "factory.html#fiscal",
+      "nameI18nKey": "page.factory.fiscal",
+      "icon": "companies",
+      "requiredPermissions": ["module.factory", "factory.fiscal.view"],
+      "permissionMode": "all",
+      "isActive": true,
+      "isVisible": true,
+      "showInNav": false,
+      "sortOrder": 10,
       "cards": [],
       "actions": []
     }

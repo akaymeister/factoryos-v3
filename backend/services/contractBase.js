@@ -155,8 +155,31 @@ async function loadContractBases({ projectIds = null, partyId = null } = {}) {
   return lines.map((line) => recognize(line, closed.get(Number(line.id)), finals.get(Number(line.id))));
 }
 
+/** closedByLine ile aynı tahsilat kuralı; rapor tutarı tahsilat tarihinin ayına yazılır. */
+async function collectedByMonth(projectIds) {
+  const ids = [...new Set((projectIds || []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+  if (!ids.length) return [];
+  const rows = await query(
+    `SELECT c.project_id, DATE_FORMAT(r.received_on, '%Y-%m') AS month_key,
+            SUM(CASE WHEN a.closed_currency_code = l.currency_code THEN a.amount_reporting_contract ELSE 0 END) AS collected_reporting
+     FROM project_receipt_allocations a
+     INNER JOIN project_receipts r ON r.id = a.receipt_id
+     INNER JOIN project_contract_lines l ON l.id = a.contract_line_id
+     INNER JOIN project_contracts c ON c.id = l.contract_id
+     WHERE c.project_id IN (${ids.map(() => '?').join(',')})
+     GROUP BY c.project_id, month_key`,
+    ids
+  );
+  return rows.map((row) => ({
+    projectId: Number(row.project_id),
+    month: row.month_key,
+    collectedReporting: asNumber(minor(row.collected_reporting))
+  }));
+}
+
 module.exports = {
   recognize,
+  collectedByMonth,
   asNumber,
   toDb,
   postedFinals,

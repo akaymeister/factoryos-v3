@@ -94,6 +94,7 @@ const {
 } = require('../services/stockControlService');
 
 const { StockError, userCanViewCost } = require('../services/stockCommon');
+const { FiscalError } = require('../services/fiscalPeriodGuard');
 
 const { listMovements } = require('../services/stockMovementService');
 
@@ -102,6 +103,7 @@ const { createIssueReturn, listReturnableIssues } = require('../services/stockRe
 const { cancelGoodsReceipt, closeOrderLineRemainder } = require('../services/stockReceiptCancelService');
 
 function sendStockError(err, res) {
+  if (err instanceof FiscalError) return res.status(err.status).json(err.body());
   if (err instanceof StockError) {
     return res.status(err.status).json({ error: err.code, message: err.message });
   }
