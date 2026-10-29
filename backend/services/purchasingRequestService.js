@@ -20,6 +20,7 @@ const {
 const { createPurchaseOrderFromRequest } = require('./purchasingOrderService');
 const { listAttachments } = require('./purchasingAttachmentService');
 const { formatStockDisplay } = require('./purchasingProductService');
+const { assertProjectsOpen } = require('./projectEntryGuard');
 const {
   resolveRequestTarget,
   normalizeTargetLines,
@@ -201,6 +202,8 @@ async function insertRequestLines(conn, requestId, lines) {
 async function createRequest(userId, body = {}) {
   const target = await resolveRequestTarget(userId, body);
   const lines = normalizeTargetLines(body, target);
+  await assertProjectsOpen([target.projectId, ...lines.map((line) => line.projectId)],
+    (message) => new PurchasingError('PROJECT_ARCHIVED', message, 409));
   const requestNo = await nextDocumentNo('purchase_requests', 'request_no', REQUEST_PREFIX);
   const pool = getPool();
   const conn = await pool.getConnection();
@@ -246,6 +249,8 @@ async function updateRequest(userId, id, body = {}) {
     throw new PurchasingError('VALIDATION', 'Hedef değişince satırlar yeniden gönderilmelidir', 400);
   }
   const lines = body.lines ? normalizeTargetLines(body, target) : null;
+  await assertProjectsOpen([target.projectId, ...(lines || []).map((line) => line.projectId)],
+    (message) => new PurchasingError('PROJECT_ARCHIVED', message, 409));
   const pool = getPool();
   const conn = await pool.getConnection();
   try {

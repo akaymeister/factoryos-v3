@@ -5,6 +5,7 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 const { query, withTransaction } = require('../config/db');
 const { ProjectError, getProjectById } = require('./projectService');
+const { ARCHIVED_MESSAGE } = require('./projectEntryGuard');
 const { resolveMoneySettings } = require('./moneyService');
 const { lockAmounts, ProjectFxError } = require('./projectFx');
 const { logActivity } = require('./activityLogService');
@@ -58,6 +59,12 @@ function mapLine(row, base) {
 async function assertProject(projectId) {
   const project = await getProjectById(projectId);
   if (!project) throw new ProjectError('NOT_FOUND', 'Proje bulunamadı', 404);
+  return project;
+}
+
+async function assertOpenProject(projectId) {
+  const project = await assertProject(projectId);
+  if (project.status === 'archived' || project.archivedAt) throw new ProjectError('PROJECT_ARCHIVED', ARCHIVED_MESSAGE, 409);
   return project;
 }
 
@@ -185,7 +192,7 @@ async function insertLine(conn, contractId, line) {
 }
 
 async function createContract(projectId, body, userId) {
-  const project = await assertProject(projectId);
+  const project = await assertOpenProject(projectId);
   const counterparty = customerSnapshot(project);
   const { contractNo, signedOn, description, lines } = readHeader(body);
   const money = await moneySettings();
@@ -232,7 +239,7 @@ function sameLockedValues(stored, locked) {
 }
 
 async function updateContract(projectId, contractId, body, userId) {
-  const project = await assertProject(projectId);
+  const project = await assertOpenProject(projectId);
   const found = await query(
     'SELECT * FROM project_contracts WHERE id = :contractId AND project_id = :projectId LIMIT 1',
     { contractId, projectId }

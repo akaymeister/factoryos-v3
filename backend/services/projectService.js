@@ -602,6 +602,16 @@ async function archiveProject(userId, projectId, body, ipAddress = null) {
   if (existing.status === 'archived' || existing.archivedAt) {
     throw new ProjectError('ALREADY_ARCHIVED', 'Proje zaten arşivlenmiş', 409);
   }
+  const held = await query(
+    `SELECT COALESCE(SUM(l.quantity_remaining), 0) AS quantity
+     FROM stock_cost_layers l
+     INNER JOIN stock_movements sm ON sm.id = l.source_movement_id
+     WHERE sm.project_id = :projectId AND l.quantity_remaining > 0`,
+    { projectId }
+  );
+  if (Number(held[0].quantity) > 0) {
+    throw new ProjectError('PROJECT_HOLDS_STOCK', 'Projeye ait kalan stok var; arşivden önce stok fabrikaya veya başka projeye aktarılmalıdır', 409);
+  }
 
   await query(
     `UPDATE projects SET

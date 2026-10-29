@@ -3,6 +3,7 @@
 const { query } = require('../config/db');
 const { HrError } = require('./hrEmployeeService');
 const { assertFiscalOpen, FiscalError } = require('./fiscalPeriodGuard');
+const { ARCHIVED_MESSAGE } = require('./projectEntryGuard');
 const {
   computeDailyHoursBreakdownByRules,
   computeStandardDailyMinutes,
@@ -445,8 +446,9 @@ async function saveAttendanceByStatus(body, actorId) {
   if (employees[0].employment_status === 'draft') {
     throw new HrError(400, 'DRAFT_ATTENDANCE', 'Taslak personel için puantaj yazılmaz. Önce kayıt tamamlanır.');
   }
-  const projects = await query('SELECT id FROM projects WHERE id = :id LIMIT 1', { id: projectId });
+  const projects = await query('SELECT id, status, archived_at FROM projects WHERE id = :id LIMIT 1', { id: projectId });
   if (!projects.length) throw new HrError(400, 'PROJECT_REQUIRED', 'Proje bulunamadı. Proje boş bırakılamaz.');
+  if (projects[0].status === 'archived' || projects[0].archived_at) throw new HrError(409, 'PROJECT_ARCHIVED', ARCHIVED_MESSAGE);
   const { employmentAllowsDate } = require('./hrAttendanceEngine');
   const window = employmentAllowsDate(employees[0].hire_date, employees[0].termination_date, workDate);
   if (!window.ok) {

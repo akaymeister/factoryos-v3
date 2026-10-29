@@ -14,6 +14,7 @@ const {
 } = require('./projectFx');
 const { logActivity } = require('./activityLogService');
 const { assertFiscalOpen } = require('./fiscalPeriodGuard');
+const { ARCHIVED_MESSAGE } = require('./projectEntryGuard');
 
 const STORAGE_ROOT = path.join(__dirname, '../../storage/project-documents');
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -268,6 +269,7 @@ async function reverseCollectionReceipts(conn, financeDocumentId) {
 async function createReceipt(projectId, body, userId) {
   const project = await getProjectById(projectId);
   if (!project) throw new ProjectError('NOT_FOUND', 'Proje bulunamadı', 404);
+  if (project.status === 'archived' || project.archivedAt) throw new ProjectError('PROJECT_ARCHIVED', ARCHIVED_MESSAGE, 409);
   const receivedOn = String(body.receivedOn || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedOn)) throw new ProjectError('RECEIVED_ON', 'Tahsilat tarihi zorunludur.', 400);
   const paymentMethod = String(body.paymentMethod || '');

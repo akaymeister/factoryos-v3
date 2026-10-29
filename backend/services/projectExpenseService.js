@@ -73,14 +73,16 @@ async function allocationData(reportingCurrency) {
          WHERE e.scope = 'project' AND e.project_id IS NOT NULL AND d.reversed_by_id IS NULL
        ) activity
        INNER JOIN projects p ON p.id = activity.project_id
-       WHERE p.status NOT IN ('draft', 'archived') AND p.archived_at IS NULL`
+       WHERE p.status <> 'draft'
+         AND (p.archived_at IS NULL AND p.status <> 'archived'
+           OR activity.month_key <= DATE_FORMAT(p.archived_at, '%Y-%m'))`
     ),
     query(
       `SELECT p.id AS project_id, COALESCE(SUM(l.amount_reporting_locked), 0) AS weight_reporting
        FROM projects p
        LEFT JOIN project_contracts c ON c.project_id = p.id
        LEFT JOIN project_contract_lines l ON l.contract_id = c.id
-       WHERE p.status NOT IN ('draft', 'archived') AND p.archived_at IS NULL
+       WHERE p.status <> 'draft'
        GROUP BY p.id`
     )
   ]);

@@ -11,6 +11,7 @@ const { query } = require('../config/db');
 const fin = require('./financeService');
 const { postedFinals, closedByLine, loadContractBases } = require('./contractBase');
 const { assertFiscalOpen } = require('./fiscalPeriodGuard');
+const { assertProjectsOpen } = require('./projectEntryGuard');
 const { resolveHrReportingRate } = require('./hrFxService');
 const { lockAmounts, ProjectFxError } = require('./projectFx');
 const { resolveMoneySettings } = require('./moneyService');
@@ -252,6 +253,7 @@ async function createReceivable(userId, body) {
   const description = cleanText(body.description, 500);
   const dueDate = body.dueDate ? asDate(body.dueDate) : null;
   if (body.dueDate && !dueDate) throw new FinanceError('DUE_DATE', 'Vade tarihi geçersiz.');
+  await assertProjectsOpen([projectId], (message) => new FinanceError('PROJECT_ARCHIVED', message, 409));
   return tx(async (conn) => {
     const project = await loadProject(conn, projectId);
     assertLinkedCustomer(project);

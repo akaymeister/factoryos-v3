@@ -6,6 +6,7 @@ const { StockError, parseQty } = require('./stockCommon');
 const { assertWarehouseAccess } = require('./stockWarehouseService');
 const { getProductById } = require('./stockProductService');
 const { recordOutbound } = require('./stockBalanceService');
+const { assertProjectsOpen } = require('./projectEntryGuard');
 
 const QTY_EPS = 0.000001;
 
@@ -284,6 +285,7 @@ async function createStockOut(userId, body, idempotencyKey = null) {
     { id: projectId }
   );
   const destination = destinationRows[0];
+  await assertProjectsOpen([projectId], (message) => new StockError('PROJECT_ARCHIVED', message, 409));
   const destinationLabel = destination
     ? `${destination.project_code} ${destination.project_name}`
     : String(projectId);

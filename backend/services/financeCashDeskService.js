@@ -5,6 +5,7 @@ const { createNotification } = require('./notificationService');
 const { resolveHrReportingRate } = require('./hrFxService');
 const { lockAmounts } = require('./projectFx');
 const fin = require('./financeService');
+const { ARCHIVED_MESSAGE } = require('./projectEntryGuard');
 
 const { FinanceError } = fin;
 const {
@@ -435,8 +436,11 @@ async function writeDailyExpense(conn, userId, body, dates) {
         throw new FinanceError('ACCOUNT_TYPE', 'Günlük harcama için geçerli bir hesap seçilmelidir.', 422);
       }
       if (line.hasProject) {
-        const [projects] = await conn.query('SELECT id FROM projects WHERE id = ?', [line.projectId]);
+        const [projects] = await conn.query('SELECT id, status, archived_at FROM projects WHERE id = ?', [line.projectId]);
         if (!projects.length) throw new FinanceError('PROJECT_NOT_FOUND', 'Proje bulunamadı.', 404);
+        if (projects[0].status === 'archived' || projects[0].archived_at) {
+          throw new FinanceError('PROJECT_ARCHIVED', ARCHIVED_MESSAGE, 409);
+        }
       }
       let storedPayee = line.payeeName;
       let storedEmployee = null;
