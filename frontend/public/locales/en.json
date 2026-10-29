@@ -1311,6 +1311,8 @@
   "purchasing.field.pdf_attachment": "PDF file",
   "purchasing.field.line_note": "Line note",
   "purchasing.field.quantity": "Quantity",
+  "purchasing.field.cancel_reason": "Cancellation reason",
+  "purchasing.field.approved_qty": "Approved quantity",
   "purchasing.field.request_no": "Request No",
   "purchasing.field.order_no": "PO / Order No",
   "purchasing.field.status": "Status",

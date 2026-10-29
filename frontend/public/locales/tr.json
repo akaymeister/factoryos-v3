@@ -1312,6 +1312,8 @@
   "purchasing.field.pdf_attachment": "PDF ek",
   "purchasing.field.line_note": "Satır notu",
   "purchasing.field.quantity": "Miktar",
+  "purchasing.field.cancel_reason": "İptal gerekçesi",
+  "purchasing.field.approved_qty": "Onaylanan miktar",
   "purchasing.field.request_no": "Talep No",
   "purchasing.field.order_no": "Satınalma Fişi / Sipariş No",
   "purchasing.field.status": "Durum",

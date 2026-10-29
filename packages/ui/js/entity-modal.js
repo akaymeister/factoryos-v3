@@ -31,6 +31,7 @@ export function createEntityModalController({
     });
     getEl(saveId)?.addEventListener('click', async () => {
       const errorEl = getEl(errorId);
+      if (errorEl) errorEl.hidden = true;
       try {
         const ok = await onSave?.();
         if (ok !== false) close();

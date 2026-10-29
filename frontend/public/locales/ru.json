@@ -1311,6 +1311,8 @@
   "purchasing.field.pdf_attachment": "Файл PDF",
   "purchasing.field.line_note": "Примечание к строке",
   "purchasing.field.quantity": "Количество",
+  "purchasing.field.cancel_reason": "Причина отмены",
+  "purchasing.field.approved_qty": "Утверждённое количество",
   "purchasing.field.request_no": "№ заявки",
   "purchasing.field.order_no": "№ заказа",
   "purchasing.field.status": "Статус",

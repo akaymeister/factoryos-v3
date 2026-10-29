@@ -1311,6 +1311,8 @@
   "purchasing.field.pdf_attachment": "PDF fayl",
   "purchasing.field.line_note": "Qator eslatmasi",
   "purchasing.field.quantity": "Miqdor",
+  "purchasing.field.cancel_reason": "Bekor qilish sababi",
+  "purchasing.field.approved_qty": "Tasdiqlangan miqdor",
   "purchasing.field.request_no": "So'rov raqami",
   "purchasing.field.order_no": "Buyurtma raqami",
   "purchasing.field.status": "Holat",

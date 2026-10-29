@@ -658,14 +658,20 @@
     document.getElementById('entityEditModalBackdrop')?.addEventListener('click', (e) => {
       if (e.target.id === 'entityEditModalBackdrop') entityModal.close();
     });
-    document.getElementById('entityEditModalSave')?.addEventListener('click', async () => {
+    document.getElementById('entityEditModalSave')?.addEventListener('click', async (e) => {
+      const saveBtn = e.currentTarget;
+      const el = document.getElementById('entityEditModalError');
+      el.hidden = true;
+      el.textContent = '';
+      saveBtn.disabled = true;
       try {
         const ok = await entityModal._onSave?.();
         if (ok !== false) entityModal.close();
       } catch (err) {
-        const el = document.getElementById('entityEditModalError');
         el.textContent = err.message;
         el.hidden = false;
+      } finally {
+        saveBtn.disabled = false;
       }
     });
 
@@ -988,7 +994,8 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ reason: document.getElementById('projArchiveReason').value })
             });
-            await reloadAll();
+            entityModal.close();
+            reloadAll().catch(console.error);
           }
         });
       }
