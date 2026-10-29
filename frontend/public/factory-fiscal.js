@@ -35,7 +35,9 @@ function checkDetail(check) {
   if (check.count) parts.push(String(check.count));
   for (const key of ['months', 'projects', 'distributions']) {
     if (!Array.isArray(check[key]) || !check[key].length) continue;
-    parts.push(check[key].map((row) => [row.monthKey, row.projectCode, row.component && t(`fiscal.component.${row.component}`)].filter(Boolean).join(' ')).join(', '));
+    parts.push(check[key].map((row) => (typeof row === 'string'
+      ? row
+      : [row.monthKey, row.projectCode, row.component && t(`fiscal.component.${row.component}`)].filter(Boolean).join(' '))).join(', '));
   }
   if (check.endDate) parts.push(check.endDate);
   return escapeHtml(parts.join(' · '));
